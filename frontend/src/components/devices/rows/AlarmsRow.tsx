@@ -1,4 +1,5 @@
-import { useLocation, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
+import useDeviceNavigation from "../../../hooks/useDeviceNavigation";
 import NotificationsIcon from "@mui/icons-material/Notifications";
 import { Device } from "../../../interface/Asset";
 
@@ -8,13 +9,11 @@ interface AlarmsRowProps {
 
 export default function AlarmsRow(props: AlarmsRowProps) {
 	const navigate = useNavigate();
-	const location = useLocation();
+	const { devicePath, search } = useDeviceNavigation(props.device.id);
 	const openAlarms = () => {
-		Promise.resolve(
-			navigate(
-				`/devices/${encodeURIComponent(props.device.id)}/alarms${location.search}`
-			)
-		).catch(console.log);
+		Promise.resolve(navigate(`${devicePath}/alarms${search}`)).catch(
+			console.log
+		);
 	};
 
 	return (

@@ -1,4 +1,5 @@
-import { useLocation, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
+import useDeviceNavigation from "../../../hooks/useDeviceNavigation";
 import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
 import { Device } from "../../../interface/Asset";
 
@@ -8,13 +9,11 @@ interface ActionsRowProps {
 
 export default function ActionsRow(props: ActionsRowProps) {
 	const navigate = useNavigate();
-	const location = useLocation();
+	const { devicePath, search } = useDeviceNavigation(props.device.id);
 	const openActions = () => {
-		Promise.resolve(
-			navigate(
-				`/devices/${encodeURIComponent(props.device.id)}/actions${location.search}`
-			)
-		).catch(console.log);
+		Promise.resolve(navigate(`${devicePath}/actions${search}`)).catch(
+			console.log
+		);
 	};
 
 	return (

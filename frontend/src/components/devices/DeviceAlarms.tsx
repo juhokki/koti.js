@@ -9,13 +9,13 @@ import { timeElapsed } from "../../util/TimeUtil";
 export default function DeviceAlarms() {
 	const navigate = useNavigate();
 	const location = useLocation();
-	const { device, devicePath } = useDevice();
+	const { device, devicePath, returnPath } = useDevice();
 	const activeAlarms = useContext(AlarmsContext).alarms ?? [];
 
 	const goBack = () => {
-		Promise.resolve(navigate(`${devicePath}${location.search}`)).catch(
-			console.log
-		);
+		Promise.resolve(
+			navigate(returnPath ?? `${devicePath}${location.search}`)
+		).catch(console.log);
 	};
 
 	if (!device) {

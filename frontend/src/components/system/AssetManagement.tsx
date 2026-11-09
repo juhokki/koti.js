@@ -1,5 +1,5 @@
 import { useContext } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useLocation } from "react-router-dom";
 import { AssetsContext } from "../../context/AssetsContext";
 import type { Asset } from "../../interface/Asset";
 import ManagementHeader from "../common/ManagementHeader";
@@ -20,7 +20,10 @@ function assetNodes(
 			id: JSON.stringify(path),
 			label: asset.name,
 			icon: asset.icon,
-			to: `/system/assets/${encodeURIComponent(id)}`,
+			to:
+				ancestors.length === 0
+					? undefined
+					: `/system/assets/${encodeURIComponent(id)}`,
 			children: (asset.links ?? []).flatMap((linkedId) =>
 				assetNodes(assets, linkedId, path)
 			)
@@ -31,6 +34,8 @@ function assetNodes(
 export default function AssetManagement() {
 	const { assets, devices, loading } = useContext(AssetsContext);
 	const { assetId } = useParams();
+	const location = useLocation();
+	const deviceSearch = `?${new URLSearchParams({ returnTo: location.pathname }).toString()}`;
 	const asset = assets.find((asset) => asset.id === assetId);
 	return (
 		<section>
@@ -80,7 +85,7 @@ export default function AssetManagement() {
 									{asset.deviceIds.map((id) => (
 										<li key={id}>
 											<Link
-												to={`/devices/${encodeURIComponent(id)}`}
+												to={`/devices/${encodeURIComponent(id)}${deviceSearch}`}
 											>
 												{devices.find(
 													(device) => device.id === id
@@ -105,7 +110,7 @@ export default function AssetManagement() {
 													<dt>Laite</dt>
 													<dd>
 														<Link
-															to={`/devices/${encodeURIComponent(entry.deviceId)}`}
+															to={`/devices/${encodeURIComponent(entry.deviceId)}${deviceSearch}`}
 														>
 															{devices.find(
 																(device) =>

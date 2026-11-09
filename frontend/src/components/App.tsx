@@ -34,7 +34,7 @@ import Service from "./system/Service";
 import PullToRefresh from "./PullToRefresh";
 import AssetView from "./assets/AssetView";
 import DeviceLayout from "./devices/DeviceLayout";
-import DeviceDetails from "./devices/DeviceDetails";
+import DeviceView from "./devices/DeviceView";
 import DeviceHistory from "./devices/DeviceHistory";
 import DeviceAlarms from "./devices/DeviceAlarms";
 import DeviceSchedules from "./devices/DeviceSchedules";
@@ -102,7 +102,7 @@ export default function App() {
 										>
 											<Route
 												index
-												element={<DeviceDetails />}
+												element={<DeviceView />}
 											/>
 											<Route
 												path="history"

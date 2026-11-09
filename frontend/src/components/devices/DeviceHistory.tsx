@@ -13,7 +13,7 @@ import { Measurement } from "../../interface/Asset";
 export default function DeviceHistory() {
 	const navigate = useNavigate();
 	const location = useLocation();
-	const { device, devicePath, deviceId } = useDevice();
+	const { device, devicePath, deviceId, returnPath } = useDevice();
 
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState(false);
@@ -75,9 +75,9 @@ export default function DeviceHistory() {
 	}, [deviceId, startDate, endDate]);
 
 	const goBack = () => {
-		Promise.resolve(navigate(`${devicePath}${location.search}`)).catch(
-			console.log
-		);
+		Promise.resolve(
+			navigate(returnPath ?? `${devicePath}${location.search}`)
+		).catch(console.log);
 	};
 	const getMeasurement = (measurementId: string): Measurement => {
 		if (device) {

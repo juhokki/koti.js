@@ -17,12 +17,12 @@ const getScheduleTime = (schedule: ScheduleConfig) =>
 export default function DeviceSchedules() {
 	const navigate = useNavigate();
 	const location = useLocation();
-	const { device, devicePath } = useDevice();
+	const { device, devicePath, returnPath } = useDevice();
 
 	const goBack = () => {
-		Promise.resolve(navigate(`${devicePath}${location.search}`)).catch(
-			console.log
-		);
+		Promise.resolve(
+			navigate(returnPath ?? `${devicePath}${location.search}`)
+		).catch(console.log);
 	};
 
 	if (!device) {

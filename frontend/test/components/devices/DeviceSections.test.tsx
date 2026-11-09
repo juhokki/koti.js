@@ -7,7 +7,7 @@ import DeviceAlarms from "../../../src/components/devices/DeviceAlarms";
 import DeviceSchedules from "../../../src/components/devices/DeviceSchedules";
 import DeviceLayout from "../../../src/components/devices/DeviceLayout";
 import DeviceActionScript from "../../../src/components/devices/DeviceActionScript";
-import DeviceView from "../../../src/components/devices/DeviceView";
+import DeviceCard from "../../../src/components/devices/DeviceCard";
 import { AlarmsContext } from "../../../src/context/AlarmsContext";
 import { AssetsContext } from "../../../src/context/AssetsContext";
 import {
@@ -203,7 +203,7 @@ test("Device summary renders values and navigates to history", async () => {
 	renderDeviceRoute(
 		"/assets",
 		<Routes>
-			<Route path="/assets" element={<DeviceView device={device} />} />
+			<Route path="/assets" element={<DeviceCard device={device} />} />
 			<Route
 				path="/devices/:deviceId/history"
 				element={<p>History view</p>}

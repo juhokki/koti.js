@@ -4,7 +4,8 @@ import {
 	fireEvent,
 	render,
 	screen,
-	waitFor
+	waitFor,
+	within
 } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import Integration from "../../../src/components/system/Integration";
@@ -14,18 +15,28 @@ import System from "../../../src/components/system/System";
 import AssetManagement from "../../../src/components/system/AssetManagement";
 import DeviceManagement from "../../../src/components/system/DeviceManagement";
 import DeviceLayout from "../../../src/components/devices/DeviceLayout";
-import DeviceDetails from "../../../src/components/devices/DeviceDetails";
+import DeviceView from "../../../src/components/devices/DeviceView";
 import DeviceAlarms from "../../../src/components/devices/DeviceAlarms";
+import DeviceActions from "../../../src/components/devices/DeviceActions";
+import DeviceSchedules from "../../../src/components/devices/DeviceSchedules";
+import AssetView from "../../../src/components/assets/AssetView";
 import TreeList from "../../../src/components/common/TreeList";
 import { AssetsContext } from "../../../src/context/AssetsContext";
 import { AlarmsContext } from "../../../src/context/AlarmsContext";
 import {
+	ValuesContext,
+	ValueContextEmitter
+} from "../../../src/context/ValuesContext";
+import {
 	DeviceType,
 	DeviceOnlineStatus,
 	MeasurementType,
+	ActionTrigger,
+	ScheduleType,
 	type Asset,
 	type Device
 } from "../../../src/interface/Asset";
+import { AlarmType } from "../../../src/interface/Alarm";
 
 const mockGetSystemStats = vi.hoisted(() => vi.fn());
 const mockGetIntegration = vi.hoisted(() => vi.fn());
@@ -99,35 +110,56 @@ function renderManagement(
 	devices: Device[] = [managementDevice],
 	loading = false
 ) {
+	const values = new ValueContextEmitter();
+	values.set("standalone-temperature", {
+		deviceId: "standalone",
+		measurementId: "temperature",
+		value: 22,
+		time: Date.now()
+	});
 	return render(
-		<AssetsContext.Provider value={{ assets, devices, loading }}>
-			<AlarmsContext.Provider value={{ alarms: [] }}>
-				<MemoryRouter initialEntries={[path]}>
-					<Routes>
-						<Route
-							path="/system/assets/:assetId?"
-							element={<AssetManagement />}
-						/>
-						<Route
-							path="/system/devices"
-							element={<DeviceManagement />}
-						/>
-						<Route
-							path="/devices/:deviceId"
-							element={<DeviceLayout />}
-						>
-							<Route index element={<DeviceDetails />} />
-							<Route path="alarms" element={<DeviceAlarms />} />
-						</Route>
-						<Route path="/alarms" element={<p>Alarm list</p>} />
-						<Route
-							path="/system"
-							element={<p>System overview</p>}
-						/>
-					</Routes>
-				</MemoryRouter>
-			</AlarmsContext.Provider>
-		</AssetsContext.Provider>
+		<ValuesContext.Provider value={{ values }}>
+			<AssetsContext.Provider value={{ assets, devices, loading }}>
+				<AlarmsContext.Provider value={{ alarms: [] }}>
+					<MemoryRouter initialEntries={[path]}>
+						<Routes>
+							<Route path="/assets/*" element={<AssetView />} />
+							<Route
+								path="/system/assets/:assetId?"
+								element={<AssetManagement />}
+							/>
+							<Route
+								path="/system/devices"
+								element={<DeviceManagement />}
+							/>
+							<Route
+								path="/devices/:deviceId"
+								element={<DeviceLayout />}
+							>
+								<Route index element={<DeviceView />} />
+								<Route
+									path="alarms"
+									element={<DeviceAlarms />}
+								/>
+								<Route
+									path="actions"
+									element={<DeviceActions />}
+								/>
+								<Route
+									path="schedules"
+									element={<DeviceSchedules />}
+								/>
+							</Route>
+							<Route path="/alarms" element={<p>Alarm list</p>} />
+							<Route
+								path="/system"
+								element={<p>System overview</p>}
+							/>
+						</Routes>
+					</MemoryRouter>
+				</AlarmsContext.Provider>
+			</AssetsContext.Provider>
+		</ValuesContext.Provider>
 	);
 }
 
@@ -168,6 +200,8 @@ test("TreeList renders all descendants and accessible links without expansion co
 
 test("Asset management shows all root descendants and navigates to details and back", () => {
 	renderManagement("/system/assets");
+	expect(screen.queryByRole("link", { name: /root/ })).toBeNull();
+	expect(screen.getByText("root")).toBeTruthy();
 	expect(screen.getAllByRole("link", { name: /kitchen/ })).toHaveLength(2);
 	expect(screen.queryByText("unlinked")).toBeNull();
 	fireEvent.click(screen.getByRole("link", { name: /house/ }));
@@ -182,7 +216,8 @@ test("Asset management guards cycles and skips missing linked assets", () => {
 		managementAsset("root", ["child", "missing"]),
 		managementAsset("child", ["root"])
 	]);
-	expect(screen.getAllByRole("link", { name: /root/ })).toHaveLength(1);
+	expect(screen.queryByRole("link", { name: /root/ })).toBeNull();
+	expect(screen.getAllByText("root")).toHaveLength(1);
 	expect(screen.getByRole("link", { name: /child/ })).toBeTruthy();
 	expect(screen.queryByText("missing")).toBeNull();
 });
@@ -209,7 +244,9 @@ test("Asset details resolve assigned device and summary IDs", () => {
 		screen
 			.getAllByRole("link", { name: managementDevice.name })
 			.every(
-				(link) => link.getAttribute("href") === "/devices/standalone"
+				(link) =>
+					link.getAttribute("href") ===
+					"/devices/standalone?returnTo=%2Fsystem%2Fassets%2Froot"
 			)
 	).toBe(true);
 });
@@ -226,7 +263,7 @@ test("Device tree groups all devices by integration and selects standalone detai
 	expect(screen.getByText("Shelly Integration")).toBeTruthy();
 	expect(screen.getByRole("link", { name: /Shelly sensor/ })).toBeTruthy();
 	fireEvent.click(screen.getByRole("link", { name: /Standalone sensor/ }));
-	expect(screen.getByText("standalone")).toBeTruthy();
+	expect(screen.getByText("22 C")).toBeTruthy();
 	expect(screen.getByText("Temperature")).toBeTruthy();
 	expect(screen.queryByText("online")).toBeNull();
 	expect(screen.queryByRole("button")).toBeNull();
@@ -234,13 +271,94 @@ test("Device tree groups all devices by integration and selects standalone detai
 	expect(screen.getByRole("navigation", { name: "Laitteet" })).toBeTruthy();
 });
 
-test("Device details preserve alarm origin through section navigation", () => {
+test("Device view returns to alarms when opened from alarms", () => {
 	renderManagement("/devices/standalone?from=alarms");
-	fireEvent.click(screen.getByRole("link", { name: "Hälytykset" }));
-	expect(screen.getByText("Ei hälytyksiä.")).toBeTruthy();
-	fireEvent.click(screen.getByTestId("ChevronLeftIcon"));
 	fireEvent.click(screen.getByRole("link", { name: "Takaisin" }));
 	expect(screen.getByText("Alarm list")).toBeTruthy();
+});
+
+test("Device links from asset management return to the selected asset", () => {
+	renderManagement("/system/assets/house", [
+		{ ...managementAsset("house"), deviceIds: [managementDevice.id] }
+	]);
+	fireEvent.click(screen.getByRole("link", { name: managementDevice.name }));
+	expect(screen.getByText("22 C")).toBeTruthy();
+	fireEvent.click(screen.getByRole("link", { name: "Takaisin" }));
+	expect(screen.getByText("ID")).toBeTruthy();
+	expect(screen.getByRole("heading", { level: 2 }).textContent).toContain(
+		"house"
+	);
+});
+
+test.each(["Hälytykset", "Toiminnot", "Ajastukset"])(
+	"Device %s returns to the asset that opened it",
+	(label) => {
+		const measurement = managementDevice.measurements[0];
+		if (!measurement) {
+			throw new Error("Missing test measurement");
+		}
+		const configuredDevice: Device = {
+			...managementDevice,
+			measurements: [
+				{
+					...measurement,
+					alarms: [
+						{
+							name: "High temperature",
+							type: AlarmType.ValueUpperLimit,
+							limit: 30
+						}
+					],
+					actions: [
+						{
+							name: "Notify",
+							trigger: ActionTrigger.OnChange,
+							script: ""
+						}
+					],
+					schedules: [
+						{
+							name: "Morning",
+							type: ScheduleType.Cron,
+							options: { expression: "0 8 * * *" },
+							value: 20
+						}
+					]
+				}
+			]
+		};
+		renderManagement(
+			"/assets/house",
+			[
+				managementAsset("root", ["house"]),
+				{
+					...managementAsset("house"),
+					deviceIds: [configuredDevice.id]
+				}
+			],
+			[configuredDevice]
+		);
+		fireEvent.click(
+			within(
+				screen.getByRole("row", { name: new RegExp(label) })
+			).getByRole("button")
+		);
+		expect(screen.getByRole("heading", { level: 2 }).textContent).toContain(
+			configuredDevice.name
+		);
+		fireEvent.click(screen.getByTestId("ChevronLeftIcon"));
+		expect(screen.getByRole("heading", { level: 2 }).textContent).toContain(
+			"house"
+		);
+		expect(screen.getByText("22 C")).toBeTruthy();
+	}
+);
+
+test("Standalone device back links do not accept external destinations", () => {
+	renderManagement("/devices/standalone?returnTo=%2F%2Fexample.com");
+	expect(
+		screen.getByRole("link", { name: "Takaisin" }).getAttribute("href")
+	).toBe("/system/devices");
 });
 
 test.each([
@@ -267,6 +385,14 @@ function renderRoutes(initialEntry: string) {
 	return render(
 		<MemoryRouter initialEntries={[initialEntry]}>
 			<Routes>
+				<Route
+					path="/system/assets"
+					element={<p>Asset management destination</p>}
+				/>
+				<Route
+					path="/system/devices"
+					element={<p>Device management destination</p>}
+				/>
 				<Route path="/system" element={<System />} />
 				<Route path="/system/logs" element={<Logs />} />
 				<Route
@@ -309,12 +435,8 @@ test("System displays server, disk percentage, log, and integration data", async
 			heading.textContent.trim()
 		)
 	).toEqual(["Palvelin", "Kohteiden hallinta", "Integraatiot", "Palvelut"]);
-	expect(
-		screen.getByRole("link", { name: "Avaa kohteet" }).getAttribute("href")
-	).toBe("/system/assets");
-	expect(
-		screen.getByRole("link", { name: "Avaa laitteet" }).getAttribute("href")
-	).toBe("/system/devices");
+	expect(screen.getByRole("button", { name: "Avaa kohteet" })).toBeTruthy();
+	expect(screen.getByRole("button", { name: "Avaa laitteet" })).toBeTruthy();
 });
 
 test("System handles a disk without a valid size", async () => {
@@ -325,6 +447,16 @@ test("System handles a disk without a valid size", async () => {
 	renderRoutes("/system");
 
 	expect(await screen.findByText("Ei saatavilla")).toBeTruthy();
+});
+
+test.each([
+	["Avaa kohteet", "Asset management destination"],
+	["Avaa laitteet", "Device management destination"]
+])("System button %s opens its management list", async (name, destination) => {
+	mockGetSystemStats.mockResolvedValueOnce(systemStats);
+	renderRoutes("/system");
+	fireEvent.click(await screen.findByRole("button", { name }));
+	expect(screen.getByText(destination)).toBeTruthy();
 });
 
 test("System displays an error when stats cannot be loaded", async () => {

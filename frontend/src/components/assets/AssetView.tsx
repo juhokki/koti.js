@@ -3,7 +3,7 @@ import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import Icon from "@mui/material/Icon";
 import { AssetsContext } from "../../context/AssetsContext";
-import Device from "../devices/DeviceView";
+import DeviceCard from "../devices/DeviceCard";
 import useAssetPath from "../../hooks/useAssetPath";
 import SummaryView from "./SummaryView";
 
@@ -103,7 +103,7 @@ export default function AssetView() {
 						<SummaryView devices={summaryDevices} />
 					)}
 					{devices.map(({ device, displayName, measurements }) => (
-						<Device
+						<DeviceCard
 							device={device}
 							displayName={displayName}
 							measurements={measurements}

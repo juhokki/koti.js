@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import AccountTreeIcon from "@mui/icons-material/AccountTree";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ExtensionIcon from "@mui/icons-material/Extension";
@@ -186,23 +186,35 @@ export default function System() {
 								<tr>
 									<th>Kohteet</th>
 									<td>
-										<Link
-											to="/system/assets"
+										<button
+											type="button"
+											style={{ margin: 0 }}
+											onClick={() => {
+												Promise.resolve(
+													navigate("/system/assets")
+												).catch(console.log);
+											}}
 											aria-label="Avaa kohteet"
 										>
 											Avaa
-										</Link>
+										</button>
 									</td>
 								</tr>
 								<tr>
 									<th>Laitteet</th>
 									<td>
-										<Link
-											to="/system/devices"
+										<button
+											type="button"
+											style={{ margin: 0 }}
+											onClick={() => {
+												Promise.resolve(
+													navigate("/system/devices")
+												).catch(console.log);
+											}}
 											aria-label="Avaa laitteet"
 										>
 											Avaa
-										</Link>
+										</button>
 									</td>
 								</tr>
 							</tbody>

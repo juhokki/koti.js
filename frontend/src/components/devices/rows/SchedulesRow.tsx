@@ -1,4 +1,5 @@
-import { useLocation, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
+import useDeviceNavigation from "../../../hooks/useDeviceNavigation";
 import ScheduleIcon from "@mui/icons-material/Schedule";
 import { Device } from "../../../interface/Asset";
 
@@ -8,13 +9,11 @@ interface SchedulesRowProps {
 
 export default function SchedulesRow(props: SchedulesRowProps) {
 	const navigate = useNavigate();
-	const location = useLocation();
+	const { devicePath, search } = useDeviceNavigation(props.device.id);
 	const openSchedules = () => {
-		Promise.resolve(
-			navigate(
-				`/devices/${encodeURIComponent(props.device.id)}/schedules${location.search}`
-			)
-		).catch(console.log);
+		Promise.resolve(navigate(`${devicePath}/schedules${search}`)).catch(
+			console.log
+		);
 	};
 
 	return (
