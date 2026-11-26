@@ -58,7 +58,8 @@ test("Creates each configured integration type", () => {
 		"OpenWeatherIntegration",
 		"ShellyIntegration",
 		"ToshibaAcIntegration",
-		"MatterIntegration"
+		"MatterIntegration",
+		"LibreLinkUpIntegration"
 	];
 	mockReadFileSync.mockReturnValueOnce(
 		JSON.stringify(

@@ -8,6 +8,8 @@ import type IntegrationParameter from "./IntegrationParameter.ts";
 import type IntegrationServiceSettings from "./IntegrationServiceSettings.ts";
 import ElectricityPriceIntegration from "./electricityprice/ElectricityPriceIntegration.ts";
 import type ElectricityPriceIntegrationConfig from "./electricityprice/ElectricityPriceIntegrationConfig.ts";
+import LibreLinkUpIntegration from "./librelinkup/LibreLinkUpIntegration.ts";
+import type LibreLinkUpIntegrationConfig from "./librelinkup/LibreLinkUpIntegrationConfig.ts";
 import MatterIntegration from "./matter/MatterIntegration.ts";
 import type MatterIntegrationConfig from "./matter/MatterIntegrationConfig.ts";
 import OpenWeatherIntegration from "./openweather/OpenWeatherIntegration.ts";
@@ -107,6 +109,15 @@ export default class IntegrationService extends ServiceBase {
 						new ElectricityPriceIntegration(
 							this.services,
 							config as ElectricityPriceIntegrationConfig
+						)
+					);
+					break;
+				case LibreLinkUpIntegration.name:
+					integrations.set(
+						LibreLinkUpIntegration.name,
+						new LibreLinkUpIntegration(
+							this.services,
+							config as LibreLinkUpIntegrationConfig
 						)
 					);
 					break;

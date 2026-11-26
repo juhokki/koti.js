@@ -35,5 +35,12 @@
 		"enabled": true,
 		"serverUrl": "http://localhost:5580",
 		"websocketUrl": "ws://localhost:5580/ws"
+	},
+	{
+		"name": "LibreLinkUpIntegration",
+		"enabled": true,
+		"username": "...",
+		"password": "...",
+		"updateInterval": 300000
 	}
 ]

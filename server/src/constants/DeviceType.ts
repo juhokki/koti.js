@@ -4,7 +4,8 @@ const DeviceType = {
 	ToshibaAcIntegration: "ToshibaAcIntegration",
 	RestApiIntegration: "RestApiIntegration",
 	ElectricityPriceIntegration: "ElectricityPriceIntegration",
-	OpenWeatherIntegration: "OpenWeatherIntegration"
+	OpenWeatherIntegration: "OpenWeatherIntegration",
+	LibreLinkUpIntegration: "LibreLinkUpIntegration"
 } as const;
 
 type DeviceType = (typeof DeviceType)[keyof typeof DeviceType];

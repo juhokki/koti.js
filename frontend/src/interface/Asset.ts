@@ -31,7 +31,8 @@ export enum DeviceType {
 	ToshibaAcIntegration = "ToshibaAcIntegration",
 	RestApiIntegration = "RestApiIntegration",
 	ElectricityPriceIntegration = "ElectricityPriceIntegration",
-	OpenWeatherIntegration = "OpenWeatherIntegration"
+	OpenWeatherIntegration = "OpenWeatherIntegration",
+	LibreLinkUpIntegration = "LibreLinkUpIntegration"
 }
 
 export interface Measurement {
