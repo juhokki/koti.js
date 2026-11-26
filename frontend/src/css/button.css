@@ -30,6 +30,11 @@ button.inactive {
 	background-color: var(--box-background-color);
 }
 
+button:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+
 button .MuiSvgIcon-root,
 button .MuiIcon-root,
 button span {

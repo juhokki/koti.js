@@ -42,6 +42,9 @@ import DeviceActions from "./devices/DeviceActions";
 import DeviceActionScript from "./devices/DeviceActionScript";
 import AssetManagement from "./system/AssetManagement";
 import DeviceManagement from "./system/DeviceManagement";
+import DeviceEdit from "./system/DeviceEdit";
+import MeasurementEdit from "./system/MeasurementEdit";
+import MeasurementDelete from "./system/MeasurementDelete";
 
 export default function App() {
 	const jwt = localStorage.getItem("jwt");
@@ -130,9 +133,26 @@ export default function App() {
 											element={<AssetManagement />}
 										/>
 										<Route
-											path="system/devices"
+											path="system/devices/:deviceId?"
 											element={<DeviceManagement />}
-										/>
+										>
+											<Route
+												index
+												element={<DeviceEdit />}
+											/>
+											<Route
+												path="measurements/new"
+												element={<MeasurementEdit />}
+											/>
+											<Route
+												path="measurements/:measurementId/edit"
+												element={<MeasurementEdit />}
+											/>
+											<Route
+												path="measurements/:measurementId/delete"
+												element={<MeasurementDelete />}
+											/>
+										</Route>
 										<Route
 											path="/login"
 											element={<Login />}

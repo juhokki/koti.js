@@ -15,3 +15,43 @@ input {
 input:focus {
 	outline: 3px solid var(--highlight-color);
 }
+
+.form-fields {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+	gap: calc(2 * var(--spacing));
+	margin-bottom: calc(2 * var(--spacing));
+}
+
+.form-fields label {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing);
+	min-width: 0;
+}
+
+.form-fields input,
+.form-fields select {
+	box-sizing: border-box;
+	width: 100%;
+	min-width: 0;
+	font: inherit;
+	padding: var(--spacing);
+	border: 1px solid var(--sub-box-background-color);
+	border-radius: var(--border-radius);
+	background: var(--sub-box-background-color);
+	color: var(--font-color);
+}
+
+.form-fields select:focus-visible {
+	outline: 3px solid var(--highlight-color);
+}
+
+.form-fields input[readonly] {
+	opacity: 0.7;
+}
+
+.form-fields label.form-check {
+	flex-direction: row;
+	align-items: center;
+}

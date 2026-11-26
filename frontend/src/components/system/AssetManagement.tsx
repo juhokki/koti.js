@@ -1,7 +1,8 @@
-import { useContext } from "react";
-import { Link, useParams, useLocation } from "react-router-dom";
+import { useContext, useState } from "react";
+import { useParams } from "react-router-dom";
+import SaveIcon from "@mui/icons-material/Save";
 import { AssetsContext } from "../../context/AssetsContext";
-import type { Asset } from "../../interface/Asset";
+import type { Asset, Device } from "../../interface/Asset";
 import ManagementHeader from "../common/ManagementHeader";
 import TreeList, { type TreeNode } from "../common/TreeList";
 
@@ -31,11 +32,210 @@ function assetNodes(
 	];
 }
 
+function AssetForm({
+	asset,
+	assets,
+	devices
+}: {
+	asset: Asset;
+	assets: Asset[];
+	devices: Device[];
+}) {
+	const [draft, setDraft] = useState(asset);
+	return (
+		<form
+			onSubmit={(event) => {
+				event.preventDefault();
+			}}
+		>
+			<div className="form-fields">
+				<label>
+					ID
+					<input value={draft.id} readOnly />
+				</label>
+				<label>
+					Nimi
+					<input
+						value={draft.name}
+						onChange={(event) => {
+							setDraft({ ...draft, name: event.target.value });
+						}}
+					/>
+				</label>
+				<label>
+					Kuvake
+					<input
+						value={draft.icon}
+						onChange={(event) => {
+							setDraft({ ...draft, icon: event.target.value });
+						}}
+					/>
+				</label>
+				<label>
+					Linkitetyt kohteet
+					<select
+						multiple
+						value={draft.links ?? []}
+						onChange={(event) => {
+							setDraft({
+								...draft,
+								links: Array.from(
+									event.target.selectedOptions,
+									(option) => option.value
+								)
+							});
+						}}
+					>
+						{assets
+							.filter((candidate) => candidate.id !== asset.id)
+							.map((candidate) => (
+								<option key={candidate.id} value={candidate.id}>
+									{candidate.name}
+								</option>
+							))}
+					</select>
+				</label>
+				<label>
+					Laitteet
+					<select
+						multiple
+						value={draft.deviceIds}
+						onChange={(event) => {
+							setDraft({
+								...draft,
+								deviceIds: Array.from(
+									event.target.selectedOptions,
+									(option) => option.value
+								)
+							});
+						}}
+					>
+						{devices.map((device) => (
+							<option key={device.id} value={device.id}>
+								{device.name}
+							</option>
+						))}
+					</select>
+				</label>
+			</div>
+			{draft.summary?.devices.map((entry, index) => (
+				<fieldset key={index}>
+					<legend>Yhteenveto {index + 1}</legend>
+					<div className="form-fields">
+						<label>
+							Näyttönimi
+							<input
+								value={entry.displayName}
+								onChange={(event) => {
+									setDraft({
+										...draft,
+										summary: {
+											devices: (
+												draft.summary?.devices ?? []
+											).map((item, itemIndex) =>
+												itemIndex === index
+													? {
+															...item,
+															displayName:
+																event.target
+																	.value
+														}
+													: item
+											)
+										}
+									});
+								}}
+							/>
+						</label>
+						<label>
+							Laite
+							<select
+								value={entry.deviceId}
+								onChange={(event) => {
+									setDraft({
+										...draft,
+										summary: {
+											devices: (
+												draft.summary?.devices ?? []
+											).map((item, itemIndex) =>
+												itemIndex === index
+													? {
+															...item,
+															deviceId:
+																event.target
+																	.value,
+															measurementIds: []
+														}
+													: item
+											)
+										}
+									});
+								}}
+							>
+								{devices.map((device) => (
+									<option key={device.id} value={device.id}>
+										{device.name}
+									</option>
+								))}
+							</select>
+						</label>
+						<label>
+							Mittaukset
+							<select
+								multiple
+								value={entry.measurementIds}
+								onChange={(event) => {
+									const measurementIds = Array.from(
+										event.target.selectedOptions,
+										(option) => option.value
+									);
+									setDraft({
+										...draft,
+										summary: {
+											devices: (
+												draft.summary?.devices ?? []
+											).map((item, itemIndex) =>
+												itemIndex === index
+													? {
+															...item,
+															measurementIds
+														}
+													: item
+											)
+										}
+									});
+								}}
+							>
+								{devices
+									.find(
+										(device) => device.id === entry.deviceId
+									)
+									?.measurements.map((measurement) => (
+										<option
+											key={measurement.id}
+											value={measurement.id}
+										>
+											{measurement.name}
+										</option>
+									))}
+							</select>
+						</label>
+					</div>
+				</fieldset>
+			))}
+			<div className="buttons">
+				<button type="submit" disabled>
+					<SaveIcon />
+					Tallenna
+				</button>
+			</div>
+		</form>
+	);
+}
+
 export default function AssetManagement() {
 	const { assets, devices, loading } = useContext(AssetsContext);
 	const { assetId } = useParams();
-	const location = useLocation();
-	const deviceSearch = `?${new URLSearchParams({ returnTo: location.pathname }).toString()}`;
 	const asset = assets.find((asset) => asset.id === assetId);
 	return (
 		<section>
@@ -50,108 +250,12 @@ export default function AssetManagement() {
 					</div>
 				) : assetId ? (
 					asset ? (
-						<>
-							<dl className="details-list">
-								<dt>ID</dt>
-								<dd>{asset.id}</dd>
-								<dt>Nimi</dt>
-								<dd>{asset.name}</dd>
-								<dt>Kuvake</dt>
-								<dd>{asset.icon}</dd>
-							</dl>
-							<h3>Linkitetyt kohteet</h3>
-							{(asset.links ?? []).length === 0 ? (
-								<p>Ei linkitettyjä kohteita.</p>
-							) : (
-								<ul className="navigation-list">
-									{asset.links?.map((id) => (
-										<li key={id}>
-											<Link
-												to={`/system/assets/${encodeURIComponent(id)}`}
-											>
-												{assets.find(
-													(linked) => linked.id === id
-												)?.name ?? id}
-											</Link>
-										</li>
-									))}
-								</ul>
-							)}
-							<h3>Laitteet</h3>
-							{asset.deviceIds.length === 0 ? (
-								<p>Ei laitteita.</p>
-							) : (
-								<ul className="navigation-list">
-									{asset.deviceIds.map((id) => (
-										<li key={id}>
-											<Link
-												to={`/devices/${encodeURIComponent(id)}${deviceSearch}`}
-											>
-												{devices.find(
-													(device) => device.id === id
-												)?.name ?? id}
-											</Link>
-										</li>
-									))}
-								</ul>
-							)}
-							<h3>Yhteenveto</h3>
-							{!asset.summary?.devices.length ? (
-								<p>Ei yhteenvetoa.</p>
-							) : (
-								<ul className="record-list">
-									{asset.summary.devices.map(
-										(entry, index) => (
-											<li
-												key={`${entry.deviceId}-${String(index)}`}
-											>
-												<h4>{entry.displayName}</h4>
-												<dl className="details-list">
-													<dt>Laite</dt>
-													<dd>
-														<Link
-															to={`/devices/${encodeURIComponent(entry.deviceId)}${deviceSearch}`}
-														>
-															{devices.find(
-																(device) =>
-																	device.id ===
-																	entry.deviceId
-															)?.name ??
-																entry.deviceId}
-														</Link>
-													</dd>
-													<dt>Mittaukset</dt>
-													<dd>
-														{entry.measurementIds
-															.map(
-																(id) =>
-																	devices
-																		.find(
-																			(
-																				device
-																			) =>
-																				device.id ===
-																				entry.deviceId
-																		)
-																		?.measurements.find(
-																			(
-																				measurement
-																			) =>
-																				measurement.id ===
-																				id
-																		)
-																		?.name ??
-																	id
-															)
-															.join(", ") || "-"}
-													</dd>
-												</dl>
-											</li>
-										)
-									)}
-								</ul>
-							)}
-						</>
+						<AssetForm
+							key={asset.id}
+							asset={asset}
+							assets={assets}
+							devices={devices}
+						/>
 					) : (
 						<p>Kohdetta ei löytynyt.</p>
 					)
