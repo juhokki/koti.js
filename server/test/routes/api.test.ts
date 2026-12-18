@@ -182,6 +182,33 @@ test("Writes new value", async () => {
 	expect(mockWrite).toHaveBeenCalledWith(values);
 });
 
+test("Writes values without time using the current time", async () => {
+	const now = 1_700_000_000_000;
+	vi.spyOn(Date, "now").mockReturnValue(now);
+	const app = express();
+
+	app.use(bodyParser.json());
+	app.use(getApiRouter(services));
+
+	// eslint-disable-next-line
+	const response = await (request(app) as TestAgent).post("/values").send([
+		{ deviceId: "device-1", measurementId: "meas-1", value: 10 },
+		{
+			deviceId: "device-1",
+			measurementId: "meas-2",
+			value: 11,
+			time: 1000
+		}
+	]);
+
+	vi.restoreAllMocks();
+	expect(response.status).toBe(200);
+	expect(mockWrite).toHaveBeenLastCalledWith([
+		new Value("device-1", "meas-1", 10, now),
+		new Value("device-1", "meas-2", 11, 1000)
+	]);
+});
+
 test("Returns a device value range", async () => {
 	const values = [new Value("device-1", "meas-1", 10, Date.now())];
 	const app = express();
