@@ -1,4 +1,3 @@
-import { LibreLinkUpClient } from "@diakem/libre-link-up-api-client";
 import IntegrationBase from "../IntegrationBase.ts";
 import Value from "../../../model/Value.ts";
 import DeviceType from "../../../constants/DeviceType.ts";
@@ -6,10 +5,11 @@ import type LibreLinkUpIntegrationConfig from "./LibreLinkUpIntegrationConfig.ts
 import type ServiceLocator from "../../ServiceLocator.ts";
 import logger from "../../../util/logger.ts";
 import type IntegrationParameter from "../IntegrationParameter.ts";
+import LibreLinkUpClient from "./LibreLinkUpClient.ts";
 
 export default class LibreLinkUpIntegration extends IntegrationBase {
 	options: LibreLinkUpIntegrationConfig;
-	client: ReturnType<typeof LibreLinkUpClient>;
+	client: LibreLinkUpClient;
 	interval: NodeJS.Timeout | undefined;
 	lastUpdated: string | undefined;
 
@@ -20,10 +20,7 @@ export default class LibreLinkUpIntegration extends IntegrationBase {
 		super(services);
 
 		this.options = options;
-		this.client = LibreLinkUpClient({
-			username: options.username,
-			password: options.password
-		});
+		this.client = new LibreLinkUpClient(options.username, options.password);
 	}
 
 	override getParameters(): IntegrationParameter[] {
@@ -58,7 +55,7 @@ export default class LibreLinkUpIntegration extends IntegrationBase {
 	}
 
 	async update() {
-		const { current } = await this.client.read();
+		const current = await this.client.readCurrent();
 		const readingTime = current.date.getTime();
 		const values = this.services
 			.getAssetService()

@@ -8,16 +8,21 @@ import type LibreLinkUpIntegrationConfig from "../../src/service/integration/lib
 import type ServiceBase from "../../src/service/ServiceBase.ts";
 import ServiceLocator from "../../src/service/ServiceLocator.ts";
 
-const mockRead = vi.hoisted(() => vi.fn());
+const mockReadCurrent = vi.hoisted(() => vi.fn());
 const mockLibreLinkUpClient = vi.hoisted(() =>
-	vi.fn(() => ({ read: mockRead }))
+	vi.fn(function () {
+		return { readCurrent: mockReadCurrent };
+	})
 );
 const mockGetDevicesWithType = vi.hoisted(() => vi.fn());
 const mockWrite = vi.hoisted(() => vi.fn());
 
-vi.mock("@diakem/libre-link-up-api-client", () => ({
-	LibreLinkUpClient: mockLibreLinkUpClient
-}));
+vi.mock(
+	"../../src/service/integration/librelinkup/LibreLinkUpClient.ts",
+	() => ({
+		default: mockLibreLinkUpClient
+	})
+);
 
 const settings = {
 	name: "LibreLinkUpIntegration",
@@ -55,7 +60,7 @@ const services = new ServiceLocator(
 
 beforeEach(() => {
 	vi.clearAllMocks();
-	mockRead.mockResolvedValue({ current, history: [] });
+	mockReadCurrent.mockResolvedValue(current);
 	mockGetDevicesWithType.mockReturnValue([
 		{ id: "device-1" },
 		{ id: "device-2" }
@@ -71,11 +76,11 @@ test("writes all current reading fields to every configured device", async () =>
 
 	await integration.update();
 
-	expect(mockLibreLinkUpClient).toHaveBeenCalledWith({
-		username: settings.username,
-		password: settings.password
-	});
-	expect(mockRead).toHaveBeenCalledOnce();
+	expect(mockLibreLinkUpClient).toHaveBeenCalledWith(
+		settings.username,
+		settings.password
+	);
+	expect(mockReadCurrent).toHaveBeenCalledOnce();
 	expect(mockGetDevicesWithType).toHaveBeenCalledWith(
 		DeviceType.LibreLinkUpIntegration
 	);
