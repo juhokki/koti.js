@@ -1,4 +1,4 @@
-import checkDiskSpace from "check-disk-space";
+import { checkDiskSpace } from "check-disk-space";
 import { fileURLToPath } from "url";
 import ServiceBase from "../ServiceBase.ts";
 import Disk from "../../model/Disk.ts";
@@ -21,10 +21,7 @@ export default class SystemService extends ServiceBase {
 
 	async getDisk() {
 		const filePath = fileURLToPath(import.meta.url);
-		const checkDiskSpaceFunc = checkDiskSpace as unknown as (
-			directoryPath: string
-		) => Promise<checkDiskSpace.DiskSpace>;
-		const diskSpace = await checkDiskSpaceFunc(filePath);
+		const diskSpace = await checkDiskSpace(filePath);
 
 		return new Disk(diskSpace.size, diskSpace.free);
 	}

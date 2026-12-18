@@ -24,13 +24,12 @@ const MockWebPushError = vi.hoisted(
 		}
 );
 
+// web-push 4 has only named exports.
 vi.mock("web-push", () => ({
-	default: {
-		setVapidDetails: () => {
-			/* Do nothing */
-		},
-		sendNotification: mockSendNotification
+	setVapidDetails: () => {
+		/* Do nothing */
 	},
+	sendNotification: mockSendNotification,
 	WebPushError: MockWebPushError
 }));
 

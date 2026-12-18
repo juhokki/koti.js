@@ -22,7 +22,7 @@ test("RestApiIntegration is created", () => {
 
 test("RestApiIntegration writes values", async () => {
 	const values = [new Value("device-1", "meas-1", 10, now)];
-	const mockWrite = vi.hoisted(() => vi.fn());
+	const mockWrite = vi.fn();
 	const integration = new RestApiIntegration(
 		new ServiceLocator(
 			new Map([

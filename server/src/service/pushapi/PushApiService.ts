@@ -1,4 +1,9 @@
-import webpush, { WebPushError, type PushSubscription } from "web-push";
+import {
+	sendNotification,
+	setVapidDetails,
+	WebPushError,
+	type PushSubscription
+} from "web-push";
 import ServiceBase from "../ServiceBase.ts";
 import * as Messages from "../../constants/Messages.ts";
 import type PushApiServiceSettings from "./PushApiServiceSettings.ts";
@@ -42,7 +47,7 @@ export default class PushApiService extends ServiceBase {
 	}
 
 	override start() {
-		webpush.setVapidDetails(
+		setVapidDetails(
 			this.options.subject,
 			this.options.publicKey,
 			this.options.privateKey
@@ -74,10 +79,7 @@ export default class PushApiService extends ServiceBase {
 		for (const userSubscription of this.subscriptions) {
 			try {
 				const payload = JSON.stringify({ title, body });
-				await webpush.sendNotification(
-					userSubscription.subscription,
-					payload
-				);
+				await sendNotification(userSubscription.subscription, payload);
 			} catch (e) {
 				// Remove subscription if it is no longer valid (HTTP 410 Gone)
 				if (e instanceof WebPushError && e.statusCode === 410) {
