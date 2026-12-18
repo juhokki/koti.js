@@ -137,8 +137,8 @@ const services = new ServiceLocator(
 				setShoppingList: mockSetShoppingList
 			} as unknown as ShoppingListService
 		],
-		["SystemService", {}],
-		["RecipeService", {}]
+		["SystemService", {} as unknown as ServiceBase],
+		["RecipeService", {} as unknown as ServiceBase]
 	] as [string, ServiceBase][])
 );
 
@@ -275,7 +275,9 @@ test.each([
 			on: mockOn,
 			decodedToken: { username: "test" }
 		} as unknown as Socket;
-		const shoppingList = { items: [{ id: "item-2" }] } as ShoppingList;
+		const shoppingList = {
+			items: [{ id: "item-2" }]
+		} as unknown as ShoppingList;
 		const mockCallback = vi.fn();
 
 		if (shouldFail) {

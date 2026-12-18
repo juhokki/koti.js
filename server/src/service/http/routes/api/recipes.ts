@@ -1,6 +1,7 @@
 import { Router, type Request, type Response } from "express";
 import type ServiceLocator from "../../../ServiceLocator.ts";
 import type { RecipeInput } from "../../../recipe/RecipeService.ts";
+import RecipeIngredient from "../../../../model/RecipeIngredient.ts";
 import type { AuthenticatedRequest } from "../../requests/AuthenticatedRequest.ts";
 import {
 	HTTP_BAD_REQUEST,
@@ -67,7 +68,7 @@ function parseRecipe(body: unknown): RecipeInput | null {
 			return null;
 		}
 
-		parsedIngredients.push({ amount, unit, name });
+		parsedIngredients.push(new RecipeIngredient(amount, unit, name));
 	}
 
 	return { title, ingredients: parsedIngredients, steps };

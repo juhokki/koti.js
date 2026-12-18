@@ -23,7 +23,7 @@ type AuthRequest = Parameters<ReturnType<typeof createAuthMiddleware>>[0];
 function executeMiddleware(authorization?: string) {
 	const req = {
 		headers: authorization ? { authorization } : {}
-	} as AuthRequest;
+	} as unknown as AuthRequest;
 	const status = vi.fn().mockReturnThis();
 	const send = vi.fn().mockReturnThis();
 	const sendStatus = vi.fn();

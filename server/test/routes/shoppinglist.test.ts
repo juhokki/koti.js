@@ -14,8 +14,8 @@ const mockAddItems = vi.hoisted(() => vi.fn());
 
 const services = new ServiceLocator(
 	new Map([
-		["DataService", {} as DataService],
-		["SystemService", {} as DataService],
+		["DataService", {} as unknown as DataService],
+		["SystemService", {} as unknown as DataService],
 		["RecipeService", {} as unknown as RecipeService],
 		[
 			"UserService",

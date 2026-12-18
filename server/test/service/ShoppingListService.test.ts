@@ -3,7 +3,7 @@ import ServiceLocator from "../../src/service/ServiceLocator.js";
 import * as Messages from "../../src/constants/Messages.js";
 import ShoppingListService from "../../src/service/shoppinglist/ShoppingListService.js";
 import type ShoppingListServiceSettings from "../../src/service/shoppinglist/ShoppingListServiceSettings.js";
-import type ShoppingList from "../../src/model/ShoppingList.js";
+import ShoppingList from "../../src/model/ShoppingList.js";
 import ShoppingListItem from "../../src/model/ShoppingListItem.js";
 
 const now = Date.now();
@@ -29,10 +29,7 @@ beforeEach(() => {
 });
 
 test("ShoppingListService is created", () => {
-	const shoppingList = {
-		update: "1",
-		items: []
-	} satisfies ShoppingList;
+	const shoppingList = new ShoppingList("1", []);
 
 	mockReadFileSync.mockReturnValueOnce(JSON.stringify(shoppingList));
 
@@ -42,10 +39,7 @@ test("ShoppingListService is created", () => {
 });
 
 test("Reports the last update time", () => {
-	const shoppingList = {
-		update: String(now),
-		items: []
-	} satisfies ShoppingList;
+	const shoppingList = new ShoppingList(String(now), []);
 	mockReadFileSync.mockReturnValueOnce(JSON.stringify(shoppingList));
 	const service = new ShoppingListService(services, settings);
 
@@ -56,16 +50,9 @@ test("Reports the last update time", () => {
 });
 
 test("Shopping list is updated", async (done) => {
-	const shoppingList = {
-		update: "1",
-		items: [
-			{
-				id: "1",
-				text: "item-1",
-				crossed: false
-			}
-		]
-	} satisfies ShoppingList;
+	const shoppingList = new ShoppingList("1", [
+		new ShoppingListItem("1", "item-1", false)
+	]);
 
 	mockReadFileSync.mockReturnValueOnce(JSON.stringify(shoppingList));
 
@@ -80,21 +67,10 @@ test("Shopping list is updated", async (done) => {
 		})
 	);
 
-	const newShoppingList = {
-		update: "1",
-		items: [
-			{
-				id: "1",
-				text: "item-1",
-				crossed: false
-			},
-			{
-				id: "2",
-				text: "item-2",
-				crossed: false
-			}
-		]
-	} satisfies ShoppingList;
+	const newShoppingList = new ShoppingList("1", [
+		new ShoppingListItem("1", "item-1", false),
+		new ShoppingListItem("2", "item-2", false)
+	]);
 
 	const mockEmitShoppingList = vi.fn();
 
@@ -116,16 +92,9 @@ test("Shopping list is updated", async (done) => {
 });
 
 test("Shopping list is not updated with wrong update key", async () => {
-	const shoppingList = {
-		update: "1",
-		items: [
-			{
-				id: "1",
-				text: "item-1",
-				crossed: false
-			}
-		]
-	} satisfies ShoppingList;
+	const shoppingList = new ShoppingList("1", [
+		new ShoppingListItem("1", "item-1", false)
+	]);
 
 	mockReadFileSync.mockReturnValueOnce(JSON.stringify(shoppingList));
 
@@ -140,10 +109,7 @@ test("Shopping list is not updated with wrong update key", async () => {
 		})
 	);
 
-	const newShoppingList = {
-		update: "wrong",
-		items: []
-	} satisfies ShoppingList;
+	const newShoppingList = new ShoppingList("wrong", []);
 
 	expect(() => {
 		service.setShoppingList(newShoppingList);
@@ -153,16 +119,9 @@ test("Shopping list is not updated with wrong update key", async () => {
 });
 
 test("Shopping list file is written to file after a timeout", async () => {
-	const shoppingList = {
-		update: "1",
-		items: [
-			{
-				id: "1",
-				text: "item-1",
-				crossed: false
-			}
-		]
-	} satisfies ShoppingList;
+	const shoppingList = new ShoppingList("1", [
+		new ShoppingListItem("1", "item-1", false)
+	]);
 
 	mockReadFileSync.mockReturnValueOnce(JSON.stringify(shoppingList));
 
@@ -170,16 +129,9 @@ test("Shopping list file is written to file after a timeout", async () => {
 
 	await service.start();
 
-	const newShoppingList = {
-		update: "1",
-		items: [
-			{
-				id: "2",
-				text: "item-2",
-				crossed: false
-			}
-		]
-	} satisfies ShoppingList;
+	const newShoppingList = new ShoppingList("1", [
+		new ShoppingListItem("2", "item-2", false)
+	]);
 
 	service.setShoppingList(newShoppingList);
 
@@ -189,23 +141,20 @@ test("Shopping list file is written to file after a timeout", async () => {
 	expect(mockWriteFileSync).toHaveBeenCalledTimes(1);
 	expect(mockWriteFileSync).toHaveBeenLastCalledWith(
 		settings.file,
-		JSON.stringify({ ...newShoppingList, update: String(now) }, null, "\t")
+		JSON.stringify(
+			new ShoppingList(String(now), newShoppingList.items),
+			null,
+			"\t"
+		)
 	);
 
 	await service.stop();
 });
 
 test("Stopping ShoppingListService updates file", async () => {
-	const shoppingList = {
-		update: "1",
-		items: [
-			{
-				id: "1",
-				text: "item-1",
-				crossed: false
-			}
-		]
-	} satisfies ShoppingList;
+	const shoppingList = new ShoppingList("1", [
+		new ShoppingListItem("1", "item-1", false)
+	]);
 
 	mockReadFileSync.mockReturnValueOnce(JSON.stringify(shoppingList));
 
@@ -213,16 +162,9 @@ test("Stopping ShoppingListService updates file", async () => {
 
 	await service.start();
 
-	const newShoppingList = {
-		update: "1",
-		items: [
-			{
-				id: "2",
-				text: "item-2",
-				crossed: false
-			}
-		]
-	} satisfies ShoppingList;
+	const newShoppingList = new ShoppingList("1", [
+		new ShoppingListItem("2", "item-2", false)
+	]);
 
 	service.setShoppingList(newShoppingList);
 
@@ -231,21 +173,18 @@ test("Stopping ShoppingListService updates file", async () => {
 	expect(mockWriteFileSync).toHaveBeenCalledTimes(1);
 	expect(mockWriteFileSync).toHaveBeenLastCalledWith(
 		settings.file,
-		JSON.stringify({ ...newShoppingList, update: String(now) }, null, "\t")
+		JSON.stringify(
+			new ShoppingList(String(now), newShoppingList.items),
+			null,
+			"\t"
+		)
 	);
 });
 
 test("Shopping list file is written only once", async () => {
-	const shoppingList = {
-		update: "1",
-		items: [
-			{
-				id: "1",
-				text: "item-1",
-				crossed: false
-			}
-		]
-	} satisfies ShoppingList;
+	const shoppingList = new ShoppingList("1", [
+		new ShoppingListItem("1", "item-1", false)
+	]);
 
 	mockReadFileSync.mockReturnValueOnce(JSON.stringify(shoppingList));
 
@@ -253,30 +192,16 @@ test("Shopping list file is written only once", async () => {
 
 	await service.start();
 
-	const newShoppingList = {
-		update: "1",
-		items: [
-			{
-				id: "2",
-				text: "item-2",
-				crossed: false
-			}
-		]
-	} satisfies ShoppingList;
+	const newShoppingList = new ShoppingList("1", [
+		new ShoppingListItem("2", "item-2", false)
+	]);
 
 	service.setShoppingList(newShoppingList);
 	vi.advanceTimersByTime(30000);
 
-	const newShoppingList2 = {
-		update: service.shoppingList.update,
-		items: [
-			{
-				id: "3",
-				text: "item-3",
-				crossed: false
-			}
-		]
-	};
+	const newShoppingList2 = new ShoppingList(service.shoppingList.update, [
+		new ShoppingListItem("3", "item-3", false)
+	]);
 
 	service.setShoppingList(newShoppingList2);
 	vi.advanceTimersByTime(60001);
@@ -286,7 +211,7 @@ test("Shopping list file is written only once", async () => {
 	expect(mockWriteFileSync).toHaveBeenLastCalledWith(
 		settings.file,
 		JSON.stringify(
-			{ ...newShoppingList2, update: String(now + 30000) },
+			new ShoppingList(String(now + 30000), newShoppingList2.items),
 			null,
 			"\t"
 		)
@@ -297,10 +222,9 @@ test("Shopping list file is written only once", async () => {
 
 test("addItems appends items with a new update key and emits", async () => {
 	mockReadFileSync.mockReturnValueOnce(
-		JSON.stringify({
-			update: "1",
-			items: [{ id: "1", text: "item-1", crossed: true }]
-		})
+		JSON.stringify(
+			new ShoppingList("1", [new ShoppingListItem("1", "item-1", true)])
+		)
 	);
 
 	const service = new ShoppingListService(services, settings);
@@ -326,20 +250,20 @@ test("addItems appends items with a new update key and emits", async () => {
 
 test("Update key changes for updates within the same millisecond", async () => {
 	mockReadFileSync.mockReturnValueOnce(
-		JSON.stringify({ update: "1", items: [] } satisfies ShoppingList)
+		JSON.stringify(new ShoppingList("1", []))
 	);
 	const service = new ShoppingListService(services, settings);
 
-	service.setShoppingList({ update: "1", items: [] });
+	service.setShoppingList(new ShoppingList("1", []));
 	const firstKey = service.getShoppingList().update;
 
-	service.setShoppingList({ update: firstKey, items: [] });
+	service.setShoppingList(new ShoppingList(firstKey, []));
 	const secondKey = service.getShoppingList().update;
 
 	expect(firstKey).toBe(String(now));
 	expect(secondKey).toBe(String(now + 1));
 	expect(() => {
-		service.setShoppingList({ update: firstKey, items: [] });
+		service.setShoppingList(new ShoppingList(firstKey, []));
 	}).toThrow("Invalid update key");
 
 	await service.stop();
@@ -347,7 +271,7 @@ test("Update key changes for updates within the same millisecond", async () => {
 
 test("Rejects invalid shopping lists and strips unknown fields", async () => {
 	mockReadFileSync.mockReturnValueOnce(
-		JSON.stringify({ update: "1", items: [] } satisfies ShoppingList)
+		JSON.stringify(new ShoppingList("1", []))
 	);
 	const service = new ShoppingListService(services, settings);
 
@@ -365,10 +289,8 @@ test("Rejects invalid shopping lists and strips unknown fields", async () => {
 
 	service.setShoppingList({
 		update: "1",
-		items: [
-			{ id: "1", text: "item", crossed: true, extra: "x" }
-		] as unknown as ShoppingList["items"]
-	});
+		items: [{ id: "1", text: "item", crossed: true, extra: "x" }]
+	} as unknown as ShoppingList);
 
 	expect(service.getShoppingList().items).toStrictEqual([
 		new ShoppingListItem("1", "item", true)

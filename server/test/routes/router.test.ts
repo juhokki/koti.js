@@ -17,9 +17,9 @@ const mockWrite = vi.hoisted(() => vi.fn());
 
 const services = new ServiceLocator(
 	new Map([
-		["DataService", {} as DataService],
-		["SystemService", {} as DataService],
-		["RecipeService", {} as DataService],
+		["DataService", {} as unknown as DataService],
+		["SystemService", {} as unknown as DataService],
+		["RecipeService", {} as unknown as DataService],
 		[
 			"UserService",
 			{

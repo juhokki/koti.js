@@ -24,7 +24,7 @@ const services = new ServiceLocator(
 	new Map([
 		["UserService", {} as unknown as UserService],
 		["AlarmService", {} as unknown as AlarmService],
-		["RecipeService", {}],
+		["RecipeService", {} as unknown as ServiceBase],
 		[
 			"DataService",
 			{

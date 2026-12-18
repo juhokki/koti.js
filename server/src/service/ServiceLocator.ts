@@ -33,6 +33,12 @@ export default class ServiceLocator {
 		return service;
 	}
 
+	/** Returns a service with its concrete type, registered under its class name. */
+	// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters
+	private getAs<T extends ServiceBase>(name: string): T {
+		return this.get(name) as T;
+	}
+
 	values(): MapIterator<ServiceBase> {
 		return this.services.values();
 	}
@@ -42,42 +48,42 @@ export default class ServiceLocator {
 	}
 
 	getAssetService(): AssetService {
-		return this.get("AssetService") as AssetService;
+		return this.getAs<AssetService>("AssetService");
 	}
 
 	getIntegrationService(): IntegrationService {
-		return this.get("IntegrationService") as IntegrationService;
+		return this.getAs<IntegrationService>("IntegrationService");
 	}
 
 	getDataService(): DataService {
-		return this.get("DataService") as DataService;
+		return this.getAs<DataService>("DataService");
 	}
 
 	getPushApiService(): PushApiService {
-		return this.get("PushApiService") as PushApiService;
+		return this.getAs<PushApiService>("PushApiService");
 	}
 
 	getActionService(): ActionService {
-		return this.get("ActionService") as ActionService;
+		return this.getAs<ActionService>("ActionService");
 	}
 
 	getAlarmService(): AlarmService {
-		return this.get("AlarmService") as AlarmService;
+		return this.getAs<AlarmService>("AlarmService");
 	}
 
 	getUserService(): UserService {
-		return this.get("UserService") as UserService;
+		return this.getAs<UserService>("UserService");
 	}
 
 	getShoppingListService(): ShoppingListService {
-		return this.get("ShoppingListService") as ShoppingListService;
+		return this.getAs<ShoppingListService>("ShoppingListService");
 	}
 
 	getRecipeService(): RecipeService {
-		return this.get("RecipeService") as RecipeService;
+		return this.getAs<RecipeService>("RecipeService");
 	}
 
 	getSystemService(): SystemService {
-		return this.get("SystemService") as SystemService;
+		return this.getAs<SystemService>("SystemService");
 	}
 }

@@ -66,7 +66,7 @@ const makeNode = (
 	nodeId: number | bigint,
 	available: boolean,
 	attributes: Record<string, unknown>
-) => ({ node_id: nodeId, available, attributes }) as MatterNode;
+) => ({ node_id: nodeId, available, attributes }) as unknown as MatterNode;
 
 const getClient = () => {
 	const client = clientMocks.clients[0];
