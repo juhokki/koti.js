@@ -51,14 +51,14 @@
 		"@types/pg-format": "^1.0.5",
 		"@types/supertest": "^7.2.1",
 		"@types/web-push": "^3.6.4",
-		"@vitest/coverage-istanbul": "^4.1.10",
+		"@vitest/coverage-istanbul": "^4.1.12",
 		"eslint": "^10.8.1",
 		"eslint-config-prettier": "^10.1.8",
 		"globals": "^17.11.0",
 		"prettier": "^3.9.6",
 		"shellies-types": "github:juhokki/shellies-types",
 		"supertest": "^7.2.2",
-		"vitest": "^4.1.10"
+		"vitest": "^4.1.12"
 	},
 	"allowScripts": {
 		"@serialport/bindings-cpp@12.0.1": true,

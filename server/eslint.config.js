@@ -30,7 +30,11 @@ export default tseslint.config(
 					caughtErrors: "none"
 				}
 			],
-			"no-console": "error"
+			"no-console": "error",
+			// Added to strictTypeChecked in typescript-eslint 8.76. Model classes
+			// are used as data shapes filled from JSON and object literals, and
+			// ServiceLocator returns typed services from a shared map.
+			"@typescript-eslint/no-unsafe-class-instance-assignment": "off"
 		}
 	},
 	{
