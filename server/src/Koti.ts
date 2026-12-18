@@ -57,12 +57,14 @@ export default class Koti {
 			new AlarmService(services, config.AlarmService)
 		);
 		services.set(
-			ActionService.name,
-			new ActionService(services, config.ActionService)
-		);
-		services.set(
 			IntegrationService.name,
 			new IntegrationService(services, config.IntegrationService)
+		);
+		// Actions start after integrations, so that initial value actions can
+		// control devices.
+		services.set(
+			ActionService.name,
+			new ActionService(services, config.ActionService)
 		);
 		services.set(
 			SystemService.name,
@@ -131,7 +133,9 @@ export default class Koti {
 	async stopServices(): Promise<void> {
 		logger.info("Stopping services...");
 
-		for (const service of this.services.values()) {
+		// Stop in reverse start order, so that services are stopped before
+		// the services they depend on (e.g. integrations before database).
+		for (const service of Array.from(this.services.values()).reverse()) {
 			try {
 				logger.info(`Stopping service ${service.constructor.name}.`);
 				await service.stop();

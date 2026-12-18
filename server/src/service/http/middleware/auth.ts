@@ -37,9 +37,13 @@ export default function createAuthMiddleware(services: ServiceLocator) {
 					throw new Error("Missing credentials");
 				}
 
-				const [username, password] = Buffer.from(credentials, "base64")
-					.toString()
-					.split(":");
+				// The password may contain colons, only split at the first one.
+				const decoded = Buffer.from(credentials, "base64").toString();
+				const separator = decoded.indexOf(":");
+				const username =
+					separator >= 0 ? decoded.slice(0, separator) : "";
+				const password =
+					separator >= 0 ? decoded.slice(separator + 1) : "";
 
 				if (!username || !password) {
 					throw new Error("Missing credentials");

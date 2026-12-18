@@ -1,5 +1,4 @@
 import express, { Router, type Request, type Response } from "express";
-import bodyParser from "body-parser";
 import compression from "compression";
 import { fileURLToPath } from "url";
 import path, { dirname } from "path";
@@ -22,8 +21,8 @@ export default function (
 
 	router.use(compression());
 	router.use(express.static(frontend));
-	router.use(bodyParser.json());
-	router.use(bodyParser.urlencoded({ extended: true }));
+	router.use(express.json());
+	router.use(express.urlencoded({ extended: true }));
 	router.use("/user/login", getLoginRouter(services));
 	router.use("/api", getAuthMiddleware(services), getApiRouter(services));
 	router.get(/(.*)/, (req: Request, res: Response) => {

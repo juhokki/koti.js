@@ -83,8 +83,63 @@ test("Connects with a saved token and redirects away from login", async () => {
 	expect(await screen.findByText("Ostoslista")).toBeTruthy();
 	expect(socketMock.auth).toEqual({ token: "Bearer saved-token" });
 	expect(socketMock.connect).toHaveBeenCalled();
-	expect(socketMock.once).toHaveBeenCalledWith(
+	expect(socketMock.on).toHaveBeenCalledWith(
 		"connect_error",
 		expect.any(Function)
 	);
+});
+
+function getConnectErrorListeners() {
+	return (socketMock.on.mock.calls as [string, (error: unknown) => void][])
+		.filter(([event]) => event === "connect_error")
+		.map(([, listener]) => listener);
+}
+
+test("Registers the connect error listener once across re-renders", async () => {
+	localStorage.setItem("jwt", "saved-token");
+	render(
+		<MemoryRouter initialEntries={["/"]}>
+			<App />
+		</MemoryRouter>
+	);
+
+	fireEvent.click(await screen.findByText("Ostoslista"));
+
+	expect(getConnectErrorListeners()).toHaveLength(1);
+	expect(socketMock.connect).toHaveBeenCalledOnce();
+});
+
+test("Logs out when the socket rejects the token", async () => {
+	localStorage.setItem("jwt", "expired-token");
+	render(
+		<MemoryRouter initialEntries={["/"]}>
+			<App />
+		</MemoryRouter>
+	);
+
+	const [onConnectError] = getConnectErrorListeners();
+
+	// Other connection errors keep the session.
+	act(() => {
+		onConnectError?.(new Error("xhr poll error"));
+	});
+	expect(localStorage.getItem("jwt")).toBe("expired-token");
+
+	act(() => {
+		onConnectError?.(
+			Object.assign(new Error("jwt expired"), {
+				data: { type: "UnauthorizedError" }
+			})
+		);
+	});
+
+	expect(localStorage.getItem("jwt")).toBeNull();
+	expect(socketMock.disconnect).toHaveBeenCalled();
+	expect(socketMock.off).toHaveBeenCalledWith(
+		"connect_error",
+		onConnectError
+	);
+	expect(
+		await screen.findByRole("button", { name: "Kirjaudu" })
+	).toBeTruthy();
 });

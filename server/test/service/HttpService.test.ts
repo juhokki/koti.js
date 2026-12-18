@@ -15,6 +15,8 @@ import type UserService from "../../src/service/user/UserService.js";
 const mockCreateServer = vi.hoisted(() => vi.fn());
 const mockServerListen = vi.hoisted(() => vi.fn());
 const mockServerClose = vi.hoisted(() => vi.fn());
+const mockServerOnce = vi.hoisted(() => vi.fn());
+const mockServerOff = vi.hoisted(() => vi.fn());
 const mockSocketsClose = vi.hoisted(() => vi.fn());
 const mockBroadcast = vi.hoisted(() => vi.fn());
 const assetListeners = new Map<string, () => void>();
@@ -32,6 +34,10 @@ vi.mock("express", () => {
 
 	// eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
 	mockExpress.static = vi.fn() as unknown;
+	// eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+	mockExpress.json = vi.fn() as unknown;
+	// eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+	mockExpress.urlencoded = vi.fn() as unknown;
 
 	return {
 		// eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
@@ -51,7 +57,9 @@ vi.mock("http", () => ({
 	default: {
 		createServer: mockCreateServer.mockImplementation(() => ({
 			listen: mockServerListen,
-			close: mockServerClose
+			close: mockServerClose,
+			once: mockServerOnce,
+			off: mockServerOff
 		}))
 	}
 }));
@@ -165,6 +173,20 @@ test("Starts and stops http server", async () => {
 	});
 
 	expect(mockServerClose).toHaveBeenCalled();
+});
+
+test("Start rejects when the server fails to listen", async () => {
+	const service = new HttpService(services, settings);
+	const error = new Error("listen EADDRINUSE");
+
+	mockServerOnce.mockImplementationOnce(
+		(event: string, callback: (error: Error) => void) => {
+			callback(error);
+		}
+	);
+	mockServerListen.mockImplementationOnce(() => undefined);
+
+	await expect(service.start()).rejects.toBe(error);
 });
 
 test("Verifies user on socket authentication", () => {

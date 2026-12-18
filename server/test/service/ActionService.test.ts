@@ -13,10 +13,11 @@ import type ActionServiceSettings from "../../src/service/action/ActionServiceSe
 import MeasurementType from "../../src/constants/MeasurementType.ts";
 import DeviceType from "../../src/constants/DeviceType.ts";
 import type DataService from "../../src/service/data/DataService.js";
+import logger from "../../src/util/logger.js";
 
 const mockGetDevices = vi.fn();
 const mockReadLatestValue = vi.fn();
-const mockControl = vi.fn();
+const mockControl = vi.fn().mockResolvedValue(undefined);
 const mockDataServiceListeners = new Map<
 	string,
 	(deviceId: string, measurementId: string, value: Value) => void
@@ -202,5 +203,60 @@ test("Value updates do not throw when a script fails", async () => {
 		emitValueUpdated("device-1", "id");
 	}).not.toThrow();
 
+	await service.stop();
+});
+
+test("Unhandled control failures in scripts are logged, not rejected", async () => {
+	const service = new ActionService(services, settings);
+	const errorSpy = vi
+		.spyOn(logger, "error")
+		.mockImplementation(() => undefined);
+	const unhandled = vi.fn();
+	process.on("unhandledRejection", unhandled);
+
+	mockControl.mockRejectedValueOnce(new Error("offline"));
+	mockGetDevices.mockReturnValue(
+		deviceWithScript("this.controlValue('device-1', 'id', 1);")
+	);
+	await service.start();
+
+	emitValueUpdated("device-1", "id");
+	await new Promise((resolve) => setTimeout(resolve, 0));
+
+	expect(unhandled).not.toHaveBeenCalled();
+	expect(errorSpy).toHaveBeenCalledWith(
+		expect.objectContaining({ message: "offline" }),
+		"Action failed to control value device-1/id."
+	);
+
+	process.off("unhandledRejection", unhandled);
+	errorSpy.mockRestore();
+	await service.stop();
+});
+
+test("Rejected promises returned by scripts are logged", async () => {
+	const service = new ActionService(services, settings);
+	const errorSpy = vi
+		.spyOn(logger, "error")
+		.mockImplementation(() => undefined);
+	const unhandled = vi.fn();
+	process.on("unhandledRejection", unhandled);
+
+	mockGetDevices.mockReturnValue(
+		deviceWithScript("return Promise.reject(new Error('async boom'));")
+	);
+	await service.start();
+
+	emitValueUpdated("device-1", "id");
+	await new Promise((resolve) => setTimeout(resolve, 0));
+
+	expect(unhandled).not.toHaveBeenCalled();
+	expect(errorSpy).toHaveBeenCalledWith(
+		expect.objectContaining({ message: "async boom" }),
+		'Action "test" failed.'
+	);
+
+	process.off("unhandledRejection", unhandled);
+	errorSpy.mockRestore();
 	await service.stop();
 });

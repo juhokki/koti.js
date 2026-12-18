@@ -39,7 +39,14 @@ export default class HttpService extends ServiceBase {
 
 	override async start() {
 		await new Promise<void>((resolve, reject) => {
+			// Reject on startup errors, e.g. when the port is already in use.
+			const onError = (error: Error) => {
+				reject(error);
+			};
+
+			this.httpServer.once("error", onError);
 			this.httpServer.listen(this.options.port, () => {
+				this.httpServer.off("error", onError);
 				logger.info(
 					`HTTP server started. Listening at port ${this.options.port.toString()}.`
 				);

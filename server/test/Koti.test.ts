@@ -48,3 +48,42 @@ test("Koti starts and stops services", async () => {
 		expect(spy).toHaveBeenCalled();
 	}
 });
+
+test("Koti stops services in reverse start order", async () => {
+	const koti = new Koti("settings.json");
+	const services = Array.from(koti.services.values());
+	const started: unknown[] = [];
+	const stopped: unknown[] = [];
+
+	for (const service of services) {
+		vi.spyOn(service, "start").mockImplementation(() => {
+			started.push(services.indexOf(service));
+			return Promise.resolve();
+		});
+		vi.spyOn(service, "stop").mockImplementation(() => {
+			stopped.push(services.indexOf(service));
+			return Promise.resolve();
+		});
+	}
+
+	await koti.start();
+	await koti.stop();
+
+	const order = services.map((_, index) => index);
+
+	expect(started).toEqual(order);
+	expect(stopped).toEqual([...order].reverse());
+});
+
+test("Koti starts integrations before actions", () => {
+	const koti = new Koti("settings.json");
+	const names = koti.services.getNames();
+
+	expect(names.indexOf("IntegrationService")).toBeLessThan(
+		names.indexOf("ActionService")
+	);
+	expect(names.indexOf("DataService")).toBeLessThan(
+		names.indexOf("IntegrationService")
+	);
+	expect(names.at(-1)).toBe("HttpService");
+});

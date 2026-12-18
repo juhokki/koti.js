@@ -5,34 +5,41 @@ import Value from "../../../../model/Value.ts";
 import type TimescaleDatabaseSettings from "./TimescaleDatabaseSettings.ts";
 import type TimescaleValueRow from "./TimescaleValueRow.ts";
 import type ValueType from "../../../../types/ValueType.ts";
+import logger from "../../../../util/logger.ts";
 
 export const TABLE_VALUES = "values";
 const INDEX_VALUES_DEVICE_MEASUREMENT_TIME =
 	"values_device_measurement_time_idx";
 
 export default class TimescaleDatabase implements Database {
-	client: pg.Client;
+	// A pool replaces broken connections, e.g. after a database restart.
+	pool: pg.Pool;
 	options: TimescaleDatabaseSettings;
 
 	constructor(options: TimescaleDatabaseSettings) {
 		this.options = options;
 
-		this.client = new pg.Client({
+		this.pool = new pg.Pool({
 			host: this.options.host,
 			port: this.options.port,
 			database: this.options.database,
 			user: this.options.user,
 			password: this.options.password
 		});
+
+		// Errors on idle connections must be handled, otherwise they crash
+		// the process. The pool discards the broken connection.
+		this.pool.on("error", (error) => {
+			logger.error(error, "Idle database connection failed.");
+		});
 	}
 
 	async start() {
-		await this.client.connect();
 		await this.createTablesIfNotExists();
 	}
 
 	async stop() {
-		await this.client.end();
+		await this.pool.end();
 	}
 
 	async createTablesIfNotExists() {
@@ -48,7 +55,7 @@ export default class TimescaleDatabase implements Database {
 			TABLE_VALUES
 		);
 
-		await this.client.query(query);
+		await this.pool.query(query);
 
 		const htQuery = format(
 			`SELECT create_hypertable (
@@ -62,7 +69,7 @@ export default class TimescaleDatabase implements Database {
 		);
 
 		// Add index for faster queries for readLatestValues
-		await this.client.query(
+		await this.pool.query(
 			format(
 				`CREATE INDEX IF NOT EXISTS %I ON %I (device_id, measurement_id, time DESC)`,
 				INDEX_VALUES_DEVICE_MEASUREMENT_TIME,
@@ -70,7 +77,7 @@ export default class TimescaleDatabase implements Database {
 			)
 		);
 
-		await this.client.query(htQuery);
+		await this.pool.query(htQuery);
 	}
 
 	async readLatestValues() {
@@ -84,7 +91,7 @@ export default class TimescaleDatabase implements Database {
 			TABLE_VALUES
 		);
 
-		const result = await this.client.query<TimescaleValueRow>(query);
+		const result = await this.pool.query<TimescaleValueRow>(query);
 
 		return result.rows.map((row) => {
 			return new Value(
@@ -109,7 +116,7 @@ export default class TimescaleDatabase implements Database {
 			new Date(endTime)
 		);
 
-		const result = await this.client.query<TimescaleValueRow>(query);
+		const result = await this.pool.query<TimescaleValueRow>(query);
 
 		return result.rows.map((row) => {
 			return new Value(
@@ -139,7 +146,7 @@ export default class TimescaleDatabase implements Database {
 			})
 		);
 
-		await this.client.query(query);
+		await this.pool.query(query);
 	}
 
 	getRowValue(row: TimescaleValueRow): ValueType {

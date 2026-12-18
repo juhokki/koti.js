@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import {
 	Routes,
 	Route,
@@ -46,30 +46,58 @@ import DeviceEdit from "./system/DeviceEdit";
 import MeasurementEdit from "./system/MeasurementEdit";
 import MeasurementDelete from "./system/MeasurementDelete";
 
+function isUnauthorizedError(error: unknown) {
+	const data = (error as { data?: { type?: unknown } } | null)?.data;
+
+	return data?.type === "UnauthorizedError";
+}
+
 export default function App() {
 	const jwt = localStorage.getItem("jwt");
 	const location = useLocation();
 	const pathname = location.pathname;
 	const navigate = useNavigate();
 
+	// useNavigate returns a new function on navigation, keep the latest in a
+	// ref so the socket is not reconnected on every navigation.
+	const navigateRef = useRef(navigate);
+
 	useEffect(() => {
-		if (jwt) {
-			socket.auth = { token: `Bearer ${jwt}` };
-			socket.once("connect_error", (error) => {
-				//if (error?.data?.type === "UnauthorizedError") {
-				//	localStorage.removeItem("jwt");
-				//	window.location.reload();
-				//}
-			});
-			socket.connect();
-		} else {
-			if (pathname !== "/login") {
-				Promise.resolve(navigate("/login", { replace: true })).catch(
-					console.log
-				);
-			}
+		navigateRef.current = navigate;
+	}, [navigate]);
+
+	useEffect(() => {
+		if (!jwt) {
+			return;
 		}
-	});
+
+		// An expired or otherwise rejected token: log out and go to login.
+		const onConnectError = (error: Error) => {
+			if (isUnauthorizedError(error)) {
+				localStorage.removeItem("jwt");
+				socket.disconnect();
+				Promise.resolve(
+					navigateRef.current("/login", { replace: true })
+				).catch(console.log);
+			}
+		};
+
+		socket.auth = { token: `Bearer ${jwt}` };
+		socket.on("connect_error", onConnectError);
+		socket.connect();
+
+		return () => {
+			socket.off("connect_error", onConnectError);
+		};
+	}, [jwt]);
+
+	useEffect(() => {
+		if (!jwt && pathname !== "/login") {
+			Promise.resolve(navigate("/login", { replace: true })).catch(
+				console.log
+			);
+		}
+	}, [jwt, pathname, navigate]);
 
 	const getHeader = () => {
 		if (pathname === "/") {

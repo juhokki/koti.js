@@ -1,19 +1,20 @@
 import { vi, expect, test } from "vitest";
 import Value from "../../src/model/Value.js";
 import TimescaleDatabase from "../../src/service/data/database/timescale/TimescaleDatabase.js";
+import logger from "../../src/util/logger.js";
 
-const mockConnect = vi.hoisted(() => vi.fn());
 const mockQuery = vi.hoisted(() => vi.fn());
 const mockEnd = vi.hoisted(() => vi.fn());
+const mockOn = vi.hoisted(() => vi.fn());
 
 vi.mock("pg", () => {
 	return {
 		default: {
-			Client: vi.fn().mockImplementation(function () {
+			Pool: vi.fn().mockImplementation(function () {
 				return {
-					connect: mockConnect,
 					query: mockQuery,
-					end: mockEnd
+					end: mockEnd,
+					on: mockOn
 				};
 			})
 		}
@@ -44,7 +45,6 @@ test("TimescaleDatabase is started and stopped", async () => {
 
 	await database.start();
 
-	expect(mockConnect).toHaveBeenCalled();
 	expect(mockQuery).toHaveBeenCalledTimes(3);
 
 	await database.stop();
@@ -171,4 +171,28 @@ test("Writes values", async () => {
 	await database.write(values);
 
 	expect(mockQuery).toHaveBeenCalled();
+});
+
+test("Idle connection errors are logged instead of thrown", () => {
+	mockOn.mockClear();
+	const errorSpy = vi
+		.spyOn(logger, "error")
+		.mockImplementation(() => undefined);
+
+	new TimescaleDatabase(settings);
+
+	expect(mockOn).toHaveBeenCalledWith("error", expect.any(Function));
+
+	const onError = mockOn.mock.calls[0]?.[1] as (error: Error) => void;
+	const error = new Error("connection terminated");
+
+	expect(() => {
+		onError(error);
+	}).not.toThrow();
+	expect(errorSpy).toHaveBeenCalledWith(
+		error,
+		"Idle database connection failed."
+	);
+
+	errorSpy.mockRestore();
 });

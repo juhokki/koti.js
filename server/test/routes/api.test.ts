@@ -1,4 +1,3 @@
-import bodyParser from "body-parser";
 import express from "express";
 import request from "supertest";
 import type TestAgent from "supertest/lib/agent.js";
@@ -63,7 +62,7 @@ test("Gets system info", async () => {
 	const disk = new Disk(1000, 50);
 	const app = express();
 
-	app.use(bodyParser.json());
+	app.use(express.json());
 	app.use(getApiRouter(services));
 
 	mockGetDisk.mockReturnValueOnce(Promise.resolve(disk));
@@ -169,7 +168,7 @@ test("Writes new value", async () => {
 	];
 	const app = express();
 
-	app.use(bodyParser.json());
+	app.use(express.json());
 	app.use(getApiRouter(services));
 
 	// eslint-disable-next-line
@@ -224,7 +223,7 @@ test("Returns an error when reading a device value range fails", async () => {
 
 test("Returns an error when writing values fails", async () => {
 	const app = express();
-	app.use(bodyParser.json());
+	app.use(express.json());
 	app.use(getApiRouter(services));
 	mockWrite.mockRejectedValueOnce(new Error("Integration unavailable"));
 
@@ -239,7 +238,7 @@ test("Controls value", async () => {
 	const value = new Value("device-1", "meas-1", 10, Date.now());
 	const app = express();
 
-	app.use(bodyParser.json());
+	app.use(express.json());
 	app.use(getApiRouter(services));
 
 	// eslint-disable-next-line
@@ -260,7 +259,7 @@ test("Controls value", async () => {
 
 test("Returns an error when controlling a value fails", async () => {
 	const app = express();
-	app.use(bodyParser.json());
+	app.use(express.json());
 	app.use(getApiRouter(services));
 	mockControl.mockRejectedValueOnce(new Error("Device unavailable"));
 

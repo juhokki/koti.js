@@ -1,4 +1,3 @@
-import bodyParser from "body-parser";
 import express from "express";
 import request from "supertest";
 import type TestAgent from "supertest/lib/agent.js";
@@ -20,7 +19,7 @@ const services = new ServiceLocator(
 );
 
 const app = express();
-app.use(bodyParser.json());
+app.use(express.json());
 app.use(getApiRouter(services));
 
 const body = {

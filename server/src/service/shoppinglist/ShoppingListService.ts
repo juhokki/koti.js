@@ -70,9 +70,19 @@ export default class ShoppingListService extends ServiceBase {
 	setShoppingList(shoppingList: ShoppingList) {
 		const updateKey = this.shoppingList.update;
 
+		if (!this.isValidShoppingList(shoppingList)) {
+			logger.warn("Rejected update, invalid shopping list.");
+			throw new Error("Invalid shopping list");
+		}
+
 		if (shoppingList.update === updateKey) {
-			shoppingList.update = this.generateUpdateKey();
-			this.shoppingList = shoppingList;
+			this.shoppingList = new ShoppingList(
+				this.generateUpdateKey(),
+				shoppingList.items.map(
+					(item) =>
+						new ShoppingListItem(item.id, item.text, item.crossed)
+				)
+			);
 			this.hasUpdates = true;
 			this.queueUpdate();
 		} else {
@@ -129,7 +139,42 @@ export default class ShoppingListService extends ServiceBase {
 		}
 	}
 
+	isValidShoppingList(shoppingList: unknown): shoppingList is ShoppingList {
+		if (typeof shoppingList !== "object" || shoppingList === null) {
+			return false;
+		}
+
+		const { update, items } = shoppingList as Record<string, unknown>;
+
+		return (
+			typeof update === "string" &&
+			Array.isArray(items) &&
+			items.every((item: unknown) => {
+				if (typeof item !== "object" || item === null) {
+					return false;
+				}
+
+				const { id, text, crossed } = item as Record<string, unknown>;
+
+				return (
+					typeof id === "string" &&
+					typeof text === "string" &&
+					typeof crossed === "boolean"
+				);
+			})
+		);
+	}
+
 	generateUpdateKey(): string {
-		return Date.now().toString();
+		// The key is a timestamp, but must differ from the previous key even
+		// when updates happen within the same millisecond.
+		const previous = Number(this.shoppingList.update);
+		const now = Date.now();
+
+		return String(
+			Number.isSafeInteger(previous) && previous >= now
+				? previous + 1
+				: now
+		);
 	}
 }

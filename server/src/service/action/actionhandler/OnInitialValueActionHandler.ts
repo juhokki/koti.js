@@ -37,6 +37,12 @@ export default class OnInitialValueActionHandler implements ActionHandler {
 
 	execute(context: ScriptContext) {
 		logger.debug(`Executing action "${this.name}".`);
-		this.script.call(context);
+		const result: unknown = this.script.call(context);
+
+		if (result instanceof Promise) {
+			result.catch((error: unknown) => {
+				logger.error(error, `Action "${this.name}" failed.`);
+			});
+		}
 	}
 }

@@ -23,6 +23,10 @@ process.on("SIGINT", () => {
 	onInterrupt();
 });
 
+process.on("unhandledRejection", (reason: unknown) => {
+	logger.error(reason, "Unhandled promise rejection.");
+});
+
 process.on("SIGTERM", () => {
 	onInterrupt();
 });

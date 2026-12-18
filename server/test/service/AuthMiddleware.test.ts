@@ -107,3 +107,23 @@ test("Rejects unsupported authentication schemes", () => {
 	expect(send).toHaveBeenCalledWith("Unsupported authentication scheme.");
 	expect(next).not.toHaveBeenCalled();
 });
+
+test("Accepts Basic credentials with colons in the password", () => {
+	const user = { username: "test", locale: "fi" };
+	mockVerifyBasic.mockReturnValueOnce(user);
+	const credentials = Buffer.from("test:pa:ss:word").toString("base64");
+	const { next } = executeMiddleware(`Basic ${credentials}`);
+
+	expect(mockVerifyBasic).toHaveBeenCalledWith("test", "pa:ss:word");
+	expect(next).toHaveBeenCalledOnce();
+});
+
+test("Rejects Basic credentials without a separator", () => {
+	mockVerifyBasic.mockClear();
+	const credentials = Buffer.from("testpassword").toString("base64");
+	const { sendStatus, next } = executeMiddleware(`Basic ${credentials}`);
+
+	expect(sendStatus).toHaveBeenCalledWith(401);
+	expect(next).not.toHaveBeenCalled();
+	expect(mockVerifyBasic).not.toHaveBeenCalled();
+});
