@@ -1,7 +1,13 @@
-import { fireEvent, render, screen, cleanup } from "@testing-library/react";
+import {
+	fireEvent,
+	render,
+	screen,
+	cleanup,
+	within
+} from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import type { ReactNode } from "react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import DeviceActions from "../../../src/components/devices/DeviceActions";
 import DeviceAlarms from "../../../src/components/devices/DeviceAlarms";
 import DeviceSchedules from "../../../src/components/devices/DeviceSchedules";
@@ -121,7 +127,10 @@ test("Device actions show configured actions and the empty state", () => {
 		</Routes>
 	);
 
-	expect(screen.getByText("Notify")).toBeTruthy();
+	expect(screen.getByRole("heading", { name: "Notify" })).toBeTruthy();
+	expect(
+		screen.getByRole("row", { name: "Mittaus Temperature" })
+	).toBeTruthy();
 	expect(screen.getByText("Arvon muuttuessa")).toBeTruthy();
 });
 
@@ -140,9 +149,13 @@ test("Action script view shows the script and the execution result", async () =>
 	);
 
 	fireEvent.click(screen.getByText("Näytä"));
+	expect(screen.getByRole("heading", { level: 2 }).textContent).toContain(
+		"Living room"
+	);
+	expect(screen.getByRole("heading", { name: "Notify" })).toBeTruthy();
 	fireEvent.click(screen.getByText("Suorita"));
 
-	expect(await screen.findByText("boom")).toBeTruthy();
+	expect((await screen.findByText("boom")).className).toBe("message error");
 	expect(mockExecuteAction).toHaveBeenCalledWith(
 		"device-1",
 		"temperature",
@@ -171,7 +184,12 @@ test("Device alarms distinguish active alarms from clear alarms", () => {
 		[activeAlarm]
 	);
 
+	expect(screen.getByRole("heading", { name: "Hälytykset" })).toBeTruthy();
 	expect(screen.getByText("High temperature")).toBeTruthy();
+	expect(screen.getByText("Mittaus").className).toContain(
+		"hide-on-small-screen"
+	);
+	expect(screen.getByText("Temperature")).toBeTruthy();
 	expect(screen.getByText("Raja-arvo")).toBeTruthy();
 	expect(screen.getByText("30")).toBeTruthy();
 	expect(screen.getByText("Alkanut 1 minuutti sitten")).toBeTruthy();
@@ -188,7 +206,9 @@ test("Device schedules show configured times and empty state", () => {
 		</Routes>
 	);
 
+	expect(screen.getByRole("heading", { name: "Ajastukset" })).toBeTruthy();
 	expect(screen.getByText("Morning")).toBeTruthy();
+	expect(screen.getAllByText("Temperature")).toHaveLength(2);
 	expect(screen.getByText("0 8 * * *")).toBeTruthy();
 	expect(screen.getByText("Arvo").className).toContain(
 		"hide-on-small-screen"
@@ -217,6 +237,33 @@ test("Device summary renders values and navigates to history", async () => {
 	expect(screen.getByText("Ajastukset")).toBeTruthy();
 	fireEvent.click(screen.getByText("Living room"));
 	expect(await screen.findByText("History view")).toBeTruthy();
+});
+
+function LocationView() {
+	const location = useLocation();
+	return <p>{`${location.pathname}${location.search}`}</p>;
+}
+
+test("Device card opens history from its history row and keeps the return path", () => {
+	renderDeviceRoute(
+		"/assets/rooms",
+		<Routes>
+			<Route
+				path="/assets/rooms"
+				element={<DeviceCard device={device} />}
+			/>
+			<Route
+				path="/devices/:deviceId/history"
+				element={<LocationView />}
+			/>
+		</Routes>
+	);
+
+	const historyRow = screen.getByRole("row", { name: /Historia/ });
+	fireEvent.click(within(historyRow).getByRole("button"));
+	expect(
+		screen.getByText("/devices/device-1/history?returnTo=%2Fassets%2Frooms")
+	).toBeTruthy();
 });
 
 test("Device sections show their empty messages when nothing is configured", () => {

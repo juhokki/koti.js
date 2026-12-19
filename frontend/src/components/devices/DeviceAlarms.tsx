@@ -1,6 +1,7 @@
 import { useContext } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
+import NotificationsIcon from "@mui/icons-material/Notifications";
 import Icon from "@mui/material/Icon";
 import useDevice from "../../hooks/useDevice";
 import { AlarmsContext } from "../../context/AlarmsContext";
@@ -50,14 +51,23 @@ export default function DeviceAlarms() {
 			<section className="content">
 				<div className="grid">
 					<div className="grid-item full-width">
+						<h3 className="centered underline">
+							<NotificationsIcon />
+							<span>Hälytykset</span>
+						</h3>
 						{measurements.length === 0 && (
-							<div className="centered">Ei hälytyksiä.</div>
+							<div className="centered margin-top">
+								Ei hälytyksiä.
+							</div>
 						)}
 						{measurements.length > 0 && (
-							<table>
+							<table className="margin-top">
 								<thead>
 									<tr className="underline">
 										<th>Hälytys</th>
+										<th className="hide-on-small-screen">
+											Mittaus
+										</th>
 										<th className="hide-on-small-screen">
 											Raja-arvo
 										</th>
@@ -81,6 +91,9 @@ export default function DeviceAlarms() {
 													key={`${measurement.id}-${alarm.type}-${alarm.name}`}
 												>
 													<td>{alarm.name}</td>
+													<td className="hide-on-small-screen">
+														{measurement.name}
+													</td>
 													<td className="hide-on-small-screen">
 														{alarm.limit}
 													</td>

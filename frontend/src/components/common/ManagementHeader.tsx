@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import Icon from "@mui/material/Icon";
 
@@ -13,20 +13,26 @@ export default function ManagementHeader({
 	title,
 	backPath
 }: ManagementHeaderProps) {
+	const navigate = useNavigate();
 	return (
 		<section className="header">
 			<h2>
 				<div className="left">
-					<Link to={backPath} aria-label="Takaisin">
-						<ChevronLeftIcon />
-					</Link>
+					<ChevronLeftIcon
+						className="clickable"
+						titleAccess="Takaisin"
+						onClick={() => {
+							Promise.resolve(navigate(backPath)).catch(
+								console.log
+							);
+						}}
+					/>
 				</div>
-				<div></div>
 				<div>
 					{icon && <Icon>{icon}</Icon>}
 					<span>{title}</span>
 				</div>
-				<div className="right" />
+				<div className="right"></div>
 			</h2>
 		</section>
 	);

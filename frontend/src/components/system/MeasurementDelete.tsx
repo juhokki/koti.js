@@ -1,4 +1,5 @@
 import { useNavigate, useOutletContext, useParams } from "react-router-dom";
+import CloseIcon from "@mui/icons-material/Close";
 import DeleteIcon from "@mui/icons-material/Delete";
 import type { DeviceDraftContext } from "./DeviceManagement";
 import ManagementHeader from "../common/ManagementHeader";
@@ -28,7 +29,11 @@ export default function MeasurementDelete() {
 	};
 	return (
 		<section>
-			<ManagementHeader title="Poista mittapiste" backPath={devicePath} />
+			<ManagementHeader
+				icon="delete"
+				title="Poista mittapiste"
+				backPath={devicePath}
+			/>
 			<section className="content">
 				{measurement ? (
 					<>
@@ -45,7 +50,8 @@ export default function MeasurementDelete() {
 						</div>
 						<div className="buttons">
 							<button type="button" onClick={goBack}>
-								Peruuta
+								<CloseIcon />
+								<span>Peruuta</span>
 							</button>
 							<button
 								type="button"
@@ -53,12 +59,12 @@ export default function MeasurementDelete() {
 								onClick={remove}
 							>
 								<DeleteIcon />
-								Poista
+								<span>Poista</span>
 							</button>
 						</div>
 					</>
 				) : (
-					<p>Mittapistettä ei löytynyt.</p>
+					<div className="centered">Mittapistettä ei löytynyt.</div>
 				)}
 			</section>
 		</section>

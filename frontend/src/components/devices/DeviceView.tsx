@@ -12,7 +12,11 @@ export default function DeviceView() {
 	}
 	return (
 		<section>
-			<ManagementHeader title={device.name} backPath={mainBackPath} />
+			<ManagementHeader
+				icon={device.icon}
+				title={device.name}
+				backPath={mainBackPath}
+			/>
 			<section className="content">
 				<div className="grid">
 					<DeviceCard device={device} />

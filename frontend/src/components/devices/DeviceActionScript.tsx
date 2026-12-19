@@ -2,6 +2,8 @@ import { useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
+import PlayArrowIcon from "@mui/icons-material/PlayArrow";
+import Icon from "@mui/material/Icon";
 import useDevice from "../../hooks/useDevice";
 import ActionsApi from "../../api/ActionsApi";
 
@@ -74,8 +76,8 @@ export default function DeviceActionScript() {
 						/>
 					</div>
 					<div>
-						<AutoAwesomeIcon />
-						<span>Skripti</span>
+						<Icon>{device.icon}</Icon>
+						<span>{device.name}</span>
 					</div>
 					<div className="right"></div>
 				</h2>
@@ -83,25 +85,30 @@ export default function DeviceActionScript() {
 			<section className="content">
 				<div className="grid">
 					<div className="grid-item full-width">
+						<h3 className="centered underline">
+							<AutoAwesomeIcon />
+							<span>{action?.name ?? "Skripti"}</span>
+						</h3>
 						{!action && (
-							<div className="centered">Ei skriptiä.</div>
+							<div className="centered margin-top">
+								Ei skriptiä.
+							</div>
 						)}
 						{action && (
 							<>
-								<div
-									className="underline margin-bottom"
-									style={{ padding: "var(--spacing)" }}
-								>
-									{action.name}
-								</div>
-								<div style={{ padding: "var(--spacing)" }}>
+								<div className="margin-top margin-bottom">
 									<div className="grid-sub-item">
 										{action.script}
 									</div>
 								</div>
 								<div className="buttons">
-									<button onClick={run} disabled={running}>
-										Suorita
+									<button
+										type="button"
+										onClick={run}
+										disabled={running}
+									>
+										<PlayArrowIcon />
+										<span>Suorita</span>
 									</button>
 								</div>
 								{running && (
@@ -115,7 +122,7 @@ export default function DeviceActionScript() {
 									</div>
 								)}
 								{result?.ok === false && (
-									<div className="centered margin-top danger">
+									<div className="message error">
 										{result.error}
 									</div>
 								)}

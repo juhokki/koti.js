@@ -1,5 +1,6 @@
 import { useLocation, useNavigate } from "react-router-dom";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
+import ScheduleIcon from "@mui/icons-material/Schedule";
 import Icon from "@mui/material/Icon";
 import useDevice from "../../hooks/useDevice";
 import type {
@@ -57,14 +58,23 @@ export default function DeviceSchedules() {
 			<section className="content">
 				<div className="grid">
 					<div className="grid-item full-width">
+						<h3 className="centered underline">
+							<ScheduleIcon />
+							<span>Ajastukset</span>
+						</h3>
 						{measurements.length === 0 && (
-							<div className="centered">Ei ajastuksia.</div>
+							<div className="centered margin-top">
+								Ei ajastuksia.
+							</div>
 						)}
 						{measurements.length > 0 && (
-							<table>
+							<table className="margin-top">
 								<thead>
 									<tr className="underline">
 										<th>Ajastus</th>
+										<th className="hide-on-small-screen">
+											Mittaus
+										</th>
 										<th>Ajankohta</th>
 										<th className="hide-on-small-screen">
 											Arvo
@@ -79,6 +89,9 @@ export default function DeviceSchedules() {
 													key={`${measurement.id}-${schedule.name}-${getScheduleTime(schedule)}`}
 												>
 													<td>{schedule.name}</td>
+													<td className="hide-on-small-screen">
+														{measurement.name}
+													</td>
 													<td>
 														{getScheduleTime(
 															schedule

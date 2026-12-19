@@ -22,17 +22,3 @@
 	vertical-align: middle;
 	word-break: break-word;
 }
-
-.table-scroll {
-	width: 100%;
-	min-width: 0;
-	overflow-x: auto;
-}
-
-.table-scroll table {
-	min-width: 540px;
-}
-
-.table-actions {
-	white-space: nowrap;
-}

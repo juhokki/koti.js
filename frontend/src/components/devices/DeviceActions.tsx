@@ -1,5 +1,6 @@
 import { useLocation, useNavigate } from "react-router-dom";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
+import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
 import Icon from "@mui/material/Icon";
 import useDevice from "../../hooks/useDevice";
 import { ActionTrigger } from "../../interface/Asset";
@@ -62,7 +63,13 @@ export default function DeviceActions() {
 				<div className="grid">
 					{measurements.length === 0 && (
 						<div className="grid-item full-width">
-							<div className="centered">Ei toimintoja.</div>
+							<h3 className="centered underline">
+								<AutoAwesomeIcon />
+								<span>Toiminnot</span>
+							</h3>
+							<div className="centered margin-top">
+								Ei toimintoja.
+							</div>
 						</div>
 					)}
 					{measurements.flatMap((measurement) =>
@@ -71,11 +78,15 @@ export default function DeviceActions() {
 								className="grid-item"
 								key={`${measurement.id}-${action.name}-${action.trigger}`}
 							>
-								<table>
+								<h3 className="centered underline">
+									<AutoAwesomeIcon />
+									<span>{action.name}</span>
+								</h3>
+								<table className="margin-top">
 									<tbody>
 										<tr>
-											<th>Toiminto</th>
-											<td>{action.name}</td>
+											<th>Mittaus</th>
+											<td>{measurement.name}</td>
 										</tr>
 										<tr>
 											<th>Laukaisin</th>

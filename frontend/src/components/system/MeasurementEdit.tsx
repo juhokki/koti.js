@@ -1,17 +1,25 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useNavigate, useOutletContext, useParams } from "react-router-dom";
-import SaveIcon from "@mui/icons-material/Save";
+import CheckIcon from "@mui/icons-material/Check";
+import CloseIcon from "@mui/icons-material/Close";
+import DeleteIcon from "@mui/icons-material/Delete";
+import SpeedIcon from "@mui/icons-material/Speed";
 import Select from "@mui/material/Select";
 import MenuItem from "@mui/material/MenuItem";
-import Checkbox from "@mui/material/Checkbox";
+import Switch from "@mui/material/Switch";
 import { MeasurementType, type Measurement } from "../../interface/Asset";
 import type { DeviceDraftContext } from "./DeviceManagement";
+import FormRow from "../common/FormRow";
 import ManagementHeader from "../common/ManagementHeader";
 
 function MeasurementForm({ measurement }: { measurement?: Measurement }) {
 	const { draft, setDraft } = useOutletContext<DeviceDraftContext>();
 	const navigate = useNavigate();
 	const devicePath = `/system/devices/${encodeURIComponent(draft.id)}`;
+	const formId = useId();
+	const goBack = () => {
+		Promise.resolve(navigate(devicePath)).catch(console.log);
+	};
 	const [id, setId] = useState(measurement?.id ?? "");
 	const [name, setName] = useState(measurement?.name ?? "");
 	const [icon, setIcon] = useState(measurement?.icon ?? "");
@@ -88,62 +96,78 @@ function MeasurementForm({ measurement }: { measurement?: Measurement }) {
 					)
 				: [...current.measurements, updated]
 		}));
-		Promise.resolve(navigate(devicePath)).catch(console.log);
+		goBack();
 	};
+	const text = (
+		label: string,
+		value: string,
+		setValue: (value: string) => void,
+		props: { type?: string; step?: string; readOnly?: boolean } = {}
+	) => (
+		<FormRow id={`${formId}-${label}`} label={label}>
+			<input
+				id={`${formId}-${label}`}
+				type="text"
+				value={value}
+				onChange={(event) => {
+					setValue(event.target.value);
+				}}
+				{...props}
+			/>
+		</FormRow>
+	);
+	const toggle = (
+		label: string,
+		checked: boolean,
+		setChecked: (checked: boolean) => void
+	) => (
+		<FormRow id={`${formId}-${label}`} label={label}>
+			<Switch
+				id={`${formId}-${label}`}
+				checked={checked}
+				onChange={(event) => {
+					setChecked(event.target.checked);
+				}}
+			/>
+		</FormRow>
+	);
 	return (
 		<section>
 			<ManagementHeader
+				icon={measurement?.icon}
 				title={measurement ? measurement.name : "Uusi mittapiste"}
 				backPath={devicePath}
 			/>
 			<section className="content">
 				<form
+					className="grid"
 					onSubmit={(event) => {
 						event.preventDefault();
 						save();
 					}}
 				>
-					<div className="grid">
-						<section className="grid-item full-width">
-							<h3 className="centered underline">Tiedot</h3>
-							<div className="form-fields margin-top">
-								<label>
-									ID
-									<input
-										value={id}
-										readOnly={!!measurement}
-										required
-										onChange={(event) => {
-											setId(event.target.value);
-										}}
-									/>
-								</label>
-								<label>
-									Nimi
-									<input
-										value={name}
-										required
-										onChange={(event) => {
-											setName(event.target.value);
-										}}
-									/>
-								</label>
-								<label>
-									Kuvake
-									<input
-										value={icon}
-										onChange={(event) => {
-											setIcon(event.target.value);
-										}}
-									/>
-								</label>
-								<label>
-									<span id="measurement-type-label">
-										Tyyppi
-									</span>
+					<div className="grid-item full-width">
+						<h3 className="centered underline">
+							<SpeedIcon />
+							<span>Tiedot</span>
+						</h3>
+						{error && (
+							<div role="alert" className="message error">
+								{error}
+							</div>
+						)}
+						<table className="margin-top">
+							<tbody>
+								{text("ID", id, setId, {
+									readOnly: !!measurement
+								})}
+								{text("Nimi", name, setName)}
+								{text("Kuvake", icon, setIcon)}
+								<FormRow id={`${formId}-type`} label="Tyyppi">
 									<Select
-										labelId="measurement-type-label"
+										labelId={`${formId}-type-label`}
 										size="small"
+										fullWidth
 										value={type}
 										onChange={(event) => {
 											setType(event.target.value);
@@ -160,79 +184,54 @@ function MeasurementForm({ measurement }: { measurement?: Measurement }) {
 											)
 										)}
 									</Select>
-								</label>
-								<label>
-									Yksikkö
-									<input
-										value={unit}
-										onChange={(event) => {
-											setUnit(event.target.value);
-										}}
-									/>
-								</label>
-								<label>
-									Minimi
-									<input
-										type="number"
-										step="any"
-										value={minimum}
-										onChange={(event) => {
-											setMinimum(event.target.value);
-										}}
-									/>
-								</label>
-								<label>
-									Maksimi
-									<input
-										type="number"
-										step="any"
-										value={maximum}
-										onChange={(event) => {
-											setMaximum(event.target.value);
-										}}
-									/>
-								</label>
-								<label>
-									Askeleet
-									<input
-										value={steps}
-										onChange={(event) => {
-											setSteps(event.target.value);
-										}}
-									/>
-								</label>
-								<label className="form-check">
-									<Checkbox
-										checked={controllable}
-										onChange={(event) => {
-											setControllable(
-												event.target.checked
-											);
-										}}
-									/>
-									Ohjattava
-								</label>
-								<label className="form-check">
-									<Checkbox
-										checked={disabled}
-										onChange={(event) => {
-											setDisabled(event.target.checked);
-										}}
-									/>
-									Poistettu käytöstä
-								</label>
-							</div>
-						</section>
+								</FormRow>
+								{text("Yksikkö", unit, setUnit)}
+								{text("Minimi", minimum, setMinimum, {
+									type: "number",
+									step: "any"
+								})}
+								{text("Maksimi", maximum, setMaximum, {
+									type: "number",
+									step: "any"
+								})}
+								{text("Askeleet", steps, setSteps)}
+								{toggle(
+									"Ohjattava",
+									controllable,
+									setControllable
+								)}
+								{toggle(
+									"Poistettu käytöstä",
+									disabled,
+									setDisabled
+								)}
+							</tbody>
+						</table>
 					</div>
-					{error && (
-						<p role="alert" className="danger">
-							{error}
-						</p>
-					)}
 					<div className="buttons">
+						{measurement && (
+							<button
+								type="button"
+								className="danger"
+								onClick={() => {
+									Promise.resolve(
+										navigate(
+											`${devicePath}/measurements/${encodeURIComponent(measurement.id)}/delete`
+										)
+									).catch(console.log);
+								}}
+							>
+								<DeleteIcon />
+								<span>Poista</span>
+							</button>
+						)}
+						<button type="button" onClick={goBack}>
+							<CloseIcon />
+							<span>Peruuta</span>
+						</button>
 						<button type="submit">
-							<SaveIcon />
-							Käytä muutokset
+							<CheckIcon />
+							<span>Käytä muutokset</span>
 						</button>
 					</div>
 				</form>
@@ -255,7 +254,7 @@ export default function MeasurementEdit() {
 					backPath={`/system/devices/${encodeURIComponent(draft.id)}`}
 				/>
 				<section className="content">
-					Mittapistettä ei löytynyt.
+					<div className="centered">Mittapistettä ei löytynyt.</div>
 				</section>
 			</section>
 		);

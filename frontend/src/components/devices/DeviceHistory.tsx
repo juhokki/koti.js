@@ -106,7 +106,7 @@ export default function DeviceHistory() {
 		setEndDate(getEndOfWeek(date));
 	};
 
-	if (loading || !device) {
+	if (!device) {
 		return (
 			<div className="loader-container">
 				<div className="loader"></div>
@@ -156,51 +156,58 @@ export default function DeviceHistory() {
 			</section>
 			<section className="content">
 				<div className="grid">
-					{error && (
+					{loading && (
+						<div className="loader-container">
+							<div className="loader"></div>
+						</div>
+					)}
+					{!loading && error && (
 						<div className="grid-item full-width">
 							<div className="centered">
 								Tietojen hakeminen ei onnistunut.
 							</div>
 						</div>
 					)}
-					{data.length === 0 && (
+					{!loading && !error && data.length === 0 && (
 						<div className="grid-item full-width">
 							<div className="centered">
 								Arvoja ei löytynyt haetulla aikavälillä.
 							</div>
 						</div>
 					)}
-					{data.map((measurementData) => (
-						<div
-							className="grid-item full-width"
-							key={measurementData.measurementId}
-						>
-							<h3 className="centered">
-								<Icon>
-									{
-										getMeasurement(
+					{!loading &&
+						!error &&
+						data.map((measurementData) => (
+							<div
+								className="grid-item full-width"
+								key={measurementData.measurementId}
+							>
+								<h3 className="centered">
+									<Icon>
+										{
+											getMeasurement(
+												measurementData.measurementId
+											).icon
+										}
+									</Icon>
+									<span>
+										{
+											getMeasurement(
+												measurementData.measurementId
+											).name
+										}
+									</span>
+								</h3>
+								<section>
+									<DeviceChart
+										measurement={getMeasurement(
 											measurementData.measurementId
-										).icon
-									}
-								</Icon>
-								<span>
-									{
-										getMeasurement(
-											measurementData.measurementId
-										).name
-									}
-								</span>
-							</h3>
-							<section>
-								<DeviceChart
-									measurement={getMeasurement(
-										measurementData.measurementId
-									)}
-									data={measurementData.data}
-								/>
-							</section>
-						</div>
-					))}
+										)}
+										data={measurementData.data}
+									/>
+								</section>
+							</div>
+						))}
 				</div>
 			</section>
 		</section>

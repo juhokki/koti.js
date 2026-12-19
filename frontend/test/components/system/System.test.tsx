@@ -12,7 +12,9 @@ import Integration from "../../../src/components/system/Integration";
 import Logs from "../../../src/components/system/Logs";
 import Service from "../../../src/components/system/Service";
 import System from "../../../src/components/system/System";
-import AssetManagement from "../../../src/components/system/AssetManagement";
+import AssetManagement, {
+	orderAssets
+} from "../../../src/components/system/AssetManagement";
 import DeviceManagement from "../../../src/components/system/DeviceManagement";
 import DeviceEdit from "../../../src/components/system/DeviceEdit";
 import MeasurementEdit from "../../../src/components/system/MeasurementEdit";
@@ -23,7 +25,6 @@ import DeviceAlarms from "../../../src/components/devices/DeviceAlarms";
 import DeviceActions from "../../../src/components/devices/DeviceActions";
 import DeviceSchedules from "../../../src/components/devices/DeviceSchedules";
 import AssetView from "../../../src/components/assets/AssetView";
-import TreeList from "../../../src/components/common/TreeList";
 import { AssetsContext } from "../../../src/context/AssetsContext";
 import { AlarmsContext } from "../../../src/context/AlarmsContext";
 import {
@@ -180,69 +181,65 @@ function renderManagement(
 	);
 }
 
-test("TreeList renders all descendants and accessible links without expansion controls", () => {
-	render(
-		<MemoryRouter>
-			<TreeList
-				label="Sample tree"
-				nodes={[
-					{
-						id: "group",
-						label: "Group",
-						children: [
-							{
-								id: "parent",
-								label: "Parent",
-								to: "/parent",
-								children: [
-									{ id: "leaf", label: "Leaf", to: "/leaf" }
-								]
-							}
-						]
-					}
-				]}
-			/>
-		</MemoryRouter>
-	);
+function goBack() {
+	fireEvent.click(screen.getByRole("img", { name: "Takaisin" }));
+}
+
+// MUI renders an empty selection as a zero-width space.
+function selectedText(combobox: string, index = 0) {
+	return screen
+		.getAllByRole("combobox", { name: combobox })
+		[index]?.textContent.replace("\u200b", "");
+}
+
+function chooseOptions(combobox: string, options: string[]) {
+	fireEvent.mouseDown(screen.getByRole("combobox", { name: combobox }));
+	const listbox = screen.getByRole("listbox");
+	for (const option of options) {
+		fireEvent.click(within(listbox).getByRole("option", { name: option }));
+	}
+	fireEvent.keyDown(listbox, { key: "Escape" });
+}
+
+test("orderAssets lists the root tree first, each asset once, then unlinked assets", () => {
 	expect(
-		screen.getByRole("navigation", { name: "Sample tree" })
-	).toBeTruthy();
-	expect(screen.getByRole("link", { name: "Parent" })).toBeTruthy();
-	expect(
-		screen.getByRole("link", { name: "Leaf" }).getAttribute("href")
-	).toBe("/leaf");
-	expect(screen.queryByRole("link", { name: "Group" })).toBeNull();
-	expect(screen.queryByRole("button")).toBeNull();
+		orderAssets([
+			managementAsset("unlinked"),
+			managementAsset("kitchen", ["root"]),
+			managementAsset("root", ["house", "missing", "kitchen"]),
+			managementAsset("house", ["kitchen"])
+		]).map((asset) => asset.id)
+	).toEqual(["root", "house", "kitchen", "unlinked"]);
 });
 
-test("Asset management shows all root descendants and navigates to details and back", () => {
+test("Asset management lists all assets with their sub-assets and navigates to details and back", () => {
 	renderManagement("/system/assets");
-	expect(screen.queryByRole("link", { name: /root/ })).toBeNull();
-	expect(screen.getByText("root")).toBeTruthy();
-	expect(screen.getAllByRole("link", { name: /kitchen/ })).toHaveLength(2);
-	expect(screen.queryByText("unlinked")).toBeNull();
-	fireEvent.click(screen.getByRole("link", { name: /house/ }));
-	expect(screen.getByText("ID")).toBeTruthy();
-	expect(screen.queryByRole("navigation", { name: "Kohteet" })).toBeNull();
-	fireEvent.click(screen.getByRole("link", { name: "Takaisin" }));
-	expect(screen.getAllByRole("link", { name: /kitchen/ })).toHaveLength(2);
-});
-
-test("Asset management guards cycles and skips missing linked assets", () => {
-	renderManagement("/system/assets", [
-		managementAsset("root", ["child", "missing"]),
-		managementAsset("child", ["root"])
+	const rows = screen.getAllByRole("row").slice(1);
+	expect(rows.map((row) => row.querySelector("th")?.textContent)).toEqual([
+		"homeroot",
+		"homehouse",
+		"homekitchen",
+		"homecabin",
+		"homeunlinked"
 	]);
-	expect(screen.queryByRole("link", { name: /root/ })).toBeNull();
-	expect(screen.getAllByText("root")).toHaveLength(1);
-	expect(screen.getByRole("link", { name: /child/ })).toBeTruthy();
-	expect(screen.queryByText("missing")).toBeNull();
+	expect(rows[0]?.textContent).toContain("house, cabin");
+	expect(screen.queryByRole("link")).toBeNull();
+	fireEvent.click(
+		screen.getByRole("button", { name: "Muokkaa kohdetta house" })
+	);
+	expect(screen.getByLabelText<HTMLInputElement>("ID").value).toBe("house");
+	goBack();
+	expect(
+		screen.getByRole("button", { name: "Muokkaa kohdetta kitchen" })
+	).toBeTruthy();
+	goBack();
+	expect(screen.getByText("System overview")).toBeTruthy();
 });
 
 test("Asset forms resolve assigned device and summary IDs", () => {
 	renderManagement("/system/assets/root", [
 		{
-			...managementAsset("root"),
+			...managementAsset("root", ["house"]),
 			deviceIds: [managementDevice.id],
 			summary: {
 				devices: [
@@ -253,35 +250,140 @@ test("Asset forms resolve assigned device and summary IDs", () => {
 					}
 				]
 			}
-		}
+		},
+		managementAsset("house")
 	]);
 	expect(screen.getByLabelText<HTMLInputElement>("Näyttönimi").value).toBe(
 		"Kitchen reading"
 	);
-	expect(screen.getByLabelText<HTMLSelectElement>("Laite").value).toBe(
-		managementDevice.id
+	expect(screen.getByRole("combobox", { name: "Laite" }).textContent).toBe(
+		managementDevice.name
 	);
 	expect(
-		Array.from(
-			screen.getByLabelText<HTMLSelectElement>("Mittaukset")
-				.selectedOptions,
-			(option) => option.value
-		)
-	).toEqual(["temperature"]);
+		screen.getByRole("combobox", { name: "Mittaukset" }).textContent
+	).toBe("Temperature");
+	expect(screen.getByRole("combobox", { name: "Laitteet" }).textContent).toBe(
+		managementDevice.name
+	);
 	expect(
-		Array.from(
-			screen.getByLabelText<HTMLSelectElement>("Laitteet")
-				.selectedOptions,
-			(option) => option.value
-		)
-	).toEqual([managementDevice.id]);
+		screen.getByRole("combobox", { name: "Alikohteet" }).textContent
+	).toBe("house");
 	expect(
 		screen.getByRole<HTMLButtonElement>("button", { name: "Tallenna" })
 			.disabled
 	).toBe(true);
 });
 
-test("Device tree groups all devices by integration and selects standalone details", () => {
+test("Asset form edits local relationships without mutating the shared catalog", () => {
+	const house = {
+		...managementAsset("house", ["kitchen"]),
+		deviceIds: [managementDevice.id]
+	};
+	renderManagement("/system/assets/house", [
+		managementAsset("root", ["house"]),
+		house,
+		managementAsset("kitchen")
+	]);
+	expect(screen.getByLabelText<HTMLInputElement>("ID").readOnly).toBe(true);
+	fireEvent.change(screen.getByLabelText("Nimi"), {
+		target: { value: "Draft house" }
+	});
+	fireEvent.change(screen.getByLabelText("Kuvake"), {
+		target: { value: "cottage" }
+	});
+	chooseOptions("Alikohteet", ["kitchen", "root"]);
+	chooseOptions("Laitteet", [managementDevice.name]);
+	expect(screen.getByLabelText<HTMLInputElement>("Nimi").value).toBe(
+		"Draft house"
+	);
+	expect(
+		screen.getByRole("combobox", { name: "Alikohteet" }).textContent
+	).toBe("root");
+	expect(selectedText("Laitteet")).toBe("");
+	expect(house.name).toBe("house");
+	expect(house.links).toEqual(["kitchen"]);
+	expect(house.deviceIds).toEqual([managementDevice.id]);
+	expect(
+		screen.getByRole<HTMLButtonElement>("button", { name: "Tallenna" })
+			.disabled
+	).toBe(true);
+});
+
+test("Asset summaries can be added, edited and removed in the local draft", () => {
+	const asset: Asset = {
+		...managementAsset("root"),
+		summary: {
+			devices: [
+				{
+					deviceId: managementDevice.id,
+					displayName: "Kitchen reading",
+					measurementIds: ["temperature"]
+				}
+			]
+		}
+	};
+	renderManagement(
+		"/system/assets/root",
+		[asset],
+		[
+			managementDevice,
+			{
+				...managementDevice,
+				id: "second",
+				name: "Second sensor",
+				measurements: []
+			}
+		]
+	);
+	fireEvent.change(screen.getByLabelText("Näyttönimi"), {
+		target: { value: "Draft reading" }
+	});
+	fireEvent.mouseDown(screen.getByRole("combobox", { name: "Laite" }));
+	fireEvent.click(screen.getByRole("option", { name: "Second sensor" }));
+	expect(screen.getByLabelText<HTMLInputElement>("Näyttönimi").value).toBe(
+		"Draft reading"
+	);
+	expect(selectedText("Mittaukset")).toBe("");
+
+	fireEvent.click(screen.getByRole("button", { name: "Uusi yhteenveto" }));
+	expect(screen.getAllByLabelText("Näyttönimi")).toHaveLength(2);
+	expect(
+		screen.getAllByRole("combobox", { name: "Laite" })[1]?.textContent
+	).toBe(managementDevice.name);
+	fireEvent.click(
+		screen.getByRole("button", { name: "Poista yhteenveto 1" })
+	);
+	expect(screen.getAllByLabelText("Näyttönimi")).toHaveLength(1);
+	expect(screen.getByLabelText<HTMLInputElement>("Näyttönimi").value).toBe(
+		""
+	);
+
+	expect(asset.summary?.devices).toHaveLength(1);
+	expect(asset.summary?.devices[0]?.displayName).toBe("Kitchen reading");
+	expect(asset.summary?.devices[0]?.deviceId).toBe(managementDevice.id);
+	expect(asset.summary?.devices[0]?.measurementIds).toEqual(["temperature"]);
+	expect(
+		screen.getByRole<HTMLButtonElement>("button", { name: "Tallenna" })
+			.disabled
+	).toBe(true);
+});
+
+test("Asset management drafts are discarded when returning to the list", () => {
+	renderManagement("/system/assets/house", [
+		managementAsset("root", ["house"]),
+		{ ...managementAsset("house"), deviceIds: [managementDevice.id] }
+	]);
+	fireEvent.change(screen.getByLabelText("Nimi"), {
+		target: { value: "Draft house" }
+	});
+	goBack();
+	fireEvent.click(
+		screen.getByRole("button", { name: "Muokkaa kohdetta house" })
+	);
+	expect(screen.getByLabelText<HTMLInputElement>("Nimi").value).toBe("house");
+});
+
+test("Device management groups devices by integration and opens details", () => {
 	const shellyDevice = {
 		...managementDevice,
 		id: "shelly",
@@ -289,15 +391,20 @@ test("Device tree groups all devices by integration and selects standalone detai
 		type: DeviceType.ShellyIntegration
 	};
 	renderManagement("/system/devices", [], [shellyDevice, managementDevice]);
-	expect(screen.getByText("Rest Api Integration")).toBeTruthy();
-	expect(screen.getByText("Shelly Integration")).toBeTruthy();
-	expect(screen.getByRole("link", { name: /Shelly sensor/ })).toBeTruthy();
 	expect(
-		screen
-			.getByRole("link", { name: /Standalone sensor/ })
-			.getAttribute("href")
-	).toBe("/system/devices/standalone");
-	fireEvent.click(screen.getByRole("link", { name: /Standalone sensor/ }));
+		screen.getByRole("heading", { name: "Rest Api Integration" })
+	).toBeTruthy();
+	expect(
+		screen.getByRole("heading", { name: "Shelly Integration" })
+	).toBeTruthy();
+	expect(
+		screen.getByRole("button", { name: "Muokkaa laitetta Shelly sensor" })
+	).toBeTruthy();
+	fireEvent.click(
+		screen.getByRole("button", {
+			name: "Muokkaa laitetta Standalone sensor"
+		})
+	);
 	expect(screen.getByLabelText<HTMLInputElement>("Nimi").value).toBe(
 		managementDevice.name
 	);
@@ -306,8 +413,10 @@ test("Device tree groups all devices by integration and selects standalone detai
 		screen.getByRole<HTMLButtonElement>("button", { name: "Tallenna" })
 			.disabled
 	).toBe(true);
-	fireEvent.click(screen.getByRole("link", { name: "Takaisin" }));
-	expect(screen.getByRole("navigation", { name: "Laitteet" })).toBeTruthy();
+	goBack();
+	expect(
+		screen.getByRole("heading", { name: "Shelly Integration" })
+	).toBeTruthy();
 });
 
 test("Device form edits a local draft without enabling Save or exposing operational controls", () => {
@@ -316,7 +425,7 @@ test("Device form edits a local draft without enabling Save or exposing operatio
 		expect(
 			screen
 				.getByRole("heading", { name })
-				.closest("section")
+				.closest(".grid-item")
 				?.classList.contains("full-width")
 		).toBe(true);
 	}
@@ -346,8 +455,12 @@ test("Device form edits a local draft without enabling Save or exposing operatio
 	expect(save.disabled).toBe(true);
 	expect(screen.queryByText("22 C")).toBeNull();
 	expect(screen.queryByText("Historia")).toBeNull();
-	fireEvent.click(screen.getByRole("link", { name: "Takaisin" }));
-	fireEvent.click(screen.getByRole("link", { name: /Standalone sensor/ }));
+	goBack();
+	fireEvent.click(
+		screen.getByRole("button", {
+			name: "Muokkaa laitetta Standalone sensor"
+		})
+	);
 	expect(screen.getByLabelText<HTMLInputElement>("Nimi").value).toBe(
 		managementDevice.name
 	);
@@ -357,7 +470,6 @@ test("Device measurement additions return to the same draft with parent changes 
 	renderManagement("/system/devices/standalone");
 	expect(screen.getByRole("heading", { name: "Tiedot" })).toBeTruthy();
 	expect(screen.getByRole("heading", { name: "Mittapisteet" })).toBeTruthy();
-	expect(screen.getByRole("table")).toBeTruthy();
 	fireEvent.change(screen.getByLabelText("Nimi"), {
 		target: { value: "Draft device" }
 	});
@@ -383,13 +495,13 @@ test("Device measurement additions return to the same draft with parent changes 
 	fireEvent.change(screen.getByLabelText("Askeleet"), {
 		target: { value: "0, 50, 100" }
 	});
-	fireEvent.click(screen.getByRole("checkbox", { name: "Ohjattava" }));
+	fireEvent.click(screen.getByRole("switch", { name: "Ohjattava" }));
 	fireEvent.click(screen.getByRole("button", { name: "Käytä muutokset" }));
 	expect(screen.getByLabelText<HTMLInputElement>("Nimi").value).toBe(
 		"Draft device"
 	);
 	expect(
-		screen.getByRole("row", { name: /humidity Humidity number %/ })
+		screen.getByRole("row", { name: /Humidity humidity number %/ })
 	).toBeTruthy();
 	expect(managementDevice.measurements).toHaveLength(1);
 	expect(managementDevice.name).toBe("Standalone sensor");
@@ -404,7 +516,7 @@ test("Device measurement additions return to the same draft with parent changes 
 		"0, 50, 100"
 	);
 	expect(
-		screen.getByRole<HTMLInputElement>("checkbox", { name: "Ohjattava" })
+		screen.getByRole<HTMLInputElement>("switch", { name: "Ohjattava" })
 			.checked
 	).toBe(true);
 });
@@ -419,7 +531,7 @@ test("Measurement edits update the device draft but not the shared measurement",
 	expect(
 		screen
 			.getByRole("heading", { name: "Tiedot" })
-			.closest("section")
+			.closest(".grid-item")
 			?.classList.contains("full-width")
 	).toBe(true);
 	expect(screen.getByLabelText<HTMLInputElement>("ID").readOnly).toBe(true);
@@ -431,12 +543,18 @@ test("Measurement edits update the device draft but not the shared measurement",
 	});
 	fireEvent.click(screen.getByRole("button", { name: "Käytä muutokset" }));
 	expect(
-		screen.getByRole("row", { name: /Draft temperature number F/ })
+		screen.getByRole("row", {
+			name: /Draft temperature temperature number F/
+		})
 	).toBeTruthy();
 	expect(managementDevice.measurements[0]?.name).toBe("Temperature");
 	expect(managementDevice.measurements[0]?.unit).toBe("C");
-	fireEvent.click(screen.getByRole("link", { name: "Takaisin" }));
-	fireEvent.click(screen.getByRole("link", { name: /Standalone sensor/ }));
+	goBack();
+	fireEvent.click(
+		screen.getByRole("button", {
+			name: "Muokkaa laitetta Standalone sensor"
+		})
+	);
 	expect(
 		screen.getByRole("button", {
 			name: "Muokkaa mittapistettä Temperature"
@@ -444,9 +562,14 @@ test("Measurement edits update the device draft but not the shared measurement",
 	).toBeTruthy();
 });
 
-test.each(["new", "temperature/edit"])(
-	"Cancelling measurement %s leaves the device draft intact",
-	(suffix) => {
+test.each([
+	["new", "back"],
+	["temperature/edit", "back"],
+	["new", "cancel"],
+	["temperature/edit", "cancel"]
+])(
+	"Leaving measurement %s with %s keeps the device draft intact",
+	(suffix, how) => {
 		renderManagement("/system/devices/standalone");
 		fireEvent.change(screen.getByLabelText("Nimi"), {
 			target: { value: "Draft device" }
@@ -462,12 +585,16 @@ test.each(["new", "temperature/edit"])(
 		fireEvent.change(screen.getByLabelText("Nimi"), {
 			target: { value: "Discard me" }
 		});
-		fireEvent.click(screen.getByRole("link", { name: "Takaisin" }));
+		if (how === "back") {
+			goBack();
+		} else {
+			fireEvent.click(screen.getByRole("button", { name: "Peruuta" }));
+		}
 		expect(screen.getByLabelText<HTMLInputElement>("Nimi").value).toBe(
 			"Draft device"
 		);
 		expect(screen.queryByText("Discard me")).toBeNull();
-		expect(screen.getAllByRole("row")).toHaveLength(2);
+		expect(screen.getAllByRole("row")).toHaveLength(6);
 	}
 );
 
@@ -476,9 +603,15 @@ test("Measurement deletion uses a confirmation page and only affects the local d
 	fireEvent.change(screen.getByLabelText("Nimi"), {
 		target: { value: "Draft device" }
 	});
-	fireEvent.click(
-		screen.getByRole("button", { name: "Poista mittapiste Temperature" })
-	);
+	const openDelete = () => {
+		fireEvent.click(
+			screen.getByRole("button", {
+				name: "Muokkaa mittapistettä Temperature"
+			})
+		);
+		fireEvent.click(screen.getByRole("button", { name: "Poista" }));
+	};
+	openDelete();
 	expect(
 		screen.getByText("Haluatko varmasti poistaa mittapisteen Temperature?")
 	).toBeTruthy();
@@ -488,12 +621,7 @@ test("Measurement deletion uses a confirmation page and only affects the local d
 	expect(screen.getByLabelText<HTMLInputElement>("Nimi").value).toBe(
 		"Draft device"
 	);
-	expect(
-		screen.getByRole("button", { name: "Poista mittapiste Temperature" })
-	).toBeTruthy();
-	fireEvent.click(
-		screen.getByRole("button", { name: "Poista mittapiste Temperature" })
-	);
+	openDelete();
 	fireEvent.click(screen.getByRole("button", { name: "Poista" }));
 	expect(screen.getByText("Ei mittapisteitä.")).toBeTruthy();
 	expect(screen.getByLabelText<HTMLInputElement>("Nimi").value).toBe(
@@ -506,6 +634,12 @@ test("Measurement deletion uses a confirmation page and only affects the local d
 	).toBe(true);
 });
 
+test("New measurements have no delete action", () => {
+	renderManagement("/system/devices/standalone/measurements/new");
+	expect(screen.queryByRole("button", { name: "Poista" })).toBeNull();
+	expect(screen.getByRole("button", { name: "Peruuta" })).toBeTruthy();
+});
+
 test("Measurement delete confirmation supports direct links and back navigation", () => {
 	renderManagement(
 		"/system/devices/standalone/measurements/temperature/delete"
@@ -513,12 +647,19 @@ test("Measurement delete confirmation supports direct links and back navigation"
 	expect(
 		screen
 			.getByRole("heading", { name: "Vahvista poisto" })
-			.closest("section")
+			.classList.contains("full-width")
+	).toBe(false);
+	expect(
+		screen
+			.getByRole("heading", { name: "Vahvista poisto" })
+			.closest(".grid-item")
 			?.classList.contains("full-width")
 	).toBe(true);
-	fireEvent.click(screen.getByRole("link", { name: "Takaisin" }));
+	goBack();
 	expect(
-		screen.getByRole("button", { name: "Poista mittapiste Temperature" })
+		screen.getByRole("button", {
+			name: "Muokkaa mittapistettä Temperature"
+		})
 	).toBeTruthy();
 });
 
@@ -526,8 +667,8 @@ test("Measurement delete handles missing measurements without a delete action", 
 	renderManagement("/system/devices/standalone/measurements/missing/delete");
 	expect(screen.getByText("Mittapistettä ei löytynyt.")).toBeTruthy();
 	expect(screen.queryByRole("button", { name: "Poista" })).toBeNull();
-	fireEvent.click(screen.getByRole("link", { name: "Takaisin" }));
-	expect(screen.getByRole("table")).toBeTruthy();
+	goBack();
+	expect(screen.getByRole("heading", { name: "Mittapisteet" })).toBeTruthy();
 });
 
 test("Measurement form rejects duplicate IDs and invalid ranges or steps", () => {
@@ -569,117 +710,14 @@ test("Measurement form rejects duplicate IDs and invalid ranges or steps", () =>
 test("Measurement edit handles a missing measurement", () => {
 	renderManagement("/system/devices/standalone/measurements/missing/edit");
 	expect(screen.getByText("Mittapistettä ei löytynyt.")).toBeTruthy();
-	fireEvent.click(screen.getByRole("link", { name: "Takaisin" }));
-	expect(screen.getByRole("table")).toBeTruthy();
-});
-
-test("Asset form edits local relationships without mutating the shared catalog", () => {
-	const house = {
-		...managementAsset("house", ["kitchen"]),
-		deviceIds: [managementDevice.id]
-	};
-	renderManagement("/system/assets/house", [
-		managementAsset("root", ["house"]),
-		house,
-		managementAsset("kitchen")
-	]);
-	expect(screen.getByLabelText<HTMLInputElement>("ID").readOnly).toBe(true);
-	fireEvent.change(screen.getByLabelText("Nimi"), {
-		target: { value: "Draft house" }
-	});
-	fireEvent.change(screen.getByLabelText("Kuvake"), {
-		target: { value: "cottage" }
-	});
-	const links =
-		screen.getByLabelText<HTMLSelectElement>("Linkitetyt kohteet");
-	for (const option of links.options) {
-		option.selected = false;
-	}
-	fireEvent.change(links);
-	const assignedDevices =
-		screen.getByLabelText<HTMLSelectElement>("Laitteet");
-	for (const option of assignedDevices.options) {
-		option.selected = false;
-	}
-	fireEvent.change(assignedDevices);
-	expect(screen.getByLabelText<HTMLInputElement>("Nimi").value).toBe(
-		"Draft house"
-	);
-	expect(links.selectedOptions).toHaveLength(0);
-	expect(assignedDevices.selectedOptions).toHaveLength(0);
-	expect(house.name).toBe("house");
-	expect(house.links).toEqual(["kitchen"]);
-	expect(house.deviceIds).toEqual([managementDevice.id]);
-	expect(
-		screen.getByRole<HTMLButtonElement>("button", { name: "Tallenna" })
-			.disabled
-	).toBe(true);
-});
-
-test("Asset summary fields edit only the local draft", () => {
-	const asset: Asset = {
-		...managementAsset("root"),
-		summary: {
-			devices: [
-				{
-					deviceId: managementDevice.id,
-					displayName: "Kitchen reading",
-					measurementIds: ["temperature"]
-				}
-			]
-		}
-	};
-	renderManagement(
-		"/system/assets/root",
-		[asset],
-		[
-			managementDevice,
-			{
-				...managementDevice,
-				id: "second",
-				name: "Second sensor",
-				measurements: []
-			}
-		]
-	);
-	fireEvent.change(screen.getByLabelText("Näyttönimi"), {
-		target: { value: "Draft reading" }
-	});
-	fireEvent.change(screen.getByLabelText("Laite"), {
-		target: { value: "second" }
-	});
-	expect(screen.getByLabelText<HTMLInputElement>("Näyttönimi").value).toBe(
-		"Draft reading"
-	);
-	expect(
-		screen.getByLabelText<HTMLSelectElement>("Mittaukset").selectedOptions
-	).toHaveLength(0);
-	expect(asset.summary?.devices[0]?.displayName).toBe("Kitchen reading");
-	expect(asset.summary?.devices[0]?.deviceId).toBe(managementDevice.id);
-	expect(asset.summary?.devices[0]?.measurementIds).toEqual(["temperature"]);
-	expect(
-		screen.getByRole<HTMLButtonElement>("button", { name: "Tallenna" })
-			.disabled
-	).toBe(true);
+	goBack();
+	expect(screen.getByRole("heading", { name: "Mittapisteet" })).toBeTruthy();
 });
 
 test("Device view returns to alarms when opened from alarms", () => {
 	renderManagement("/devices/standalone?from=alarms");
-	fireEvent.click(screen.getByRole("link", { name: "Takaisin" }));
+	goBack();
 	expect(screen.getByText("Alarm list")).toBeTruthy();
-});
-
-test("Asset management drafts are discarded when returning to the list", () => {
-	renderManagement("/system/assets/house", [
-		managementAsset("root", ["house"]),
-		{ ...managementAsset("house"), deviceIds: [managementDevice.id] }
-	]);
-	fireEvent.change(screen.getByLabelText("Nimi"), {
-		target: { value: "Draft house" }
-	});
-	fireEvent.click(screen.getByRole("link", { name: "Takaisin" }));
-	fireEvent.click(screen.getByRole("link", { name: /house/ }));
-	expect(screen.getByLabelText<HTMLInputElement>("Nimi").value).toBe("house");
 });
 
 test.each(["Hälytykset", "Toiminnot", "Ajastukset"])(
@@ -748,13 +786,14 @@ test.each(["Hälytykset", "Toiminnot", "Ajastukset"])(
 
 test("Standalone device back links do not accept external destinations", () => {
 	renderManagement("/devices/standalone?returnTo=%2F%2Fexample.com");
+	goBack();
 	expect(
-		screen.getByRole("link", { name: "Takaisin" }).getAttribute("href")
-	).toBe("/system/devices");
+		screen.getByRole("heading", { name: "Rest Api Integration" })
+	).toBeTruthy();
 });
 
 test.each([
-	["/system/assets", "Juurikohdetta ei löytynyt."],
+	["/system/assets", "Ei kohteita."],
 	["/system/assets/missing", "Kohdetta ei löytynyt."],
 	["/system/devices", "Ei laitteita."],
 	["/system/devices/missing", "Laitetta ei löytynyt."],
@@ -762,7 +801,7 @@ test.each([
 ])("Management handles empty or missing records at %s", (path, message) => {
 	renderManagement(path, [], []);
 	expect(screen.getByText(message)).toBeTruthy();
-	expect(screen.getByRole("link", { name: "Takaisin" })).toBeTruthy();
+	expect(screen.getByRole("img", { name: "Takaisin" })).toBeTruthy();
 });
 
 test.each([

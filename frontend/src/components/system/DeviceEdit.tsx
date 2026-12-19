@@ -1,42 +1,58 @@
+import { useId } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
 import SaveIcon from "@mui/icons-material/Save";
 import AddIcon from "@mui/icons-material/Add";
 import EditIcon from "@mui/icons-material/Edit";
-import DeleteIcon from "@mui/icons-material/Delete";
+import SpeedIcon from "@mui/icons-material/Speed";
+import Icon from "@mui/material/Icon";
 import Select from "@mui/material/Select";
 import MenuItem from "@mui/material/MenuItem";
-import IconButton from "@mui/material/IconButton";
 import { DeviceType } from "../../interface/Asset";
 import type { DeviceDraftContext } from "./DeviceManagement";
+import FormRow from "../common/FormRow";
 import ManagementHeader from "../common/ManagementHeader";
 
 export default function DeviceEdit() {
 	const { draft, setDraft } = useOutletContext<DeviceDraftContext>();
 	const navigate = useNavigate();
+	const id = useId();
 	const devicePath = `/system/devices/${encodeURIComponent(draft.id)}`;
 	const open = (path: string) => {
 		Promise.resolve(navigate(path)).catch(console.log);
 	};
 	return (
 		<section>
-			<ManagementHeader title={draft.name} backPath="/system/devices" />
+			<ManagementHeader
+				icon={draft.icon}
+				title={draft.name}
+				backPath="/system/devices"
+			/>
 			<section className="content">
 				<form
+					className="grid"
 					onSubmit={(event) => {
 						event.preventDefault();
 					}}
 				>
-					<div className="grid">
-						<section className="grid-item full-width">
-							<h3 className="centered underline">Tiedot</h3>
-							<div className="form-fields margin-top">
-								<label>
-									ID
-									<input value={draft.id} readOnly />
-								</label>
-								<label>
-									Nimi
+					<div className="grid-item full-width">
+						<h3 className="centered underline">
+							<Icon>{draft.icon}</Icon>
+							<span>Tiedot</span>
+						</h3>
+						<table className="margin-top">
+							<tbody>
+								<FormRow id={`${id}-id`} label="ID">
 									<input
+										id={`${id}-id`}
+										type="text"
+										value={draft.id}
+										readOnly
+									/>
+								</FormRow>
+								<FormRow id={`${id}-name`} label="Nimi">
+									<input
+										id={`${id}-name`}
+										type="text"
 										value={draft.name}
 										onChange={(event) => {
 											setDraft({
@@ -45,10 +61,11 @@ export default function DeviceEdit() {
 											});
 										}}
 									/>
-								</label>
-								<label>
-									Kuvake
+								</FormRow>
+								<FormRow id={`${id}-icon`} label="Kuvake">
 									<input
+										id={`${id}-icon`}
+										type="text"
 										value={draft.icon}
 										onChange={(event) => {
 											setDraft({
@@ -57,12 +74,12 @@ export default function DeviceEdit() {
 											});
 										}}
 									/>
-								</label>
-								<label>
-									<span id="device-type-label">Tyyppi</span>
+								</FormRow>
+								<FormRow id={`${id}-type`} label="Tyyppi">
 									<Select
-										labelId="device-type-label"
+										labelId={`${id}-type-label`}
 										size="small"
+										fullWidth
 										value={draft.type}
 										onChange={(event) => {
 											setDraft({
@@ -85,90 +102,84 @@ export default function DeviceEdit() {
 											)
 										)}
 									</Select>
-								</label>
+								</FormRow>
+							</tbody>
+						</table>
+					</div>
+					<div className="grid-item full-width">
+						<h3 className="centered underline">
+							<SpeedIcon />
+							<span>Mittapisteet</span>
+						</h3>
+						{draft.measurements.length === 0 ? (
+							<div className="centered margin-top">
+								Ei mittapisteitä.
 							</div>
-						</section>
-						<section className="grid-item full-width">
-							<h3 className="centered underline">Mittapisteet</h3>
-							<div
-								className="table-scroll margin-top"
-								role="region"
-								aria-label="Mittapisteet"
-								tabIndex={0}
-							>
-								<table>
-									<thead>
-										<tr>
-											<th>ID</th>
-											<th>Nimi</th>
-											<th>Tyyppi</th>
-											<th>Yksikkö</th>
-											<th>Toiminnot</th>
+						) : (
+							<table className="margin-top">
+								<thead>
+									<tr className="underline">
+										<th>Nimi</th>
+										<th className="hide-on-small-screen">
+											ID
+										</th>
+										<th className="hide-on-small-screen">
+											Tyyppi
+										</th>
+										<th className="hide-on-small-screen">
+											Yksikkö
+										</th>
+										<th></th>
+									</tr>
+								</thead>
+								<tbody>
+									{draft.measurements.map((measurement) => (
+										<tr key={measurement.id}>
+											<td>{measurement.name}</td>
+											<td className="hide-on-small-screen">
+												{measurement.id}
+											</td>
+											<td className="hide-on-small-screen">
+												{measurement.type}
+											</td>
+											<td className="hide-on-small-screen">
+												{measurement.unit || "-"}
+											</td>
+											<td>
+												<button
+													type="button"
+													aria-label={`Muokkaa mittapistettä ${measurement.name}`}
+													onClick={() => {
+														open(
+															`${devicePath}/measurements/${encodeURIComponent(measurement.id)}/edit`
+														);
+													}}
+												>
+													<EditIcon />
+													<span>Muokkaa</span>
+												</button>
+											</td>
 										</tr>
-									</thead>
-									<tbody>
-										{draft.measurements.map(
-											(measurement) => (
-												<tr key={measurement.id}>
-													<td>{measurement.id}</td>
-													<td>{measurement.name}</td>
-													<td>{measurement.type}</td>
-													<td>
-														{measurement.unit ||
-															"-"}
-													</td>
-													<td className="table-actions">
-														<IconButton
-															color="primary"
-															aria-label={`Muokkaa mittapistettä ${measurement.name}`}
-															title="Muokkaa"
-															onClick={() => {
-																open(
-																	`${devicePath}/measurements/${encodeURIComponent(measurement.id)}/edit`
-																);
-															}}
-														>
-															<EditIcon />
-														</IconButton>
-														<IconButton
-															color="error"
-															aria-label={`Poista mittapiste ${measurement.name}`}
-															title="Poista"
-															onClick={() => {
-																open(
-																	`${devicePath}/measurements/${encodeURIComponent(measurement.id)}/delete`
-																);
-															}}
-														>
-															<DeleteIcon />
-														</IconButton>
-													</td>
-												</tr>
-											)
-										)}
-									</tbody>
-								</table>
-							</div>
-							{draft.measurements.length === 0 && (
-								<p>Ei mittapisteitä.</p>
-							)}
-							<div className="buttons">
-								<button
-									type="button"
-									onClick={() => {
-										open(`${devicePath}/measurements/new`);
-									}}
-								>
-									<AddIcon />
-									Uusi mittapiste
-								</button>
-							</div>
-						</section>
+									))}
+								</tbody>
+							</table>
+						)}
+						<div className="buttons">
+							<button
+								type="button"
+								onClick={() => {
+									open(`${devicePath}/measurements/new`);
+								}}
+							>
+								<AddIcon />
+								<span>Uusi mittapiste</span>
+							</button>
+						</div>
 					</div>
 					<div className="buttons">
 						<button type="submit" disabled>
 							<SaveIcon />
-							Tallenna
+							<span>Tallenna</span>
 						</button>
 					</div>
 				</form>

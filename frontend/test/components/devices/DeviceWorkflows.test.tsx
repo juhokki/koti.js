@@ -319,4 +319,7 @@ test("DeviceHistory shows empty and failed fetch states", async () => {
 		await screen.findByText("Tietojen hakeminen ei onnistunut.")
 	).toBeTruthy();
 	expect(errorLog).toHaveBeenCalled();
+	expect(
+		screen.queryByText("Arvoja ei löytynyt haetulla aikavälillä.")
+	).toBeNull();
 });

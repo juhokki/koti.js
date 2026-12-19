@@ -3,6 +3,7 @@ import Icon from "@mui/material/Icon";
 import MeasurementRow from "./rows/MeasurementRow";
 import DeviceLastUpdatedRow from "./rows/DeviceLastUpdatedRow";
 import ActionsRow from "./rows/ActionsRow";
+import HistoryRow from "./rows/HistoryRow";
 import AlarmsRow from "./rows/AlarmsRow";
 import SchedulesRow from "./rows/SchedulesRow";
 import { Device, DeviceOnlineStatus, Measurement } from "../../interface/Asset";
@@ -57,6 +58,7 @@ export default function DeviceCard(props: DeviceCardProps) {
 						/>
 					))}
 					<DeviceLastUpdatedRow device={viewDevice} />
+					<HistoryRow device={viewDevice} />
 					{hasActions && <ActionsRow device={viewDevice} />}
 					{hasAlarms && <AlarmsRow device={viewDevice} />}
 					{hasSchedules && <SchedulesRow device={viewDevice} />}
