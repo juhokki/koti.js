@@ -1,4 +1,4 @@
-import { vi, it, expect, afterEach } from "vitest";
+import { vi, it, expect, afterEach, beforeEach } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import RecipeList from "../../../src/components/recipes/RecipeList";
@@ -18,9 +18,15 @@ const recipe = {
 	owner: "alice"
 };
 
+const mockGetRecipes = vi.hoisted(() => vi.fn<() => Promise<unknown[]>>());
+
+beforeEach(() => {
+	mockGetRecipes.mockImplementation(() => Promise.resolve([recipe]));
+});
+
 vi.mock("../../../src/api/RecipesApi", () => ({
 	default: {
-		getRecipes: () => Promise.resolve([recipe]),
+		getRecipes: mockGetRecipes,
 		getRecipe: () => Promise.resolve(recipe),
 		createRecipe: vi.fn(),
 		updateRecipe: vi.fn(),
@@ -37,6 +43,19 @@ it("Renders recipe list with new recipe button", async () => {
 
 	expect(await screen.findByText("Pancakes")).toBeTruthy();
 	expect(screen.getByText("alice")).toBeTruthy();
+	expect(screen.getByText("Uusi resepti")).toBeTruthy();
+	expect(screen.queryByText("Ei reseptejä.")).toBeNull();
+});
+
+it("Shows an empty recipe list message", async () => {
+	mockGetRecipes.mockResolvedValueOnce([]);
+	render(
+		<MemoryRouter>
+			<RecipeList />
+		</MemoryRouter>
+	);
+
+	expect(await screen.findByText("Ei reseptejä.")).toBeTruthy();
 	expect(screen.getByText("Uusi resepti")).toBeTruthy();
 });
 
@@ -89,6 +108,31 @@ it("Deletes a recipe after confirmation", async () => {
 
 	expect(await screen.findByText("Recipe list")).toBeTruthy();
 	expect(vi.mocked(RecipesApi).deleteRecipe.mock.calls).toEqual([["1"]]);
+});
+
+it("Shows an error when deleting a recipe fails", async () => {
+	vi.mocked(RecipesApi).deleteRecipe.mockRejectedValueOnce(
+		new Error("failed")
+	);
+	render(
+		<MemoryRouter initialEntries={["/recipes/1/delete"]}>
+			<Routes>
+				<Route
+					path="/recipes/:recipeId/delete"
+					element={<RecipeDelete />}
+				/>
+				<Route path="/recipes/:recipeId" element={<p>Recipe</p>} />
+			</Routes>
+		</MemoryRouter>
+	);
+
+	expect(await screen.findByText("Vahvista poisto")).toBeTruthy();
+	fireEvent.click(screen.getByRole("button", { name: "Poista" }));
+	expect((await screen.findByRole("alert")).textContent).toBe(
+		"Reseptin poistaminen epäonnistui."
+	);
+	fireEvent.click(screen.getByRole("button", { name: "Peruuta" }));
+	expect(screen.getByText("Recipe")).toBeTruthy();
 });
 
 it("Hides recipe edit and delete buttons from other users", async () => {

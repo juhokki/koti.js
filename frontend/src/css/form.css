@@ -26,3 +26,23 @@ input:focus {
 	box-sizing: border-box;
 	width: 100%;
 }
+
+/* Controls side by side, wrapping one per line when there is no room. */
+.field-group {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--spacing);
+}
+
+.field-group > * {
+	flex: 1 1 10rem;
+	min-width: 0;
+	box-sizing: border-box;
+}
+
+/* A nested group stays on one line and moves below the other controls as a
+   whole. */
+.field-group > .field-group {
+	flex: 2 1 20rem;
+	flex-wrap: nowrap;
+}

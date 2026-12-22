@@ -54,6 +54,11 @@ export default function RecipeList() {
 							<div className="loader"></div>
 						</div>
 					)}
+					{recipes?.length === 0 && (
+						<div className="grid-item full-width centered">
+							Ei reseptejä.
+						</div>
+					)}
 					{recipes?.map((recipe) => (
 						<div
 							key={recipe.id}

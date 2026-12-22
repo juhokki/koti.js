@@ -30,6 +30,7 @@ export default function SummaryView(props: SummaryViewProps) {
 									measurement={measurement}
 									deviceName={displayName}
 									hideIcon={true}
+									linkToDevice={true}
 									key={`${device.id}-${measurement.id}`}
 								/>
 							))

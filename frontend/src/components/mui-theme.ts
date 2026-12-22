@@ -29,12 +29,15 @@ export default createTheme({
 		},
 		MuiSelect: {
 			styleOverrides: {
+				// Same colors as text inputs.
 				select: {
-					backgroundColor: "var(--box-background-color)",
-					color: "var(--font-color)"
+					backgroundColor: "#fff",
+					color: "#000",
+					fontFamily: "var(--font-family)",
+					fontSize: "var(--font-size)"
 				},
 				icon: {
-					color: "var(--font-color)"
+					color: "#000"
 				},
 				nativeInput: {
 					color: "var(--font-color)"

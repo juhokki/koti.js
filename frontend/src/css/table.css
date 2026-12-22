@@ -22,3 +22,36 @@
 	vertical-align: middle;
 	word-break: break-word;
 }
+
+/* A cell that only takes the width of its content, e.g. a checkbox. */
+.content table .narrow-cell {
+	width: 1%;
+	max-width: none;
+	white-space: nowrap;
+	text-align: right;
+}
+
+.content table .narrow-cell button {
+	margin: 0;
+}
+
+.content table .narrow-cell button + button {
+	margin-left: var(--spacing);
+}
+
+/* Buttons stack on small screens. */
+@media only screen and (max-width: 800px) {
+	.content table .narrow-cell {
+		white-space: normal;
+	}
+
+	.content table .narrow-cell button + button {
+		margin-top: var(--spacing);
+	}
+}
+
+/* A cell that takes the width left over from the other cells. */
+.content table .wide-cell {
+	width: 100%;
+	max-width: 0;
+}

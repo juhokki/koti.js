@@ -15,6 +15,14 @@ import System from "../../../src/components/system/System";
 import AssetManagement, {
 	orderAssets
 } from "../../../src/components/system/AssetManagement";
+import AssetEdit from "../../../src/components/system/AssetEdit";
+import AssetSelection from "../../../src/components/system/AssetSelection";
+import AssetDelete from "../../../src/components/system/AssetDelete";
+import AssetSummarySelection, {
+	summaryFrom
+} from "../../../src/components/system/AssetSummarySelection";
+import { idFromName } from "../../../src/components/system/ids";
+import DeviceDelete from "../../../src/components/system/DeviceDelete";
 import DeviceManagement from "../../../src/components/system/DeviceManagement";
 import DeviceEdit from "../../../src/components/system/DeviceEdit";
 import MeasurementEdit from "../../../src/components/system/MeasurementEdit";
@@ -108,6 +116,30 @@ const managementAssets = [
 	managementAsset("unlinked")
 ];
 
+const assetDraftRoutes = (
+	<>
+		<Route index element={<AssetEdit />} />
+		<Route path="links" element={<AssetSelection field="links" />} />
+		<Route path="devices" element={<AssetSelection field="deviceIds" />} />
+		<Route path="summary" element={<AssetSummarySelection />} />
+	</>
+);
+
+const deviceDraftRoutes = (
+	<>
+		<Route index element={<DeviceEdit />} />
+		<Route path="measurements/new" element={<MeasurementEdit />} />
+		<Route
+			path="measurements/:measurementId/edit"
+			element={<MeasurementEdit />}
+		/>
+		<Route
+			path="measurements/:measurementId/delete"
+			element={<MeasurementDelete />}
+		/>
+	</>
+);
+
 function renderManagement(
 	path: string,
 	assets: Asset[] = managementAssets,
@@ -129,25 +161,43 @@ function renderManagement(
 						<Routes>
 							<Route path="/assets/*" element={<AssetView />} />
 							<Route
-								path="/system/assets/:assetId?"
+								path="/system/assets"
 								element={<AssetManagement />}
 							/>
 							<Route
-								path="/system/devices/:deviceId?"
+								path="/system/assets/new"
+								element={<AssetManagement create />}
+							>
+								{assetDraftRoutes}
+							</Route>
+							<Route
+								path="/system/assets/:assetId"
+								element={<AssetManagement />}
+							>
+								{assetDraftRoutes}
+								<Route
+									path="delete"
+									element={<AssetDelete />}
+								/>
+							</Route>
+							<Route
+								path="/system/devices"
+								element={<DeviceManagement />}
+							/>
+							<Route
+								path="/system/devices/new"
+								element={<DeviceManagement create />}
+							>
+								{deviceDraftRoutes}
+							</Route>
+							<Route
+								path="/system/devices/:deviceId"
 								element={<DeviceManagement />}
 							>
-								<Route index element={<DeviceEdit />} />
+								{deviceDraftRoutes}
 								<Route
-									path="measurements/new"
-									element={<MeasurementEdit />}
-								/>
-								<Route
-									path="measurements/:measurementId/edit"
-									element={<MeasurementEdit />}
-								/>
-								<Route
-									path="measurements/:measurementId/delete"
-									element={<MeasurementDelete />}
+									path="delete"
+									element={<DeviceDelete />}
 								/>
 							</Route>
 							<Route
@@ -181,6 +231,17 @@ function renderManagement(
 	);
 }
 
+// Existing items show their ID as text, new items as an editable field.
+function idValue() {
+	const field = screen.getByLabelText("ID");
+	return field instanceof HTMLInputElement ? field.value : field.textContent;
+}
+
+function expectReadOnlyId() {
+	expect(screen.getByLabelText("ID").tagName).toBe("SPAN");
+	expect(screen.queryByRole("textbox", { name: "ID" })).toBeNull();
+}
+
 function goBack() {
 	fireEvent.click(screen.getByRole("img", { name: "Takaisin" }));
 }
@@ -192,13 +253,25 @@ function selectedText(combobox: string, index = 0) {
 		[index]?.textContent.replace("\u200b", "");
 }
 
-function chooseOptions(combobox: string, options: string[]) {
-	fireEvent.mouseDown(screen.getByRole("combobox", { name: combobox }));
-	const listbox = screen.getByRole("listbox");
-	for (const option of options) {
-		fireEvent.click(within(listbox).getByRole("option", { name: option }));
-	}
-	fireEvent.keyDown(listbox, { key: "Escape" });
+// Current value of an asset relationship row in the asset form.
+// Rows of the summary card on the asset form.
+function summaryRows() {
+	const card = screen
+		.getByRole("heading", { level: 3, name: "Yhteenveto" })
+		.closest(".grid-item");
+	return [...(card?.querySelectorAll("tbody tr") ?? [])].map(
+		(row) => row.textContent
+	);
+}
+
+function selectionText(title: string) {
+	const card = screen
+		.getByRole("heading", { level: 3, name: title })
+		.closest(".grid-item");
+	const names = [
+		...(card?.querySelectorAll("tbody th span:last-child") ?? [])
+	].map((name) => name.textContent);
+	return names.join(", ") || "-";
 }
 
 test("orderAssets lists the root tree first, each asset once, then unlinked assets", () => {
@@ -227,7 +300,7 @@ test("Asset management lists all assets with their sub-assets and navigates to d
 	fireEvent.click(
 		screen.getByRole("button", { name: "Muokkaa kohdetta house" })
 	);
-	expect(screen.getByLabelText<HTMLInputElement>("ID").value).toBe("house");
+	expect(idValue()).toBe("house");
 	goBack();
 	expect(
 		screen.getByRole("button", { name: "Muokkaa kohdetta kitchen" })
@@ -253,21 +326,11 @@ test("Asset forms resolve assigned device and summary IDs", () => {
 		},
 		managementAsset("house")
 	]);
-	expect(screen.getByLabelText<HTMLInputElement>("Näyttönimi").value).toBe(
-		"Kitchen reading"
-	);
-	expect(screen.getByRole("combobox", { name: "Laite" }).textContent).toBe(
-		managementDevice.name
-	);
-	expect(
-		screen.getByRole("combobox", { name: "Mittaukset" }).textContent
-	).toBe("Temperature");
-	expect(screen.getByRole("combobox", { name: "Laitteet" }).textContent).toBe(
-		managementDevice.name
-	);
-	expect(
-		screen.getByRole("combobox", { name: "Alikohteet" }).textContent
-	).toBe("house");
+	expect(summaryRows()).toEqual([
+		`Kitchen reading${managementDevice.name}: Temperature`
+	]);
+	expect(selectionText("Laitteet")).toBe(managementDevice.name);
+	expect(selectionText("Alikohteet")).toBe("house");
 	expect(
 		screen.getByRole<HTMLButtonElement>("button", { name: "Tallenna" })
 			.disabled
@@ -284,22 +347,47 @@ test("Asset form edits local relationships without mutating the shared catalog",
 		house,
 		managementAsset("kitchen")
 	]);
-	expect(screen.getByLabelText<HTMLInputElement>("ID").readOnly).toBe(true);
+	expectReadOnlyId();
 	fireEvent.change(screen.getByLabelText("Nimi"), {
 		target: { value: "Draft house" }
 	});
 	fireEvent.change(screen.getByLabelText("Kuvake"), {
 		target: { value: "cottage" }
 	});
-	chooseOptions("Alikohteet", ["kitchen", "root"]);
-	chooseOptions("Laitteet", [managementDevice.name]);
+
+	fireEvent.click(screen.getByRole("button", { name: "Valitse alikohteet" }));
+	expect(screen.getByRole("heading", { level: 2 }).textContent).toContain(
+		"Alikohteet"
+	);
+	expect(
+		screen
+			.getAllByRole<HTMLInputElement>("checkbox")
+			.map((checkbox) => checkbox.checked)
+	).toEqual([false, true]);
+	expect(screen.queryByRole("checkbox", { name: "house" })).toBeNull();
+	for (const checkbox of screen.getAllByRole("checkbox")) {
+		expect(
+			checkbox.closest("tr")?.firstElementChild?.contains(checkbox)
+		).toBe(true);
+	}
+	fireEvent.click(screen.getByRole("checkbox", { name: "kitchen" }));
+	fireEvent.click(screen.getByRole("checkbox", { name: "root" }));
+	fireEvent.click(screen.getByRole("button", { name: "Hyväksy" }));
+
+	fireEvent.click(screen.getByRole("button", { name: "Valitse laitteet" }));
+	fireEvent.click(
+		screen.getByRole("checkbox", { name: managementDevice.name })
+	);
+	fireEvent.click(screen.getByRole("button", { name: "Hyväksy" }));
+
 	expect(screen.getByLabelText<HTMLInputElement>("Nimi").value).toBe(
 		"Draft house"
 	);
-	expect(
-		screen.getByRole("combobox", { name: "Alikohteet" }).textContent
-	).toBe("root");
-	expect(selectedText("Laitteet")).toBe("");
+	expect(screen.getByLabelText<HTMLInputElement>("Kuvake").value).toBe(
+		"cottage"
+	);
+	expect(selectionText("Alikohteet")).toBe("root");
+	expect(selectionText("Laitteet")).toBe("-");
 	expect(house.name).toBe("house");
 	expect(house.links).toEqual(["kitchen"]);
 	expect(house.deviceIds).toEqual([managementDevice.id]);
@@ -309,7 +397,84 @@ test("Asset form edits local relationships without mutating the shared catalog",
 	).toBe(true);
 });
 
-test("Asset summaries can be added, edited and removed in the local draft", () => {
+test("Asset selection keeps the draft unchanged when cancelled or left", () => {
+	renderManagement("/system/assets/house", [
+		managementAsset("root", ["house"]),
+		managementAsset("house", ["kitchen"]),
+		managementAsset("kitchen")
+	]);
+	fireEvent.click(screen.getByRole("button", { name: "Valitse alikohteet" }));
+	fireEvent.click(screen.getByRole("checkbox", { name: "root" }));
+	expect(screen.getByRole("button", { name: "Peruuta" }).classList).toContain(
+		"danger"
+	);
+	fireEvent.click(screen.getByRole("button", { name: "Peruuta" }));
+	expect(selectionText("Alikohteet")).toBe("kitchen");
+
+	fireEvent.click(screen.getByRole("button", { name: "Valitse alikohteet" }));
+	fireEvent.click(screen.getByRole("checkbox", { name: "kitchen" }));
+	goBack();
+	expect(selectionText("Alikohteet")).toBe("kitchen");
+	goBack();
+	expect(
+		screen.getByRole("button", { name: "Muokkaa kohdetta house" })
+	).toBeTruthy();
+});
+
+test("Asset selection shows an empty state without candidates", () => {
+	renderManagement(
+		"/system/assets/root/devices",
+		[managementAsset("root")],
+		[]
+	);
+	expect(screen.getByText("Ei laitteita.")).toBeTruthy();
+	expect(screen.queryByRole("checkbox")).toBeNull();
+});
+
+const secondDevice: Device = {
+	...managementDevice,
+	id: "second",
+	name: "Second sensor",
+	measurements: managementDevice.measurements.map((measurement) => ({
+		...measurement,
+		deviceId: "second",
+		id: "humidity",
+		name: "Humidity"
+	}))
+};
+
+test("summaryFrom joins consecutive rows with the same name and device", () => {
+	expect(
+		summaryFrom([
+			{ name: "Kitchen", deviceId: "standalone", measurementId: "a" },
+			{ name: " Kitchen ", deviceId: "standalone", measurementId: "b" },
+			{ name: "Kitchen", deviceId: "standalone", measurementId: "a" },
+			{ name: "Other", deviceId: "standalone", measurementId: "c" },
+			{ name: "Kitchen", deviceId: "second", measurementId: "d" }
+		])
+	).toEqual({
+		devices: [
+			{
+				deviceId: "standalone",
+				displayName: "Kitchen",
+				measurementIds: ["a", "b"]
+			},
+			{
+				deviceId: "standalone",
+				displayName: "Other",
+				measurementIds: ["c"]
+			},
+			{
+				deviceId: "second",
+				displayName: "Kitchen",
+				measurementIds: ["d"]
+			}
+		]
+	});
+	expect(summaryFrom([])).toBeNull();
+});
+
+test("Asset summary rows are edited on their own page", () => {
 	const asset: Asset = {
 		...managementAsset("root"),
 		summary: {
@@ -325,47 +490,86 @@ test("Asset summaries can be added, edited and removed in the local draft", () =
 	renderManagement(
 		"/system/assets/root",
 		[asset],
-		[
-			managementDevice,
-			{
-				...managementDevice,
-				id: "second",
-				name: "Second sensor",
-				measurements: []
-			}
-		]
+		[managementDevice, secondDevice]
 	);
-	fireEvent.change(screen.getByLabelText("Näyttönimi"), {
+	const openSummary = () => {
+		fireEvent.click(
+			screen.getByRole("button", {
+				name: "Valitse yhteenvedon mittaukset"
+			})
+		);
+	};
+
+	openSummary();
+	expect(screen.queryByRole("heading", { level: 3 })).toBeNull();
+	expect(
+		screen.getByRole<HTMLInputElement>("textbox", { name: "Nimi 1" }).value
+	).toBe("Kitchen reading");
+	expect(selectedText("Laite 1")).toBe(managementDevice.name);
+	expect(selectedText("Mittaus 1")).toBe("Temperature");
+	fireEvent.change(screen.getByRole("textbox", { name: "Nimi 1" }), {
 		target: { value: "Draft reading" }
 	});
-	fireEvent.mouseDown(screen.getByRole("combobox", { name: "Laite" }));
-	fireEvent.click(screen.getByRole("option", { name: "Second sensor" }));
-	expect(screen.getByLabelText<HTMLInputElement>("Näyttönimi").value).toBe(
-		"Draft reading"
-	);
-	expect(selectedText("Mittaukset")).toBe("");
-
-	fireEvent.click(screen.getByRole("button", { name: "Uusi yhteenveto" }));
-	expect(screen.getAllByLabelText("Näyttönimi")).toHaveLength(2);
+	fireEvent.click(screen.getByRole("button", { name: "Lisää" }));
 	expect(
-		screen.getAllByRole("combobox", { name: "Laite" })[1]?.textContent
+		screen.getByRole<HTMLInputElement>("textbox", { name: "Nimi 2" }).value
 	).toBe(managementDevice.name);
-	fireEvent.click(
-		screen.getByRole("button", { name: "Poista yhteenveto 1" })
+	expect(screen.getByRole("button", { name: "Peruuta" }).classList).toContain(
+		"danger"
 	);
-	expect(screen.getAllByLabelText("Näyttönimi")).toHaveLength(1);
-	expect(screen.getByLabelText<HTMLInputElement>("Näyttönimi").value).toBe(
-		""
-	);
+	fireEvent.click(screen.getByRole("button", { name: "Peruuta" }));
+	expect(summaryRows()).toEqual([
+		`Kitchen reading${managementDevice.name}: Temperature`
+	]);
+
+	openSummary();
+	fireEvent.change(screen.getByRole("textbox", { name: "Nimi 1" }), {
+		target: { value: "Draft reading" }
+	});
+	fireEvent.click(screen.getByRole("button", { name: "Lisää" }));
+	fireEvent.mouseDown(screen.getByRole("combobox", { name: "Laite 2" }));
+	fireEvent.click(screen.getByRole("option", { name: "Second sensor" }));
+	// A default name follows the device.
+	expect(
+		screen.getByRole<HTMLInputElement>("textbox", { name: "Nimi 2" }).value
+	).toBe("Second sensor");
+	expect(selectedText("Mittaus 2")).toBe("Humidity");
+	fireEvent.click(screen.getByRole("button", { name: "Hyväksy" }));
+	expect(summaryRows()).toEqual([
+		`Draft reading${managementDevice.name}: Temperature`,
+		"Second sensorSecond sensor: Humidity"
+	]);
+
+	openSummary();
+	fireEvent.click(screen.getByRole("button", { name: "Poista rivi 1" }));
+	fireEvent.click(screen.getByRole("button", { name: "Hyväksy" }));
+	expect(summaryRows()).toEqual(["Second sensorSecond sensor: Humidity"]);
+
+	openSummary();
+	fireEvent.click(screen.getByRole("button", { name: "Poista rivi 1" }));
+	expect(screen.getByText("Ei mittauksia.")).toBeTruthy();
+	fireEvent.click(screen.getByRole("button", { name: "Hyväksy" }));
+	expect(screen.getByText("Ei mittauksia.")).toBeTruthy();
 
 	expect(asset.summary?.devices).toHaveLength(1);
 	expect(asset.summary?.devices[0]?.displayName).toBe("Kitchen reading");
-	expect(asset.summary?.devices[0]?.deviceId).toBe(managementDevice.id);
-	expect(asset.summary?.devices[0]?.measurementIds).toEqual(["temperature"]);
 	expect(
 		screen.getByRole<HTMLButtonElement>("button", { name: "Tallenna" })
 			.disabled
 	).toBe(true);
+});
+
+test("Asset summary rows need a name and a measurement", () => {
+	renderManagement(
+		"/system/assets/root/summary",
+		[managementAsset("root")],
+		[{ ...secondDevice, measurements: [] }]
+	);
+	fireEvent.click(screen.getByRole("button", { name: "Lisää" }));
+	fireEvent.click(screen.getByRole("button", { name: "Hyväksy" }));
+	expect(screen.getByRole("alert").textContent).toBe(
+		"Anna jokaiselle riville nimi, laite ja mittaus."
+	);
 });
 
 test("Asset management drafts are discarded when returning to the list", () => {
@@ -381,6 +585,171 @@ test("Asset management drafts are discarded when returning to the list", () => {
 		screen.getByRole("button", { name: "Muokkaa kohdetta house" })
 	);
 	expect(screen.getByLabelText<HTMLInputElement>("Nimi").value).toBe("house");
+});
+
+test("New assets get a read-only ID from the name and keep the draft across selection pages", () => {
+	renderManagement("/system/assets", [
+		managementAsset("root", ["house"]),
+		managementAsset("house")
+	]);
+	fireEvent.click(screen.getByRole("button", { name: "Uusi kohde" }));
+	expect(screen.getByRole("heading", { level: 2 }).textContent).toContain(
+		"Uusi kohde"
+	);
+	expectReadOnlyId();
+	expect(screen.queryByRole("alert")).toBeNull();
+	const name = screen.getByLabelText("Nimi");
+	fireEvent.change(name, { target: { value: "House" } });
+	expect(idValue()).toBe("house");
+	expect(screen.getByRole("alert").textContent).toBe("ID on jo käytössä.");
+	fireEvent.change(name, { target: { value: "New" } });
+	expect(screen.getByRole("alert").textContent).toBe("ID on jo käytössä.");
+	fireEvent.change(name, { target: { value: "Garage" } });
+	expect(idValue()).toBe("garage");
+	expect(screen.queryByRole("alert")).toBeNull();
+	expect(screen.queryByRole("button", { name: "Poista" })).toBeNull();
+
+	fireEvent.click(screen.getByRole("button", { name: "Valitse alikohteet" }));
+	expect(
+		screen
+			.getAllByRole("checkbox")
+			.map((checkbox) => checkbox.closest("tr")?.textContent)
+	).toEqual(["homeroot", "homehouse"]);
+	fireEvent.click(screen.getByRole("checkbox", { name: "house" }));
+	fireEvent.click(screen.getByRole("button", { name: "Hyväksy" }));
+	expect(idValue()).toBe("garage");
+	expect(screen.getByLabelText<HTMLInputElement>("Nimi").value).toBe(
+		"Garage"
+	);
+	expect(selectionText("Alikohteet")).toBe("house");
+	expect(
+		screen.getByRole<HTMLButtonElement>("button", { name: "Tallenna" })
+			.disabled
+	).toBe(true);
+	goBack();
+	expect(
+		screen.getByRole("button", { name: "Muokkaa kohdetta root" })
+	).toBeTruthy();
+});
+
+test("Deleting an asset asks for confirmation", () => {
+	renderManagement("/system/assets/garage", [
+		managementAsset("root", ["house"]),
+		managementAsset("house"),
+		managementAsset("garage")
+	]);
+	fireEvent.click(screen.getByRole("button", { name: "Poista" }));
+	expect(
+		screen.getByText("Haluatko varmasti poistaa kohteen garage?")
+	).toBeTruthy();
+	expect(
+		screen.getByRole<HTMLButtonElement>("button", { name: "Poista" })
+			.disabled
+	).toBe(true);
+	fireEvent.click(screen.getByRole("button", { name: "Peruuta" }));
+	expect(idValue()).toBe("garage");
+});
+
+test("idFromName makes URL friendly IDs", () => {
+	expect(idFromName("  Sähkö & vesi: Åland 2 ")).toBe("sahko-vesi-aland-2");
+	expect(idFromName("Olohuone")).toBe("olohuone");
+	expect(idFromName("!!!")).toBe("");
+});
+
+test("Asset list has no delete buttons", () => {
+	renderManagement("/system/assets", [
+		managementAsset("root", ["house"]),
+		managementAsset("house")
+	]);
+	expect(
+		screen.getByRole("button", { name: "Muokkaa kohdetta house" })
+	).toBeTruthy();
+	expect(screen.queryByRole("button", { name: /Poista/ })).toBeNull();
+});
+
+test("The root asset cannot be deleted", () => {
+	renderManagement("/system/assets/root", [managementAsset("root")]);
+	expect(idValue()).toBe("root");
+	expect(
+		screen.getByRole<HTMLButtonElement>("button", { name: "Poista" })
+			.disabled
+	).toBe(true);
+	cleanup();
+	renderManagement("/system/assets/root/delete", [managementAsset("root")]);
+	expect(screen.getByText("Juurikohdetta ei voi poistaa.")).toBeTruthy();
+	expect(screen.queryByRole("button", { name: "Poista" })).toBeNull();
+});
+
+test("Sub-assets of other assets cannot be deleted", () => {
+	const assets = [
+		managementAsset("root", ["house"]),
+		managementAsset("house")
+	];
+	renderManagement("/system/assets/house", assets);
+	expect(
+		screen.getByRole<HTMLButtonElement>("button", { name: "Poista" })
+			.disabled
+	).toBe(true);
+	cleanup();
+	renderManagement("/system/assets/house/delete", assets);
+	expect(
+		screen.getByText(
+			"Kohdetta ei voi poistaa, koska se on alikohteena kohteissa: root."
+		)
+	).toBeTruthy();
+	expect(screen.queryByRole("button", { name: "Poista" })).toBeNull();
+});
+
+test("New devices get a unique ID from the name and can have measurements", () => {
+	renderManagement("/system/devices");
+	fireEvent.click(screen.getByRole("button", { name: "Uusi laite" }));
+	expectReadOnlyId();
+	const name = screen.getByLabelText("Nimi");
+	fireEvent.change(name, { target: { value: "Standalone" } });
+	expect(idValue()).toBe("standalone");
+	expect(screen.getByRole("alert").textContent).toBe("ID on jo käytössä.");
+	fireEvent.change(name, { target: { value: "Garage sensor" } });
+	expect(idValue()).toBe("garage-sensor");
+	expect(screen.queryByRole("alert")).toBeNull();
+	expect(screen.queryByRole("button", { name: "Poista" })).toBeNull();
+
+	fireEvent.click(screen.getByRole("button", { name: "Uusi mittapiste" }));
+	expectReadOnlyId();
+	fireEvent.change(screen.getByLabelText("Nimi"), {
+		target: { value: "Humidity" }
+	});
+	expect(idValue()).toBe("humidity");
+	fireEvent.click(screen.getByRole("button", { name: "Hyväksy" }));
+	expect(idValue()).toBe("garage-sensor");
+	expect(
+		screen.getByRole("button", { name: "Muokkaa mittapistettä Humidity" })
+	).toBeTruthy();
+	expect(
+		screen.getByRole<HTMLButtonElement>("button", { name: "Tallenna" })
+			.disabled
+	).toBe(true);
+});
+
+test("Existing device IDs are read-only and deleting asks for confirmation", () => {
+	renderManagement("/system/devices/standalone", [
+		{ ...managementAsset("house"), deviceIds: [managementDevice.id] }
+	]);
+	expectReadOnlyId();
+	fireEvent.click(screen.getByRole("button", { name: "Poista" }));
+	expect(
+		screen.getByText(
+			`Haluatko varmasti poistaa laitteen ${managementDevice.name}?`
+		)
+	).toBeTruthy();
+	expect(
+		screen.getByText("Laite on käytössä kohteissa: house.")
+	).toBeTruthy();
+	expect(
+		screen.getByRole<HTMLButtonElement>("button", { name: "Poista" })
+			.disabled
+	).toBe(true);
+	goBack();
+	expect(idValue()).toBe(managementDevice.id);
 });
 
 test("Device management groups devices by integration and opens details", () => {
@@ -432,7 +801,7 @@ test("Device form edits a local draft without enabling Save or exposing operatio
 	const save = screen.getByRole<HTMLButtonElement>("button", {
 		name: "Tallenna"
 	});
-	expect(screen.getByLabelText<HTMLInputElement>("ID").readOnly).toBe(true);
+	expectReadOnlyId();
 	fireEvent.change(screen.getByLabelText("Nimi"), {
 		target: { value: "Draft sensor" }
 	});
@@ -477,9 +846,6 @@ test("Device measurement additions return to the same draft with parent changes 
 	expect(screen.getByRole("heading", { level: 2 }).textContent).toContain(
 		"Uusi mittapiste"
 	);
-	fireEvent.change(screen.getByLabelText("ID"), {
-		target: { value: "humidity" }
-	});
 	fireEvent.change(screen.getByLabelText("Nimi"), {
 		target: { value: "Humidity" }
 	});
@@ -496,7 +862,7 @@ test("Device measurement additions return to the same draft with parent changes 
 		target: { value: "0, 50, 100" }
 	});
 	fireEvent.click(screen.getByRole("switch", { name: "Ohjattava" }));
-	fireEvent.click(screen.getByRole("button", { name: "Käytä muutokset" }));
+	fireEvent.click(screen.getByRole("button", { name: "Hyväksy" }));
 	expect(screen.getByLabelText<HTMLInputElement>("Nimi").value).toBe(
 		"Draft device"
 	);
@@ -534,14 +900,14 @@ test("Measurement edits update the device draft but not the shared measurement",
 			.closest(".grid-item")
 			?.classList.contains("full-width")
 	).toBe(true);
-	expect(screen.getByLabelText<HTMLInputElement>("ID").readOnly).toBe(true);
+	expectReadOnlyId();
 	fireEvent.change(screen.getByLabelText("Nimi"), {
 		target: { value: "Draft temperature" }
 	});
 	fireEvent.change(screen.getByLabelText("Yksikkö"), {
 		target: { value: "F" }
 	});
-	fireEvent.click(screen.getByRole("button", { name: "Käytä muutokset" }));
+	fireEvent.click(screen.getByRole("button", { name: "Hyväksy" }));
 	expect(
 		screen.getByRole("row", {
 			name: /Draft temperature temperature number F/
@@ -598,7 +964,7 @@ test.each([
 	}
 );
 
-test("Measurement deletion uses a confirmation page and only affects the local draft", () => {
+test("Measurement deletion uses a confirmation page and only affects the local draft", async () => {
 	renderManagement("/system/devices/standalone");
 	fireEvent.change(screen.getByLabelText("Nimi"), {
 		target: { value: "Draft device" }
@@ -623,7 +989,7 @@ test("Measurement deletion uses a confirmation page and only affects the local d
 	);
 	openDelete();
 	fireEvent.click(screen.getByRole("button", { name: "Poista" }));
-	expect(screen.getByText("Ei mittapisteitä.")).toBeTruthy();
+	expect(await screen.findByText("Ei mittapisteitä.")).toBeTruthy();
 	expect(screen.getByLabelText<HTMLInputElement>("Nimi").value).toBe(
 		"Draft device"
 	);
@@ -673,24 +1039,23 @@ test("Measurement delete handles missing measurements without a delete action", 
 
 test("Measurement form rejects duplicate IDs and invalid ranges or steps", () => {
 	renderManagement("/system/devices/standalone/measurements/new");
-	fireEvent.change(screen.getByLabelText("ID"), {
-		target: { value: "temperature" }
-	});
 	fireEvent.change(screen.getByLabelText("Nimi"), {
-		target: { value: "New measurement" }
+		target: { value: "Temperature" }
 	});
-	fireEvent.click(screen.getByRole("button", { name: "Käytä muutokset" }));
+	fireEvent.click(screen.getByRole("button", { name: "Hyväksy" }));
 	expect(screen.getByRole("alert").textContent).toBe(
 		"Mittapisteen ID on jo käytössä."
 	);
-	fireEvent.change(screen.getByLabelText("ID"), { target: { value: "new" } });
+	fireEvent.change(screen.getByLabelText("Nimi"), {
+		target: { value: "New measurement" }
+	});
 	fireEvent.change(screen.getByLabelText("Minimi"), {
 		target: { value: "10" }
 	});
 	fireEvent.change(screen.getByLabelText("Maksimi"), {
 		target: { value: "0" }
 	});
-	fireEvent.click(screen.getByRole("button", { name: "Käytä muutokset" }));
+	fireEvent.click(screen.getByRole("button", { name: "Hyväksy" }));
 	expect(screen.getByRole("alert").textContent).toBe(
 		"Tarkista minimi ja maksimi."
 	);
@@ -700,7 +1065,7 @@ test("Measurement form rejects duplicate IDs and invalid ranges or steps", () =>
 	fireEvent.change(screen.getByLabelText("Askeleet"), {
 		target: { value: "1,,3" }
 	});
-	fireEvent.click(screen.getByRole("button", { name: "Käytä muutokset" }));
+	fireEvent.click(screen.getByRole("button", { name: "Hyväksy" }));
 	expect(screen.getByRole("alert").textContent).toContain(
 		"Askelten tulee olla"
 	);
@@ -784,6 +1149,38 @@ test.each(["Hälytykset", "Toiminnot", "Ajastukset"])(
 	}
 );
 
+test("Asset summary names open the device and return to the asset", () => {
+	renderManagement("/assets/house", [
+		managementAsset("root", ["house"]),
+		{
+			...managementAsset("house"),
+			summary: {
+				devices: [
+					{
+						deviceId: managementDevice.id,
+						displayName: "Kitchen reading",
+						measurementIds: ["temperature"]
+					}
+				]
+			}
+		}
+	]);
+	fireEvent.click(screen.getByRole("link", { name: "Kitchen reading" }));
+	expect(screen.getByRole("heading", { level: 2 }).textContent).toContain(
+		managementDevice.name
+	);
+	goBack();
+	expect(screen.getByRole("heading", { level: 2 }).textContent).toContain(
+		"house"
+	);
+	fireEvent.keyDown(screen.getByRole("link", { name: "Kitchen reading" }), {
+		key: "Enter"
+	});
+	expect(screen.getByRole("heading", { level: 2 }).textContent).toContain(
+		managementDevice.name
+	);
+});
+
 test("Standalone device back links do not accept external destinations", () => {
 	renderManagement("/devices/standalone?returnTo=%2F%2Fexample.com");
 	goBack();
@@ -797,6 +1194,8 @@ test.each([
 	["/system/assets/missing", "Kohdetta ei löytynyt."],
 	["/system/devices", "Ei laitteita."],
 	["/system/devices/missing", "Laitetta ei löytynyt."],
+	["/system/assets/missing/delete", "Kohdetta ei löytynyt."],
+	["/system/devices/missing/delete", "Laitetta ei löytynyt."],
 	["/devices/missing", "Laitetta ei löytynyt."]
 ])("Management handles empty or missing records at %s", (path, message) => {
 	renderManagement(path, [], []);

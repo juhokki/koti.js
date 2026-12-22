@@ -1,22 +1,37 @@
-import { useId } from "react";
+import { useContext, useId } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
 import SaveIcon from "@mui/icons-material/Save";
 import AddIcon from "@mui/icons-material/Add";
+import DeleteIcon from "@mui/icons-material/Delete";
 import EditIcon from "@mui/icons-material/Edit";
 import SpeedIcon from "@mui/icons-material/Speed";
 import Icon from "@mui/material/Icon";
 import Select from "@mui/material/Select";
 import MenuItem from "@mui/material/MenuItem";
 import { DeviceType } from "../../interface/Asset";
+import { AssetsContext } from "../../context/AssetsContext";
+import { idError, idFromName } from "./ids";
 import type { DeviceDraftContext } from "./DeviceManagement";
 import FormRow from "../common/FormRow";
+import IdField from "../common/IdField";
 import ManagementHeader from "../common/ManagementHeader";
 
 export default function DeviceEdit() {
-	const { draft, setDraft } = useOutletContext<DeviceDraftContext>();
+	const {
+		draft,
+		setDraft,
+		path: devicePath,
+		isNew
+	} = useOutletContext<DeviceDraftContext>();
+	const { devices } = useContext(AssetsContext);
 	const navigate = useNavigate();
 	const id = useId();
-	const devicePath = `/system/devices/${encodeURIComponent(draft.id)}`;
+	const error = isNew
+		? idError(
+				draft.id,
+				devices.map((device) => device.id)
+			)
+		: "";
 	const open = (path: string) => {
 		Promise.resolve(navigate(path)).catch(console.log);
 	};
@@ -24,7 +39,7 @@ export default function DeviceEdit() {
 		<section>
 			<ManagementHeader
 				icon={draft.icon}
-				title={draft.name}
+				title={isNew ? draft.name || "Uusi laite" : draft.name}
 				backPath="/system/devices"
 			/>
 			<section className="content">
@@ -39,25 +54,29 @@ export default function DeviceEdit() {
 							<Icon>{draft.icon}</Icon>
 							<span>Tiedot</span>
 						</h3>
+						{error && (
+							<div role="alert" className="message error">
+								{error}
+							</div>
+						)}
 						<table className="margin-top">
 							<tbody>
-								<FormRow id={`${id}-id`} label="ID">
-									<input
-										id={`${id}-id`}
-										type="text"
-										value={draft.id}
-										readOnly
-									/>
-								</FormRow>
+								<IdField id={`${id}-id`} value={draft.id} />
 								<FormRow id={`${id}-name`} label="Nimi">
 									<input
 										id={`${id}-name`}
 										type="text"
 										value={draft.name}
 										onChange={(event) => {
+											// New devices get their ID from the name.
 											setDraft({
 												...draft,
-												name: event.target.value
+												name: event.target.value,
+												...(isNew && {
+													id: idFromName(
+														event.target.value
+													)
+												})
 											});
 										}}
 									/>
@@ -145,7 +164,7 @@ export default function DeviceEdit() {
 											<td className="hide-on-small-screen">
 												{measurement.unit || "-"}
 											</td>
-											<td>
+											<td className="narrow-cell">
 												<button
 													type="button"
 													aria-label={`Muokkaa mittapistettä ${measurement.name}`}
@@ -177,6 +196,18 @@ export default function DeviceEdit() {
 						</div>
 					</div>
 					<div className="buttons">
+						{!isNew && (
+							<button
+								type="button"
+								className="danger"
+								onClick={() => {
+									open(`${devicePath}/delete`);
+								}}
+							>
+								<DeleteIcon />
+								<span>Poista</span>
+							</button>
+						)}
 						<button type="submit" disabled>
 							<SaveIcon />
 							<span>Tallenna</span>

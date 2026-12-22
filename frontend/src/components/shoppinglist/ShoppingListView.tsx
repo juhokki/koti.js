@@ -119,6 +119,11 @@ export default function ShoppingListView() {
 			</section>
 			<section className="content">
 				<div className="grid">
+					{shoppingListItems.length === 0 && (
+						<div className="grid-item full-width centered">
+							Ostoslista on tyhjä.
+						</div>
+					)}
 					{shoppingListItems.map((item) => (
 						<div
 							key={item.id}

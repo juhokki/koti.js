@@ -10,18 +10,24 @@ import Switch from "@mui/material/Switch";
 import { MeasurementType, type Measurement } from "../../interface/Asset";
 import type { DeviceDraftContext } from "./DeviceManagement";
 import FormRow from "../common/FormRow";
+import IdField from "../common/IdField";
+import { idFromName } from "./ids";
 import ManagementHeader from "../common/ManagementHeader";
 
 function MeasurementForm({ measurement }: { measurement?: Measurement }) {
-	const { draft, setDraft } = useOutletContext<DeviceDraftContext>();
+	const {
+		draft,
+		setDraft,
+		path: devicePath
+	} = useOutletContext<DeviceDraftContext>();
 	const navigate = useNavigate();
-	const devicePath = `/system/devices/${encodeURIComponent(draft.id)}`;
 	const formId = useId();
 	const goBack = () => {
 		Promise.resolve(navigate(devicePath)).catch(console.log);
 	};
-	const [id, setId] = useState(measurement?.id ?? "");
 	const [name, setName] = useState(measurement?.name ?? "");
+	// New measurements get their ID from the name.
+	const id = measurement?.id ?? idFromName(name);
 	const [icon, setIcon] = useState(measurement?.icon ?? "");
 	const [type, setType] = useState(
 		measurement?.type ?? MeasurementType.Number
@@ -102,7 +108,7 @@ function MeasurementForm({ measurement }: { measurement?: Measurement }) {
 		label: string,
 		value: string,
 		setValue: (value: string) => void,
-		props: { type?: string; step?: string; readOnly?: boolean } = {}
+		props: { type?: string; step?: string } = {}
 	) => (
 		<FormRow id={`${formId}-${label}`} label={label}>
 			<input
@@ -158,9 +164,7 @@ function MeasurementForm({ measurement }: { measurement?: Measurement }) {
 						)}
 						<table className="margin-top">
 							<tbody>
-								{text("ID", id, setId, {
-									readOnly: !!measurement
-								})}
+								<IdField id={`${formId}-ID`} value={id} />
 								{text("Nimi", name, setName)}
 								{text("Kuvake", icon, setIcon)}
 								<FormRow id={`${formId}-type`} label="Tyyppi">
@@ -231,7 +235,7 @@ function MeasurementForm({ measurement }: { measurement?: Measurement }) {
 						</button>
 						<button type="submit">
 							<CheckIcon />
-							<span>Käytä muutokset</span>
+							<span>Hyväksy</span>
 						</button>
 					</div>
 				</form>
@@ -242,17 +246,14 @@ function MeasurementForm({ measurement }: { measurement?: Measurement }) {
 
 export default function MeasurementEdit() {
 	const { measurementId } = useParams();
-	const { draft } = useOutletContext<DeviceDraftContext>();
+	const { draft, path } = useOutletContext<DeviceDraftContext>();
 	const measurement = draft.measurements.find(
 		(entry) => entry.id === measurementId
 	);
 	if (measurementId && !measurement) {
 		return (
 			<section>
-				<ManagementHeader
-					title="Mittapiste"
-					backPath={`/system/devices/${encodeURIComponent(draft.id)}`}
-				/>
+				<ManagementHeader title="Mittapiste" backPath={path} />
 				<section className="content">
 					<div className="centered">Mittapistettä ei löytynyt.</div>
 				</section>

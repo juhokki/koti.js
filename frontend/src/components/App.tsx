@@ -41,10 +41,40 @@ import DeviceSchedules from "./devices/DeviceSchedules";
 import DeviceActions from "./devices/DeviceActions";
 import DeviceActionScript from "./devices/DeviceActionScript";
 import AssetManagement from "./system/AssetManagement";
+import AssetEdit from "./system/AssetEdit";
+import AssetSelection from "./system/AssetSelection";
 import DeviceManagement from "./system/DeviceManagement";
 import DeviceEdit from "./system/DeviceEdit";
 import MeasurementEdit from "./system/MeasurementEdit";
 import MeasurementDelete from "./system/MeasurementDelete";
+import AssetDelete from "./system/AssetDelete";
+import AssetSummarySelection from "./system/AssetSummarySelection";
+import DeviceDelete from "./system/DeviceDelete";
+
+// Pages of an asset or device draft, for both new and existing ones.
+const assetDraftRoutes = (
+	<>
+		<Route index element={<AssetEdit />} />
+		<Route path="links" element={<AssetSelection field="links" />} />
+		<Route path="devices" element={<AssetSelection field="deviceIds" />} />
+		<Route path="summary" element={<AssetSummarySelection />} />
+	</>
+);
+
+const deviceDraftRoutes = (
+	<>
+		<Route index element={<DeviceEdit />} />
+		<Route path="measurements/new" element={<MeasurementEdit />} />
+		<Route
+			path="measurements/:measurementId/edit"
+			element={<MeasurementEdit />}
+		/>
+		<Route
+			path="measurements/:measurementId/delete"
+			element={<MeasurementDelete />}
+		/>
+	</>
+);
 
 function isUnauthorizedError(error: unknown) {
 	const data = (error as { data?: { type?: unknown } } | null)?.data;
@@ -157,28 +187,45 @@ export default function App() {
 											/>
 										</Route>
 										<Route
-											path="system/assets/:assetId?"
+											path="system/assets"
 											element={<AssetManagement />}
 										/>
 										<Route
-											path="system/devices/:deviceId?"
+											path="system/assets/new"
+											element={<AssetManagement create />}
+										>
+											{assetDraftRoutes}
+										</Route>
+										<Route
+											path="system/assets/:assetId"
+											element={<AssetManagement />}
+										>
+											{assetDraftRoutes}
+											<Route
+												path="delete"
+												element={<AssetDelete />}
+											/>
+										</Route>
+										<Route
+											path="system/devices"
+											element={<DeviceManagement />}
+										/>
+										<Route
+											path="system/devices/new"
+											element={
+												<DeviceManagement create />
+											}
+										>
+											{deviceDraftRoutes}
+										</Route>
+										<Route
+											path="system/devices/:deviceId"
 											element={<DeviceManagement />}
 										>
+											{deviceDraftRoutes}
 											<Route
-												index
-												element={<DeviceEdit />}
-											/>
-											<Route
-												path="measurements/new"
-												element={<MeasurementEdit />}
-											/>
-											<Route
-												path="measurements/:measurementId/edit"
-												element={<MeasurementEdit />}
-											/>
-											<Route
-												path="measurements/:measurementId/delete"
-												element={<MeasurementDelete />}
+												path="delete"
+												element={<DeviceDelete />}
 											/>
 										</Route>
 										<Route

@@ -1,8 +1,10 @@
-import { expect, vi, it, test } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, expect, vi, it, test } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import ShoppingListView from "../../../src/components/shoppinglist/ShoppingListView";
 import { ShoppingListContext } from "../../../src/context/ShoppingListContext";
 import type { ShoppingList } from "../../../src/interface/ShoppingList";
+
+afterEach(cleanup);
 
 const useNavigateMock = vi.fn();
 
@@ -13,6 +15,21 @@ vi.mock("react-router-dom", async () => ({
 
 it("Renders shopping list screen", () => {
 	render(<ShoppingListView />);
+});
+
+test("Shows an empty shopping list message", () => {
+	render(
+		<ShoppingListContext.Provider
+			value={{
+				shoppingList: { update: "update-1", items: [] },
+				setShoppingList: vi.fn()
+			}}
+		>
+			<ShoppingListView />
+		</ShoppingListContext.Provider>
+	);
+	expect(screen.getByText("Ostoslista on tyhjä.")).toBeTruthy();
+	expect(screen.getByPlaceholderText("Lisää ostettava asia")).toBeTruthy();
 });
 
 test("Adds, crosses, removes, and clears shopping list items", () => {
@@ -33,6 +50,7 @@ test("Adds, crosses, removes, and clears shopping list items", () => {
 		</ShoppingListContext.Provider>
 	);
 
+	expect(screen.queryByText("Ostoslista on tyhjä.")).toBeNull();
 	fireEvent.click(screen.getByText("Milk"));
 	expect(setShoppingList).toHaveBeenLastCalledWith(
 		{
