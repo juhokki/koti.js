@@ -40,6 +40,7 @@
 	"SchedulerService": {},
 	"HttpService": {
 		"port": 3000,
-		"frontend": "frontend/dist"
+		"frontend": "frontend/dist",
+		"trustProxy": ["loopback", "uniquelocal"]
 	}
 }

@@ -122,14 +122,6 @@ export default function DeviceEdit() {
 											setDraft(
 												withDeviceId(draft, value)
 											);
-										},
-										onBlur: () => {
-											setDraft(
-												withDeviceId(
-													draft,
-													draft.id.toLowerCase()
-												)
-											);
 										}
 									})}
 								/>

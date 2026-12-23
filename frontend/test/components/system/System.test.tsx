@@ -888,17 +888,18 @@ test("New device IDs can be edited and are validated", async () => {
 	expect(screen.getByRole("alert").textContent).toBe("ID on pakollinen.");
 	fireEvent.change(id, { target: { value: "Node 12" } });
 	expect(screen.getByRole("alert").textContent).toBe(
-		"ID:ssä saa olla vain kirjaimia a-z, numeroita ja viivoja (-)."
+		"ID:ssä saa olla vain kirjaimia a-z ja A-Z, numeroita ja viivoja (-)."
 	);
 	fireEvent.change(id, { target: { value: "STANDALONE" } });
 	expect(screen.getByRole("alert").textContent).toBe("ID on jo käytössä.");
-	fireEvent.change(id, { target: { value: "Shelly-Plug-1" } });
+	// Integrations such as Shelly use upper case IDs, so the case is kept.
+	fireEvent.change(id, { target: { value: "C8C9A3A4D8D4" } });
 	expect(screen.queryByRole("alert")).toBeNull();
 	fireEvent.blur(id);
-	expect(id.value).toBe("shelly-plug-1");
+	expect(id.value).toBe("C8C9A3A4D8D4");
 	// An edited ID is no longer filled from the name.
 	fireEvent.change(name, { target: { value: "Olohuone" } });
-	expect(id.value).toBe("shelly-plug-1");
+	expect(id.value).toBe("C8C9A3A4D8D4");
 });
 
 test("Devices with measurements in an asset summary can only change to types that have them", async () => {

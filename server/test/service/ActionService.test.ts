@@ -196,6 +196,7 @@ test("Executes script that gets and controls a value", async () => {
 	);
 
 	await service.start();
+	service.afterStart();
 
 	emitValueUpdated("device-1", "id");
 
@@ -266,6 +267,7 @@ test("Value updates do not throw when a script fails", async () => {
 		deviceWithScript("throw new Error('boom');")
 	);
 	await service.start();
+	service.afterStart();
 
 	expect(() => {
 		emitValueUpdated("device-1", "id");
@@ -287,6 +289,7 @@ test("Unhandled control failures in scripts are logged, not rejected", async () 
 		deviceWithScript("this.controlValue('device-1', 'id', 1);")
 	);
 	await service.start();
+	service.afterStart();
 
 	emitValueUpdated("device-1", "id");
 	await new Promise((resolve) => setTimeout(resolve, 0));
@@ -314,6 +317,7 @@ test("Rejected promises returned by scripts are logged", async () => {
 		deviceWithScript("return Promise.reject(new Error('async boom'));")
 	);
 	await service.start();
+	service.afterStart();
 
 	emitValueUpdated("device-1", "id");
 	await new Promise((resolve) => setTimeout(resolve, 0));
@@ -329,9 +333,9 @@ test("Rejected promises returned by scripts are logged", async () => {
 	await service.stop();
 });
 
-test("Runs initial value actions after start", async () => {
+test("Runs initial value actions and held value changes after start", async () => {
 	const service = new ActionService(services, settings);
-	const execute = vi.fn();
+	const calls: string[] = [];
 
 	mockGetDevices.mockReturnValue([
 		new Device(
@@ -351,7 +355,10 @@ test("Runs initial value actions after start", async () => {
 					false,
 					undefined,
 					undefined,
-					[new Action("initial", ActionTrigger.OnInitialValue, "")]
+					[
+						new Action("initial", ActionTrigger.OnInitialValue, ""),
+						new Action("change", ActionTrigger.OnChange, "")
+					]
 				)
 			]
 		)
@@ -361,21 +368,21 @@ test("Runs initial value actions after start", async () => {
 	]);
 
 	await service.start();
-	const [handler] = service.getActions();
-	if (!handler) {
-		throw new Error("Action is not registered.");
+	for (const handler of service.getActions()) {
+		handler.execute = () => {
+			calls.push(handler.name);
+		};
 	}
-	handler.execute = execute;
 
-	expect(execute).not.toHaveBeenCalled();
+	// Changes while other services are starting are held.
+	emitValueUpdated("device-1", "id");
+	expect(calls).toEqual([]);
 
 	service.afterStart();
-
-	expect(execute).toHaveBeenCalledTimes(1);
+	expect(calls).toEqual(["initial", "change"]);
 
 	emitValueUpdated("device-1", "id");
-
-	expect(execute).toHaveBeenCalledTimes(1);
+	expect(calls).toEqual(["initial", "change", "change"]);
 
 	mockReadLatestValues.mockReturnValue([]);
 	await service.stop();

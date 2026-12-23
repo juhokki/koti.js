@@ -1,13 +1,14 @@
-// Validation message for the ID of a new asset or device. IDs are lower
-// cased when saved, so upper case letters are allowed. "new" is reserved for
-// the creation page.
+// Validation message for the ID of a new asset or device. The case is kept,
+// since integrations such as Shelly match devices by their own upper case IDs,
+// but IDs that differ only by case are not allowed. "new" is reserved for the
+// creation page.
 export function idError(id: string, existingIds: string[]) {
 	const lowerCaseId = id.toLowerCase();
 	if (!id) {
 		return "ID on pakollinen.";
 	}
 	if (!/^[a-z0-9-]+$/i.test(id)) {
-		return "ID:ssä saa olla vain kirjaimia a-z, numeroita ja viivoja (-).";
+		return "ID:ssä saa olla vain kirjaimia a-z ja A-Z, numeroita ja viivoja (-).";
 	}
 	if (
 		lowerCaseId === "new" ||

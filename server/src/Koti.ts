@@ -57,8 +57,8 @@ export default class Koti {
 			new AlarmService(services, config.AlarmService)
 		);
 		// Actions start before integrations, so that no value changes are
-		// missed. Initial value actions run after all services have started,
-		// so that they can control devices.
+		// missed. The actions run only after all services have started, so
+		// that they can control devices and send notifications.
 		services.set(
 			ActionService.name,
 			new ActionService(services, config.ActionService)

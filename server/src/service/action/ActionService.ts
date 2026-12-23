@@ -17,6 +17,9 @@ export default class ActionService extends ServiceBase {
 	options: ActionServiceSettings;
 	actionHandlers: ActionHandler[];
 	context: ScriptContext;
+	// Value changes received while services are still starting. They run
+	// once all services have started, so that actions can use them.
+	pendingChanges: { deviceId: string; measurementId: string }[] | null;
 
 	constructor(services: ServiceLocator, options: ActionServiceSettings) {
 		super(services);
@@ -24,6 +27,7 @@ export default class ActionService extends ServiceBase {
 		this.options = options;
 		this.actionHandlers = [];
 		this.context = new ScriptContext(services);
+		this.pendingChanges = [];
 	}
 
 	override getParameters(): ServiceParameter[] {
@@ -38,6 +42,10 @@ export default class ActionService extends ServiceBase {
 			.on(
 				Messages.VALUE_UPDATED,
 				(deviceId: string, measurementId: string, value: Value) => {
+					if (this.pendingChanges) {
+						this.pendingChanges.push({ deviceId, measurementId });
+						return;
+					}
 					this.executeMatchingActions(
 						deviceId,
 						measurementId,
@@ -60,6 +68,16 @@ export default class ActionService extends ServiceBase {
 					ActionTrigger.OnInitialValue
 				);
 			});
+
+		const pendingChanges = this.pendingChanges ?? [];
+		this.pendingChanges = null;
+		pendingChanges.forEach(({ deviceId, measurementId }) => {
+			this.executeMatchingActions(
+				deviceId,
+				measurementId,
+				ActionTrigger.OnChange
+			);
+		});
 	}
 
 	parseActions(devices: Device[]) {
