@@ -76,12 +76,14 @@ ssh $HOST "set -e
 
 ## 4. Restart
 
+The server user may restart the service with `systemctl` directly, without
+`sudo` (it cannot use `sudo`):
+
 ```bash
-ssh $HOST "sudo -n systemctl restart koti.service"
+ssh $HOST "systemctl --no-ask-password restart koti.service"
 ```
 
-If `sudo` needs a password, ask the user to run it themselves:
-`! ssh -t $HOST sudo systemctl restart koti.service`
+If this is refused, stop and report the output instead of trying `sudo`.
 
 ## 5. Verify
 
