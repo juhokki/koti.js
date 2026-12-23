@@ -4,6 +4,7 @@ import type {
 	ShellyPlugS
 } from "shellies";
 import { expect, test, vi } from "vitest";
+import IntegrationType from "../../src/constants/IntegrationType.ts";
 import DeviceType from "../../src/constants/DeviceType.ts";
 import MeasurementType from "../../src/constants/MeasurementType.ts";
 import Device from "../../src/model/Device.js";
@@ -15,6 +16,7 @@ import ShellyIntegration from "../../src/service/integration/shelly/ShellyIntegr
 import type IntegrationConfig from "../../src/service/integration/IntegrationConfig.js";
 import type ServiceBase from "../../src/service/ServiceBase.js";
 import ServiceLocator from "../../src/service/ServiceLocator.js";
+import logger from "../../src/util/logger.js";
 
 const mockShelliesOn = vi.hoisted(() => vi.fn());
 const mockShelliesStart = vi.hoisted(() => vi.fn());
@@ -95,7 +97,8 @@ test("ShellyIntegration starts discovery", async () => {
 	mockGetDevice.mockReturnValue(
 		new Device(
 			"device-1",
-			DeviceType.ShellyIntegration,
+			IntegrationType.ShellyIntegration,
+			DeviceType.ShellyPlugS,
 			"TestDevice",
 			"icon",
 			[
@@ -156,7 +159,8 @@ test("Discovered device writes initial values and changed values", () => {
 	mockGetDevice.mockReturnValue(
 		new Device(
 			"device-1",
-			DeviceType.ShellyIntegration,
+			IntegrationType.ShellyIntegration,
+			DeviceType.ShellyPlugS,
 			"TestDevice",
 			"icon",
 			[
@@ -232,10 +236,43 @@ test("Ignores discovered devices that are not configured", () => {
 	expect(integration.deviceHandlers.size).toBe(0);
 });
 
+test("Warns when the discovered type differs from the configured type", () => {
+	const integration = new ShellyIntegration(services, settings);
+	const warn = vi.spyOn(logger, "warn").mockImplementation(() => undefined);
+	mockGetDevice.mockReturnValue(
+		new Device(
+			"device-1",
+			IntegrationType.ShellyIntegration,
+			DeviceType.ShellyButton2,
+			"",
+			"",
+			[]
+		)
+	);
+
+	expect(() => {
+		integration.onDeviceDiscovered({
+			id: "device-1",
+			type: "SHSW-1"
+		} as unknown as ShellyDevice);
+	}).toThrow("No handler implemented for Shelly device type SHSW-1");
+	expect(warn).toHaveBeenCalledWith(
+		"Discovered Shelly device with id device-1 has type SHSW-1, but it is configured as SHBTN-2."
+	);
+	warn.mockRestore();
+});
+
 test("Rejects configured devices with an unsupported type", () => {
 	const integration = new ShellyIntegration(services, settings);
 	mockGetDevice.mockReturnValue(
-		new Device("device-1", "unknown" as DeviceType, "", "", [])
+		new Device(
+			"device-1",
+			"unknown" as IntegrationType,
+			"test" as DeviceType,
+			"",
+			"",
+			[]
+		)
 	);
 	const unsupportedDevice = {
 		id: "device-1",
@@ -261,24 +298,31 @@ test("Routes Button 2 discovery and rejects control for missing handlers", () =>
 		}
 	} as unknown as ShellyButton1V2;
 	mockGetDevice.mockReturnValue(
-		new Device("button-1", DeviceType.ShellyIntegration, "Button", "icon", [
-			new Measurement(
-				"button-1",
-				"inputEventCounter0",
-				"Input events",
-				MeasurementType.Counter,
-				"",
-				"icon"
-			),
-			new Measurement(
-				"button-1",
-				"battery",
-				"Battery",
-				MeasurementType.Number,
-				"%",
-				"icon"
-			)
-		])
+		new Device(
+			"button-1",
+			IntegrationType.ShellyIntegration,
+			DeviceType.ShellyButton2,
+			"Button",
+			"icon",
+			[
+				new Measurement(
+					"button-1",
+					"inputEventCounter0",
+					"Input events",
+					MeasurementType.Counter,
+					"",
+					"icon"
+				),
+				new Measurement(
+					"button-1",
+					"battery",
+					"Battery",
+					MeasurementType.Number,
+					"%",
+					"icon"
+				)
+			]
+		)
 	);
 	mockWrite.mockResolvedValue(Promise.resolve());
 
@@ -353,7 +397,8 @@ test("ShellyIntegration controls device", async () => {
 	];
 	const device = new Device(
 		"device-1",
-		DeviceType.ShellyIntegration,
+		IntegrationType.ShellyIntegration,
+		DeviceType.ShellyPlugS,
 		"TestDevice",
 		"icon",
 		measurements

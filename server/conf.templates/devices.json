@@ -2,18 +2,14 @@
 	{
 		"id": "device id",
 		"name": "device name",
-		"type": "device type (integration)",
+		"integration": "integration (enum IntegrationType)",
+		"type": "device type of the integration (GET /api/system/device-types)",
 		"icon": "device icon",
 		"measurements": [
 			{
-				"id": "measurement id",
-				"name": "measurement name",
-				"type": "measurement type (enum MeasurementType)",
-				"unit": "measurement unit",
-				"icon": "measurement icon",
+				"id": "measurement id of the device type",
+				"name": "measurement name (optional, defaults to the device type's name)",
 				"controllable": false,
-				"min": null,
-				"max": null,
 				"actions": [],
 				"alarms": [],
 				"schedules": [

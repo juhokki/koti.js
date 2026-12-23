@@ -1,9 +1,15 @@
 import type Value from "../../model/Value.ts";
 import ServiceLocator from "../ServiceLocator.ts";
 import type IntegrationParameter from "./IntegrationParameter.ts";
+import type DeviceTypeDefinition from "./DeviceTypeDefinition.ts";
 
 export default class IntegrationBase {
 	services: ServiceLocator;
+
+	// The device types of the integration and their possible measurements.
+	static getDeviceTypes(): DeviceTypeDefinition[] {
+		return [];
+	}
 
 	constructor(services: ServiceLocator) {
 		this.services = services;

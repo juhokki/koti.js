@@ -1,147 +1,248 @@
-import { useId, useState } from "react";
-import { useNavigate, useOutletContext, useParams } from "react-router-dom";
+import {
+	useId,
+	useState,
+	type Dispatch,
+	type ReactNode,
+	type SetStateAction
+} from "react";
+import {
+	Outlet,
+	useNavigate,
+	useOutletContext,
+	useParams
+} from "react-router-dom";
+import AddIcon from "@mui/icons-material/Add";
+import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
 import CheckIcon from "@mui/icons-material/Check";
-import CloseIcon from "@mui/icons-material/Close";
-import DeleteIcon from "@mui/icons-material/Delete";
-import SpeedIcon from "@mui/icons-material/Speed";
-import Select from "@mui/material/Select";
-import MenuItem from "@mui/material/MenuItem";
+import EditIcon from "@mui/icons-material/Edit";
+import InfoIcon from "@mui/icons-material/Info";
+import NotificationsIcon from "@mui/icons-material/Notifications";
+import ScheduleIcon from "@mui/icons-material/Schedule";
 import Switch from "@mui/material/Switch";
-import { MeasurementType, type Measurement } from "../../interface/Asset";
+import type { Measurement } from "../../interface/Asset";
 import type { DeviceDraftContext } from "./DeviceManagement";
+import { findDeviceType } from "./deviceTypes";
+import { alarmTypeLabels } from "./MeasurementItemEdit";
+import { triggerLabels } from "../devices/DeviceActions";
+import { getScheduleTime } from "../devices/DeviceSchedules";
 import FormRow from "../common/FormRow";
 import IdField from "../common/IdField";
-import { idFromName } from "./ids";
 import ManagementHeader from "../common/ManagementHeader";
 
-function MeasurementForm({ measurement }: { measurement?: Measurement }) {
+export interface MeasurementDraftContext {
+	measurement: Measurement;
+	setMeasurement: Dispatch<SetStateAction<Measurement>>;
+	// Path of the measurement. Its edit page is `${path}/edit`.
+	path: string;
+	// Path of the device draft's edit page.
+	devicePath: string;
+	setDevice: DeviceDraftContext["setDraft"];
+	// Whether the device type allows controlling the measurement.
+	canControl: boolean;
+}
+
+function measurementPath(devicePath: string, measurementId: string) {
+	return `${devicePath}/measurements/${encodeURIComponent(measurementId)}`;
+}
+
+function MeasurementDraftState({
+	measurement: initial,
+	devicePath,
+	setDevice,
+	canControl
+}: {
+	measurement: Measurement;
+	devicePath: string;
+	setDevice: DeviceDraftContext["setDraft"];
+	canControl: boolean;
+}) {
+	const [measurement, setMeasurement] = useState(initial);
+	return (
+		<Outlet
+			context={
+				{
+					measurement,
+					setMeasurement,
+					path: measurementPath(devicePath, initial.id),
+					devicePath,
+					setDevice,
+					canControl
+				} satisfies MeasurementDraftContext
+			}
+		/>
+	);
+}
+
+// Keeps a draft of the measurement while it and its alarms, actions and
+// schedules are edited. The draft is applied to the device draft on accept.
+export function MeasurementDraft() {
+	const { measurementId } = useParams();
+	const { draft, setDraft, path, deviceTypes } =
+		useOutletContext<DeviceDraftContext>();
+	const measurement = draft.measurements.find(
+		(entry) => entry.id === measurementId
+	);
+	if (!measurement) {
+		return (
+			<section>
+				<ManagementHeader title="Mittapiste" backPath={path} />
+				<section className="content">
+					<div className="centered">Mittapistettä ei löytynyt.</div>
+				</section>
+			</section>
+		);
+	}
+	const definition = findDeviceType(
+		deviceTypes,
+		draft.integration,
+		draft.type
+	)?.measurements.find((entry) => entry.id === measurement.id);
+	return (
+		<MeasurementDraftState
+			key={measurement.id}
+			measurement={measurement}
+			devicePath={path}
+			setDevice={setDraft}
+			canControl={definition?.controllable ?? false}
+		/>
+	);
+}
+
+// A card listing the alarms, actions or schedules of the measurement.
+function ItemCard({
+	icon,
+	title,
+	columns,
+	rows,
+	empty,
+	editLabel,
+	onEdit,
+	onAdd
+}: {
+	icon: ReactNode;
+	title: string;
+	columns: string[];
+	// Cells of each row. The first cell is the name of the item.
+	rows: string[][];
+	empty: string;
+	// Accessible label of the edit button, followed by the item name.
+	editLabel: string;
+	onEdit: (index: number) => void;
+	onAdd: () => void;
+}) {
+	return (
+		<div className="grid-item full-width">
+			<h3 className="centered underline">
+				{icon}
+				<span>{title}</span>
+			</h3>
+			{rows.length === 0 ? (
+				<div className="centered margin-top">{empty}</div>
+			) : (
+				<table className="margin-top">
+					<thead>
+						<tr className="underline">
+							{columns.map((column, index) => (
+								<th
+									key={column}
+									className={
+										index > 0
+											? "hide-on-small-screen"
+											: undefined
+									}
+								>
+									{column}
+								</th>
+							))}
+							<th></th>
+						</tr>
+					</thead>
+					<tbody>
+						{rows.map((cells, index) => (
+							<tr key={index}>
+								{cells.map((cell, cellIndex) => (
+									<td
+										key={cellIndex}
+										className={
+											cellIndex > 0
+												? "hide-on-small-screen"
+												: undefined
+										}
+									>
+										{cell}
+									</td>
+								))}
+								<td className="narrow-cell">
+									<button
+										type="button"
+										aria-label={`${editLabel} ${cells[0] ?? ""}`}
+										onClick={() => {
+											onEdit(index);
+										}}
+									>
+										<EditIcon />
+										<span>Muokkaa</span>
+									</button>
+								</td>
+							</tr>
+						))}
+					</tbody>
+				</table>
+			)}
+			<div className="buttons">
+				<button
+					type="button"
+					aria-label={`Lisää ${title.toLowerCase()}`}
+					onClick={onAdd}
+				>
+					<AddIcon />
+					<span>Lisää</span>
+				</button>
+			</div>
+		</div>
+	);
+}
+
+export default function MeasurementEdit() {
 	const {
-		draft,
-		setDraft,
-		path: devicePath
-	} = useOutletContext<DeviceDraftContext>();
+		measurement,
+		setMeasurement,
+		path,
+		devicePath,
+		setDevice,
+		canControl
+	} = useOutletContext<MeasurementDraftContext>();
 	const navigate = useNavigate();
 	const formId = useId();
-	const goBack = () => {
-		Promise.resolve(navigate(devicePath)).catch(console.log);
-	};
-	const [name, setName] = useState(measurement?.name ?? "");
-	// New measurements get their ID from the name.
-	const id = measurement?.id ?? idFromName(name);
-	const [icon, setIcon] = useState(measurement?.icon ?? "");
-	const [type, setType] = useState(
-		measurement?.type ?? MeasurementType.Number
-	);
-	const [unit, setUnit] = useState(measurement?.unit ?? "");
-	const [controllable, setControllable] = useState(
-		measurement?.controllable ?? false
-	);
-	const [disabled, setDisabled] = useState(measurement?.disabled ?? false);
-	const [minimum, setMinimum] = useState(measurement?.min?.toString() ?? "");
-	const [maximum, setMaximum] = useState(measurement?.max?.toString() ?? "");
-	const [steps, setSteps] = useState(measurement?.steps?.join(", ") ?? "");
 	const [error, setError] = useState("");
-	const save = () => {
-		const measurementId = id.trim();
-		if (!measurementId || !name.trim()) {
-			setError("ID ja nimi ovat pakollisia.");
-			return;
-		}
-		if (
-			draft.measurements.some(
-				(entry) =>
-					entry.id === measurementId && entry.id !== measurement?.id
-			)
-		) {
-			setError("Mittapisteen ID on jo käytössä.");
-			return;
-		}
-		const min = minimum.trim() === "" ? undefined : Number(minimum);
-		const max = maximum.trim() === "" ? undefined : Number(maximum);
-		if (
-			(min !== undefined && !Number.isFinite(min)) ||
-			(max !== undefined && !Number.isFinite(max)) ||
-			(min !== undefined && max !== undefined && min > max)
-		) {
-			setError("Tarkista minimi ja maksimi.");
-			return;
-		}
-		const stepValues =
-			steps.trim() === ""
-				? undefined
-				: steps.split(",").map((value) => Number(value.trim()));
-		if (
-			stepValues &&
-			(steps.split(",").some((value) => value.trim() === "") ||
-				stepValues.some((value) => !Number.isFinite(value)))
-		) {
-			setError("Askelten tulee olla pilkuilla erotettuja numeroita.");
-			return;
-		}
-		const updated: Measurement = {
-			deviceId: draft.id,
-			id: measurementId,
-			name: name.trim(),
-			icon,
-			type,
-			unit,
-			controllable,
-			disabled,
-			min,
-			max,
-			steps: stepValues,
-			actions: measurement?.actions ?? [],
-			alarms: measurement?.alarms ?? [],
-			schedules: measurement?.schedules ?? []
-		};
-		setDraft((current) => ({
-			...current,
-			measurements: measurement
-				? current.measurements.map((entry) =>
-						entry.id === measurement.id ? updated : entry
-					)
-				: [...current.measurements, updated]
-		}));
-		goBack();
+	const open = (to: string) => {
+		Promise.resolve(navigate(to)).catch(console.log);
 	};
-	const text = (
-		label: string,
-		value: string,
-		setValue: (value: string) => void,
-		props: { type?: string; step?: string } = {}
-	) => (
-		<FormRow id={`${formId}-${label}`} label={label}>
-			<input
-				id={`${formId}-${label}`}
-				type="text"
-				value={value}
-				onChange={(event) => {
-					setValue(event.target.value);
-				}}
-				{...props}
-			/>
-		</FormRow>
-	);
-	const toggle = (
-		label: string,
-		checked: boolean,
-		setChecked: (checked: boolean) => void
-	) => (
-		<FormRow id={`${formId}-${label}`} label={label}>
-			<Switch
-				id={`${formId}-${label}`}
-				checked={checked}
-				onChange={(event) => {
-					setChecked(event.target.checked);
-				}}
-			/>
-		</FormRow>
-	);
+	const save = () => {
+		const name = measurement.name.trim();
+		if (!name) {
+			setError("Nimi on pakollinen.");
+			return;
+		}
+		setDevice((current) => ({
+			...current,
+			measurements: current.measurements.map((entry) =>
+				entry.id === measurement.id
+					? {
+							...measurement,
+							name,
+							controllable: canControl && measurement.controllable
+						}
+					: entry
+			)
+		}));
+		open(devicePath);
+	};
 	return (
 		<section>
 			<ManagementHeader
-				icon={measurement?.icon}
-				title={measurement ? measurement.name : "Uusi mittapiste"}
+				icon={measurement.icon}
+				title={measurement.name}
 				backPath={devicePath}
 			/>
 			<section className="content">
@@ -154,7 +255,7 @@ function MeasurementForm({ measurement }: { measurement?: Measurement }) {
 				>
 					<div className="grid-item full-width">
 						<h3 className="centered underline">
-							<SpeedIcon />
+							<InfoIcon />
 							<span>Tiedot</span>
 						</h3>
 						{error && (
@@ -164,75 +265,128 @@ function MeasurementForm({ measurement }: { measurement?: Measurement }) {
 						)}
 						<table className="margin-top">
 							<tbody>
-								<IdField id={`${formId}-ID`} value={id} />
-								{text("Nimi", name, setName)}
-								{text("Kuvake", icon, setIcon)}
-								<FormRow id={`${formId}-type`} label="Tyyppi">
-									<Select
-										labelId={`${formId}-type-label`}
-										size="small"
-										fullWidth
-										value={type}
+								<IdField
+									id={`${formId}-id`}
+									value={measurement.id}
+								/>
+								<FormRow id={`${formId}-name`} label="Nimi">
+									<input
+										id={`${formId}-name`}
+										type="text"
+										value={measurement.name}
 										onChange={(event) => {
-											setType(event.target.value);
+											setMeasurement({
+												...measurement,
+												name: event.target.value
+											});
 										}}
-									>
-										{Object.values(MeasurementType).map(
-											(value) => (
-												<MenuItem
-													key={value}
-													value={value}
-												>
-													{value}
-												</MenuItem>
-											)
-										)}
-									</Select>
+									/>
 								</FormRow>
-								{text("Yksikkö", unit, setUnit)}
-								{text("Minimi", minimum, setMinimum, {
-									type: "number",
-									step: "any"
-								})}
-								{text("Maksimi", maximum, setMaximum, {
-									type: "number",
-									step: "any"
-								})}
-								{text("Askeleet", steps, setSteps)}
-								{toggle(
-									"Ohjattava",
-									controllable,
-									setControllable
+								{canControl && (
+									<FormRow
+										id={`${formId}-controllable`}
+										label="Ohjattava"
+									>
+										<Switch
+											id={`${formId}-controllable`}
+											checked={measurement.controllable}
+											onChange={(event) => {
+												setMeasurement({
+													...measurement,
+													controllable:
+														event.target.checked
+												});
+											}}
+										/>
+									</FormRow>
 								)}
-								{toggle(
-									"Poistettu käytöstä",
-									disabled,
-									setDisabled
-								)}
+								<Property
+									id={`${formId}-icon`}
+									label="Kuvake"
+									value={measurement.icon}
+								/>
+								<Property
+									id={`${formId}-type`}
+									label="Tyyppi"
+									value={measurement.type}
+								/>
+								<Property
+									id={`${formId}-unit`}
+									label="Yksikkö"
+									value={measurement.unit}
+								/>
+								<Property
+									id={`${formId}-min`}
+									label="Minimi"
+									value={measurement.min?.toString() ?? ""}
+								/>
+								<Property
+									id={`${formId}-max`}
+									label="Maksimi"
+									value={measurement.max?.toString() ?? ""}
+								/>
+								<Property
+									id={`${formId}-steps`}
+									label="Askeleet"
+									value={measurement.steps?.join(", ") ?? ""}
+								/>
 							</tbody>
 						</table>
 					</div>
+					<ItemCard
+						icon={<NotificationsIcon />}
+						title="Hälytykset"
+						columns={["Nimi", "Tyyppi", "Raja-arvo"]}
+						rows={measurement.alarms.map((alarm) => [
+							alarm.name,
+							alarmTypeLabels[alarm.type],
+							String(alarm.limit)
+						])}
+						empty="Ei hälytyksiä."
+						editLabel="Muokkaa hälytystä"
+						onEdit={(index) => {
+							open(`${path}/alarms/${String(index)}`);
+						}}
+						onAdd={() => {
+							open(`${path}/alarms/new`);
+						}}
+					/>
+					<ItemCard
+						icon={<AutoAwesomeIcon />}
+						title="Toiminnot"
+						columns={["Nimi", "Laukaisin"]}
+						rows={measurement.actions.map((action) => [
+							action.name,
+							triggerLabels[action.trigger]
+						])}
+						empty="Ei toimintoja."
+						editLabel="Muokkaa toimintoa"
+						onEdit={(index) => {
+							open(`${path}/actions/${String(index)}`);
+						}}
+						onAdd={() => {
+							open(`${path}/actions/new`);
+						}}
+					/>
+					<ItemCard
+						icon={<ScheduleIcon />}
+						title="Ajastukset"
+						columns={["Nimi", "Ajankohta", "Arvo"]}
+						rows={measurement.schedules.map((schedule) => [
+							schedule.name,
+							getScheduleTime(schedule),
+							String(schedule.value)
+						])}
+						empty="Ei ajastuksia."
+						editLabel="Muokkaa ajastusta"
+						onEdit={(index) => {
+							open(`${path}/schedules/${String(index)}`);
+						}}
+						onAdd={() => {
+							open(`${path}/schedules/new`);
+						}}
+					/>
 					<div className="buttons">
-						{measurement && (
-							<button
-								type="button"
-								className="danger"
-								onClick={() => {
-									Promise.resolve(
-										navigate(
-											`${devicePath}/measurements/${encodeURIComponent(measurement.id)}/delete`
-										)
-									).catch(console.log);
-								}}
-							>
-								<DeleteIcon />
-								<span>Poista</span>
-							</button>
-						)}
-						<button type="button" onClick={goBack}>
-							<CloseIcon />
-							<span>Peruuta</span>
-						</button>
 						<button type="submit">
 							<CheckIcon />
 							<span>Hyväksy</span>
@@ -244,26 +398,21 @@ function MeasurementForm({ measurement }: { measurement?: Measurement }) {
 	);
 }
 
-export default function MeasurementEdit() {
-	const { measurementId } = useParams();
-	const { draft, path } = useOutletContext<DeviceDraftContext>();
-	const measurement = draft.measurements.find(
-		(entry) => entry.id === measurementId
-	);
-	if (measurementId && !measurement) {
-		return (
-			<section>
-				<ManagementHeader title="Mittapiste" backPath={path} />
-				<section className="content">
-					<div className="centered">Mittapistettä ei löytynyt.</div>
-				</section>
-			</section>
-		);
-	}
+// A read-only property of the measurement, fixed by its device type.
+function Property({
+	id,
+	label,
+	value
+}: {
+	id: string;
+	label: string;
+	value: string;
+}) {
 	return (
-		<MeasurementForm
-			key={measurementId ?? "new"}
-			measurement={measurement}
-		/>
+		<FormRow id={id} label={label}>
+			<span id={id} aria-labelledby={`${id}-label`}>
+				{value || "-"}
+			</span>
+		</FormRow>
 	);
 }

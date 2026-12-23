@@ -2,10 +2,13 @@ import fetch from "node-fetch";
 import IntegrationBase from "../IntegrationBase.ts";
 import Value from "../../../model/Value.ts";
 import DeviceType from "../../../constants/DeviceType.ts";
+import IntegrationType from "../../../constants/IntegrationType.ts";
 import type OpenWeatherIntegrationSettings from "./OpenWeatherIntegrationConfig.ts";
 import type ServiceLocator from "../../ServiceLocator.ts";
 import logger from "../../../util/logger.ts";
 import type IntegrationParameter from "../IntegrationParameter.ts";
+import MeasurementType from "../../../constants/MeasurementType.ts";
+import type DeviceTypeDefinition from "../DeviceTypeDefinition.ts";
 
 export interface OpenWeatherMainResponse {
 	temp: number;
@@ -19,6 +22,45 @@ export interface OpenWeatherResponse {
 }
 
 export default class OpenWeatherIntegration extends IntegrationBase {
+	static override getDeviceTypes(): DeviceTypeDefinition[] {
+		return [
+			{
+				type: DeviceType.OpenWeather,
+				name: "Weather",
+				measurements: [
+					{
+						id: "temperature",
+						name: "Temperature",
+						type: MeasurementType.Number,
+						unit: "°C",
+						icon: "thermostat"
+					},
+					{
+						id: "temperature_feels_like",
+						name: "Feels like",
+						type: MeasurementType.Number,
+						unit: "°C",
+						icon: "thermostat"
+					},
+					{
+						id: "humidity",
+						name: "Humidity",
+						type: MeasurementType.Number,
+						unit: "%",
+						icon: "shower"
+					},
+					{
+						id: "pressure",
+						name: "Pressure",
+						type: MeasurementType.Number,
+						unit: "kPa",
+						icon: "compress"
+					}
+				]
+			}
+		];
+	}
+
 	options: OpenWeatherIntegrationSettings;
 	interval: NodeJS.Timeout | undefined;
 	lastUpdated: string | undefined;
@@ -71,7 +113,7 @@ export default class OpenWeatherIntegration extends IntegrationBase {
 		const data = (await response.json()) as OpenWeatherResponse;
 		const values = this.services
 			.getAssetService()
-			.getDevicesWithType(DeviceType.OpenWeatherIntegration)
+			.getDevicesWithIntegration(IntegrationType.OpenWeatherIntegration)
 			.flatMap(({ id: deviceId }) => [
 				new Value(deviceId, "temperature", data.main.temp),
 				new Value(

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import DeviceType from "../../src/constants/DeviceType.ts";
+import IntegrationType from "../../src/constants/IntegrationType.ts";
 import Value from "../../src/model/Value.ts";
 import type AssetService from "../../src/service/asset/AssetService.ts";
 import type DataService from "../../src/service/data/DataService.ts";
@@ -14,7 +14,7 @@ const mockLibreLinkUpClient = vi.hoisted(() =>
 		return { readCurrent: mockReadCurrent };
 	})
 );
-const mockGetDevicesWithType = vi.hoisted(() => vi.fn());
+const mockGetDevicesWithIntegration = vi.hoisted(() => vi.fn());
 const mockWrite = vi.hoisted(() => vi.fn());
 
 vi.mock(
@@ -46,7 +46,7 @@ const services = new ServiceLocator(
 		[
 			"AssetService",
 			{
-				getDevicesWithType: mockGetDevicesWithType
+				getDevicesWithIntegration: mockGetDevicesWithIntegration
 			} as unknown as AssetService
 		],
 		[
@@ -61,7 +61,7 @@ const services = new ServiceLocator(
 beforeEach(() => {
 	vi.clearAllMocks();
 	mockReadCurrent.mockResolvedValue(current);
-	mockGetDevicesWithType.mockReturnValue([
+	mockGetDevicesWithIntegration.mockReturnValue([
 		{ id: "device-1" },
 		{ id: "device-2" }
 	]);
@@ -81,8 +81,8 @@ test("writes all current reading fields to every configured device", async () =>
 		settings.password
 	);
 	expect(mockReadCurrent).toHaveBeenCalledOnce();
-	expect(mockGetDevicesWithType).toHaveBeenCalledWith(
-		DeviceType.LibreLinkUpIntegration
+	expect(mockGetDevicesWithIntegration).toHaveBeenCalledWith(
+		IntegrationType.LibreLinkUpIntegration
 	);
 	expect(mockWrite).toHaveBeenCalledWith([
 		new Value("device-1", "value", current.value, readingTime.getTime()),

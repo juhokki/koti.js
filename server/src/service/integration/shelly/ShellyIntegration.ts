@@ -13,13 +13,64 @@ import ShellyPlugSHandler from "./devices/ShellyPlugSHandler.ts";
 import type ShellyDeviceHandler from "./devices/ShellyDeviceHandler.ts";
 import logger from "../../../util/logger.ts";
 import type IntegrationParameter from "../IntegrationParameter.ts";
-
-export const ShellyDeviceTypeButton2 = "SHBTN-2";
-export const ShellyDeviceTypePlugS = "SHPLG-S";
+import DeviceType from "../../../constants/DeviceType.ts";
+import MeasurementType from "../../../constants/MeasurementType.ts";
+import type DeviceTypeDefinition from "../DeviceTypeDefinition.ts";
+import {
+	BATTERY,
+	INPUT_EVENT_COUNTER_0
+} from "./devices/ShellyButton2Handler.ts";
+import { POWER_0, RELAY_0 } from "./devices/ShellyPlugSHandler.ts";
 
 const shellyClient = shellies;
 
 export default class ShellyIntegration extends IntegrationBase {
+	static override getDeviceTypes(): DeviceTypeDefinition[] {
+		return [
+			{
+				type: DeviceType.ShellyPlugS,
+				name: "Shelly Plug S",
+				measurements: [
+					{
+						id: RELAY_0,
+						name: "State",
+						type: MeasurementType.Boolean,
+						unit: "",
+						icon: "power_settings_new",
+						controllable: true
+					},
+					{
+						id: POWER_0,
+						name: "Power",
+						type: MeasurementType.Number,
+						unit: "W",
+						icon: "bolt"
+					}
+				]
+			},
+			{
+				type: DeviceType.ShellyButton2,
+				name: "Shelly Button 2",
+				measurements: [
+					{
+						id: INPUT_EVENT_COUNTER_0,
+						name: "Counter",
+						type: MeasurementType.Number,
+						unit: "",
+						icon: "fingerprint"
+					},
+					{
+						id: BATTERY,
+						name: "Battery",
+						type: MeasurementType.Number,
+						unit: "%",
+						icon: "battery_5_bar"
+					}
+				]
+			}
+		];
+	}
+
 	options: IntegrationConfig;
 	deviceHandlers: Map<string, ShellyDeviceHandler>;
 
@@ -54,8 +105,11 @@ export default class ShellyIntegration extends IntegrationBase {
 	}
 
 	onDeviceDiscovered(shellyDevice: ShellyDevice) {
+		let configuredType: string;
 		try {
-			this.services.getAssetService().getDevice(shellyDevice.id);
+			configuredType = this.services
+				.getAssetService()
+				.getDevice(shellyDevice.id).type;
 		} catch (error) {
 			logger.warn(
 				`Discovered Shelly device with id ${shellyDevice.id} is not configured. Ignoring.`
@@ -63,12 +117,18 @@ export default class ShellyIntegration extends IntegrationBase {
 			return;
 		}
 
+		if (configuredType !== shellyDevice.type) {
+			logger.warn(
+				`Discovered Shelly device with id ${shellyDevice.id} has type ${shellyDevice.type}, but it is configured as ${configuredType}.`
+			);
+		}
+
 		logger.info(
 			`Discovered Shelly device with id ${shellyDevice.id} and type ${shellyDevice.type}.`
 		);
 
 		switch (shellyDevice.type) {
-			case ShellyDeviceTypeButton2: {
+			case DeviceType.ShellyButton2: {
 				this.deviceHandlers.set(
 					shellyDevice.id,
 					new ShellyButton2Handler(
@@ -78,7 +138,7 @@ export default class ShellyIntegration extends IntegrationBase {
 				);
 				break;
 			}
-			case ShellyDeviceTypePlugS: {
+			case DeviceType.ShellyPlugS: {
 				this.deviceHandlers.set(
 					shellyDevice.id,
 					new ShellyPlugSHandler(

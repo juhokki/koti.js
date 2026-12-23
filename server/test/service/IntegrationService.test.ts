@@ -1,4 +1,5 @@
 import { expect, test, vi } from "vitest";
+import IntegrationType from "../../src/constants/IntegrationType.ts";
 import DeviceType from "../../src/constants/DeviceType.ts";
 import MeasurementType from "../../src/constants/MeasurementType.ts";
 import Device from "../../src/model/Device.js";
@@ -108,7 +109,8 @@ test("Controllable value is sent to integration", async () => {
 	);
 	const device = new Device(
 		"device-1",
-		"TestIntegration" as DeviceType,
+		"TestIntegration" as IntegrationType,
+		"test" as DeviceType,
 		"Test",
 		"icon",
 		[measurement]

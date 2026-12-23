@@ -1,7 +1,6 @@
 import { useContext, useId, useState } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
 import CheckIcon from "@mui/icons-material/Check";
-import CloseIcon from "@mui/icons-material/Close";
 import Checkbox from "@mui/material/Checkbox";
 import Icon from "@mui/material/Icon";
 import { AssetsContext } from "../../context/AssetsContext";
@@ -106,14 +105,6 @@ export default function AssetSelection({ field }: AssetSelectionProps) {
 						)}
 					</div>
 					<div className="buttons">
-						<button
-							type="button"
-							className="danger"
-							onClick={goBack}
-						>
-							<CloseIcon />
-							<span>Peruuta</span>
-						</button>
 						<button type="submit">
 							<CheckIcon />
 							<span>Hyväksy</span>

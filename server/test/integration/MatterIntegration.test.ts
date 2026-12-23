@@ -1,6 +1,7 @@
 import type { MatterNode, NodesChangedDetail } from "@matter-server/ws-client";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import DeviceOnlineStatus from "../../src/constants/DeviceOnlineStatus.ts";
+import IntegrationType from "../../src/constants/IntegrationType.ts";
 import DeviceType from "../../src/constants/DeviceType.ts";
 import MeasurementType from "../../src/constants/MeasurementType.ts";
 import Device from "../../src/model/Device.js";
@@ -86,9 +87,10 @@ const createServices = (devices: Device[]) => {
 			}
 			return device;
 		}),
-		getDevicesWithType: vi.fn(() =>
+		getDevicesWithIntegration: vi.fn(() =>
 			devices.filter(
-				(device) => device.type === DeviceType.MatterIntegration
+				(device) =>
+					device.integration === IntegrationType.MatterIntegration
 			)
 		),
 		getDeviceMeasurements: vi.fn(
@@ -116,26 +118,33 @@ const createServices = (devices: Device[]) => {
 };
 
 const createDevice = (id: string, endpointId = 1) =>
-	new Device(id, DeviceType.MatterIntegration, `Matter ${id}`, "icon", [
-		new Measurement(
-			id,
-			`${String(endpointId)}-6-0`,
-			"Power",
-			MeasurementType.Boolean,
-			"",
-			"",
-			true
-		),
-		new Measurement(
-			id,
-			`${String(endpointId)}-8-0`,
-			"Brightness",
-			MeasurementType.Number,
-			"",
-			"",
-			true
-		)
-	]);
+	new Device(
+		id,
+		IntegrationType.MatterIntegration,
+		DeviceType.MatterLight,
+		`Matter ${id}`,
+		"icon",
+		[
+			new Measurement(
+				id,
+				`${String(endpointId)}-6-0`,
+				"Power",
+				MeasurementType.Boolean,
+				"",
+				"",
+				true
+			),
+			new Measurement(
+				id,
+				`${String(endpointId)}-8-0`,
+				"Brightness",
+				MeasurementType.Number,
+				"",
+				"",
+				true
+			)
+		]
+	);
 
 const settings = () =>
 	({

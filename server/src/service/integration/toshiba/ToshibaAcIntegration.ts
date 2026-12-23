@@ -4,6 +4,9 @@ import Value from "../../../model/Value.ts";
 import type ToshibaAcIntegrationSettings from "./ToshibaAcIntegrationConfig.ts";
 import type ServiceLocator from "../../ServiceLocator.ts";
 import logger from "../../../util/logger.ts";
+import DeviceType from "../../../constants/DeviceType.ts";
+import MeasurementType from "../../../constants/MeasurementType.ts";
+import type DeviceTypeDefinition from "../DeviceTypeDefinition.ts";
 
 export interface DeviceState {
 	ac_status: number;
@@ -65,6 +68,24 @@ export interface ToshibaAcDevice {
 // - Add interval update
 // - Fix lint
 export default class ToshibaAcIntegration extends IntegrationBase {
+	static override getDeviceTypes(): DeviceTypeDefinition[] {
+		return [
+			{
+				type: DeviceType.ToshibaAc,
+				name: "Toshiba AC",
+				measurements: [
+					{
+						id: "power",
+						name: "Power",
+						type: MeasurementType.Number,
+						unit: "",
+						icon: "sensors"
+					}
+				]
+			}
+		];
+	}
+
 	options: ToshibaAcIntegrationSettings;
 	token: Token | undefined;
 	devices: ToshibaAcDevice[];

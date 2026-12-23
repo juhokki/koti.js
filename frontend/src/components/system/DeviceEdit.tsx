@@ -1,17 +1,24 @@
 import { useContext, useId } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
 import SaveIcon from "@mui/icons-material/Save";
-import AddIcon from "@mui/icons-material/Add";
-import DeleteIcon from "@mui/icons-material/Delete";
+import ChecklistIcon from "@mui/icons-material/Checklist";
+import InfoIcon from "@mui/icons-material/Info";
 import EditIcon from "@mui/icons-material/Edit";
 import SpeedIcon from "@mui/icons-material/Speed";
-import Icon from "@mui/material/Icon";
 import Select from "@mui/material/Select";
 import MenuItem from "@mui/material/MenuItem";
-import { DeviceType } from "../../interface/Asset";
+import type {
+	DeviceTypeDefinition,
+	IntegrationType
+} from "../../interface/Asset";
 import { AssetsContext } from "../../context/AssetsContext";
 import { idError, idFromName } from "./ids";
-import type { DeviceDraftContext } from "./DeviceManagement";
+import {
+	deviceDeleteBlocker,
+	type DeviceDraftContext
+} from "./DeviceManagement";
+import { findDeviceType, integrationName, withDeviceType } from "./deviceTypes";
+import DeleteButton from "../common/DeleteButton";
 import FormRow from "../common/FormRow";
 import IdField from "../common/IdField";
 import ManagementHeader from "../common/ManagementHeader";
@@ -21,9 +28,10 @@ export default function DeviceEdit() {
 		draft,
 		setDraft,
 		path: devicePath,
-		isNew
+		isNew,
+		deviceTypes
 	} = useOutletContext<DeviceDraftContext>();
-	const { devices } = useContext(AssetsContext);
+	const { assets, devices } = useContext(AssetsContext);
 	const navigate = useNavigate();
 	const id = useId();
 	const error = isNew
@@ -32,6 +40,22 @@ export default function DeviceEdit() {
 				devices.map((device) => device.id)
 			)
 		: "";
+	const definition = findDeviceType(
+		deviceTypes,
+		draft.integration,
+		draft.type
+	);
+	const integrationTypes =
+		deviceTypes.find((entry) => entry.integration === draft.integration)
+			?.deviceTypes ?? [];
+	const changeType = (
+		integration: IntegrationType,
+		type: DeviceTypeDefinition | undefined
+	) => {
+		if (type) {
+			setDraft(withDeviceType(draft, integration, type));
+		}
+	};
 	const open = (path: string) => {
 		Promise.resolve(navigate(path)).catch(console.log);
 	};
@@ -51,12 +75,17 @@ export default function DeviceEdit() {
 				>
 					<div className="grid-item full-width">
 						<h3 className="centered underline">
-							<Icon>{draft.icon}</Icon>
+							<InfoIcon />
 							<span>Tiedot</span>
 						</h3>
 						{error && (
 							<div role="alert" className="message error">
 								{error}
+							</div>
+						)}
+						{!definition && (
+							<div role="alert" className="message error">
+								Tuntematon laitetyyppi {draft.type}.
 							</div>
 						)}
 						<table className="margin-top">
@@ -94,32 +123,63 @@ export default function DeviceEdit() {
 										}}
 									/>
 								</FormRow>
-								<FormRow id={`${id}-type`} label="Tyyppi">
+								<FormRow
+									id={`${id}-integration`}
+									label="Integraatio"
+								>
+									<Select
+										labelId={`${id}-integration-label`}
+										size="small"
+										fullWidth
+										value={draft.integration}
+										onChange={(event) => {
+											const integration =
+												event.target.value;
+											changeType(
+												integration,
+												deviceTypes.find(
+													(entry) =>
+														entry.integration ===
+														integration
+												)?.deviceTypes[0]
+											);
+										}}
+									>
+										{deviceTypes.map(({ integration }) => (
+											<MenuItem
+												key={integration}
+												value={integration}
+											>
+												{integrationName(integration)}
+											</MenuItem>
+										))}
+									</Select>
+								</FormRow>
+								<FormRow id={`${id}-type`} label="Laitetyyppi">
 									<Select
 										labelId={`${id}-type-label`}
 										size="small"
 										fullWidth
-										value={draft.type}
+										value={definition ? draft.type : ""}
 										onChange={(event) => {
-											setDraft({
-												...draft,
-												type: event.target.value
-											});
+											changeType(
+												draft.integration,
+												integrationTypes.find(
+													(type) =>
+														type.type ===
+														event.target.value
+												)
+											);
 										}}
 									>
-										{Object.values(DeviceType).map(
-											(type) => (
-												<MenuItem
-													key={type}
-													value={type}
-												>
-													{type.replace(
-														/([a-z])([A-Z])/g,
-														"$1 $2"
-													)}
-												</MenuItem>
-											)
-										)}
+										{integrationTypes.map((type) => (
+											<MenuItem
+												key={type.type}
+												value={type.type}
+											>
+												{type.name}
+											</MenuItem>
+										))}
 									</Select>
 								</FormRow>
 							</tbody>
@@ -186,27 +246,28 @@ export default function DeviceEdit() {
 						<div className="buttons">
 							<button
 								type="button"
+								aria-label="Valitse mittapisteet"
+								disabled={!definition}
 								onClick={() => {
-									open(`${devicePath}/measurements/new`);
+									open(`${devicePath}/measurements`);
 								}}
 							>
-								<AddIcon />
-								<span>Uusi mittapiste</span>
+								<ChecklistIcon />
+								<span>Valitse</span>
 							</button>
 						</div>
 					</div>
 					<div className="buttons">
 						{!isNew && (
-							<button
-								type="button"
-								className="danger"
+							<DeleteButton
+								disabledReason={deviceDeleteBlocker(
+									draft.id,
+									assets
+								)}
 								onClick={() => {
 									open(`${devicePath}/delete`);
 								}}
-							>
-								<DeleteIcon />
-								<span>Poista</span>
-							</button>
+							/>
 						)}
 						<button type="submit" disabled>
 							<SaveIcon />

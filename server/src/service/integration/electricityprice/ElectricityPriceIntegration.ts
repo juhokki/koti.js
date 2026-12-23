@@ -3,10 +3,13 @@ import fetch from "node-fetch";
 import IntegrationBase from "../IntegrationBase.ts";
 import Value from "../../../model/Value.ts";
 import DeviceType from "../../../constants/DeviceType.ts";
+import IntegrationType from "../../../constants/IntegrationType.ts";
 import type ElectricityPriceIntegrationConfig from "./ElectricityPriceIntegrationConfig.ts";
 import type ServiceLocator from "../../ServiceLocator.ts";
 import logger from "../../../util/logger.ts";
 import type IntegrationParameter from "../IntegrationParameter.ts";
+import MeasurementType from "../../../constants/MeasurementType.ts";
+import type DeviceTypeDefinition from "../DeviceTypeDefinition.ts";
 
 export interface ElectricityPriceEntry {
 	Rank: number | null;
@@ -23,6 +26,38 @@ interface PriceSlot {
 }
 
 export default class ElectricityPriceIntegration extends IntegrationBase {
+	static override getDeviceTypes(): DeviceTypeDefinition[] {
+		return [
+			{
+				type: DeviceType.ElectricityPrice,
+				name: "Electricity price",
+				measurements: [
+					{
+						id: "currentPrice",
+						name: "Price",
+						type: MeasurementType.Number,
+						unit: "c/kWh",
+						icon: "bolt"
+					},
+					{
+						id: "averagePriceToday",
+						name: "Average price today",
+						type: MeasurementType.Number,
+						unit: "c/kWh",
+						icon: "bolt"
+					},
+					{
+						id: "averagePriceTomorrow",
+						name: "Average price tomorrow",
+						type: MeasurementType.Number,
+						unit: "c/kWh",
+						icon: "bolt"
+					}
+				]
+			}
+		];
+	}
+
 	options: ElectricityPriceIntegrationConfig;
 	task: ScheduledTask | undefined;
 	currentPriceTask: ScheduledTask | undefined;
@@ -145,7 +180,9 @@ export default class ElectricityPriceIntegration extends IntegrationBase {
 		const values: Value[] = [];
 		const devices = this.services
 			.getAssetService()
-			.getDevicesWithType(DeviceType.ElectricityPriceIntegration);
+			.getDevicesWithIntegration(
+				IntegrationType.ElectricityPriceIntegration
+			);
 
 		for (const { id: deviceId } of devices) {
 			if (currentPriceChanged) {
@@ -194,7 +231,9 @@ export default class ElectricityPriceIntegration extends IntegrationBase {
 
 		const devices = this.services
 			.getAssetService()
-			.getDevicesWithType(DeviceType.ElectricityPriceIntegration);
+			.getDevicesWithIntegration(
+				IntegrationType.ElectricityPriceIntegration
+			);
 		if (devices.length === 0) {
 			return;
 		}

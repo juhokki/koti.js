@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import * as Messages from "../../src/constants/Messages.js";
 import AlarmType from "../../src/constants/AlarmType.ts";
+import IntegrationType from "../../src/constants/IntegrationType.ts";
 import DeviceType from "../../src/constants/DeviceType.ts";
 import MeasurementType from "../../src/constants/MeasurementType.ts";
 import Device from "../../src/model/Device.js";
@@ -97,7 +98,8 @@ describe("AlarmService", () => {
 			mockGetDevice.mockReturnValue(
 				new Device(
 					"device-1",
-					DeviceType.ShellyIntegration,
+					IntegrationType.ShellyIntegration,
+					DeviceType.ShellyPlugS,
 					"name",
 					"icon"
 				)
@@ -157,7 +159,8 @@ describe("AlarmService", () => {
 			mockGetDevice.mockReturnValue(
 				new Device(
 					"device-1",
-					DeviceType.ShellyIntegration,
+					IntegrationType.ShellyIntegration,
+					DeviceType.ShellyPlugS,
 					"name",
 					"icon"
 				)
@@ -209,14 +212,16 @@ describe("AlarmService", () => {
 				if (deviceId === "device-1") {
 					return new Device(
 						"device-1",
-						DeviceType.ShellyIntegration,
+						IntegrationType.ShellyIntegration,
+						DeviceType.ShellyPlugS,
 						"name",
 						"icon"
 					);
 				} else if (deviceId === "device-2") {
 					return new Device(
 						"device-2",
-						DeviceType.ShellyIntegration,
+						IntegrationType.ShellyIntegration,
+						DeviceType.ShellyPlugS,
 						"name",
 						"icon"
 					);
@@ -337,14 +342,16 @@ describe("AlarmService", () => {
 					if (deviceId === "device-1") {
 						return new Device(
 							"device-1",
-							DeviceType.ShellyIntegration,
+							IntegrationType.ShellyIntegration,
+							DeviceType.ShellyPlugS,
 							"name",
 							"icon"
 						);
 					} else if (deviceId === "device-2") {
 						return new Device(
 							"device-2",
-							DeviceType.ShellyIntegration,
+							IntegrationType.ShellyIntegration,
+							DeviceType.ShellyPlugS,
 							"name",
 							"icon"
 						);
@@ -404,7 +411,8 @@ describe("AlarmService", () => {
 				mockGetDevice.mockReturnValue(
 					new Device(
 						"device-1",
-						DeviceType.ShellyIntegration,
+						IntegrationType.ShellyIntegration,
+						DeviceType.ShellyPlugS,
 						"name",
 						"icon"
 					)
@@ -457,7 +465,8 @@ describe("AlarmService", () => {
 				mockGetDevice.mockReturnValue(
 					new Device(
 						"device-1",
-						DeviceType.ShellyIntegration,
+						IntegrationType.ShellyIntegration,
+						DeviceType.ShellyPlugS,
 						"name",
 						"icon"
 					)
@@ -535,7 +544,8 @@ describe("AlarmService", () => {
 				mockGetDevice.mockReturnValue(
 					new Device(
 						"device-1",
-						DeviceType.ShellyIntegration,
+						IntegrationType.ShellyIntegration,
+						DeviceType.ShellyPlugS,
 						"name",
 						"icon"
 					)
@@ -609,7 +619,8 @@ describe("AlarmService", () => {
 				mockGetDevice.mockReturnValue(
 					new Device(
 						"device-1",
-						DeviceType.ShellyIntegration,
+						IntegrationType.ShellyIntegration,
+						DeviceType.ShellyPlugS,
 						"name",
 						"icon"
 					)
@@ -670,7 +681,8 @@ describe("AlarmService", () => {
 				mockGetDevice.mockReturnValue(
 					new Device(
 						"device-1",
-						DeviceType.ShellyIntegration,
+						IntegrationType.ShellyIntegration,
+						DeviceType.ShellyPlugS,
 						"name",
 						"icon"
 					)
@@ -727,7 +739,8 @@ describe("AlarmService", () => {
 				mockGetDevice.mockReturnValue(
 					new Device(
 						"device-1",
-						DeviceType.ShellyIntegration,
+						IntegrationType.ShellyIntegration,
+						DeviceType.ShellyPlugS,
 						"name",
 						"icon"
 					)
@@ -778,7 +791,8 @@ describe("AlarmService", () => {
 				mockGetDevice.mockReturnValue(
 					new Device(
 						"device-1",
-						DeviceType.ShellyIntegration,
+						IntegrationType.ShellyIntegration,
+						DeviceType.ShellyPlugS,
 						"name",
 						"icon"
 					)
@@ -829,7 +843,8 @@ describe("AlarmService", () => {
 				mockGetDevice.mockReturnValue(
 					new Device(
 						"device-1",
-						DeviceType.ShellyIntegration,
+						IntegrationType.ShellyIntegration,
+						DeviceType.ShellyPlugS,
 						"name",
 						"icon"
 					)
@@ -893,7 +908,8 @@ describe("AlarmService", () => {
 				mockGetDevice.mockReturnValue(
 					new Device(
 						"device-1",
-						DeviceType.ShellyIntegration,
+						IntegrationType.ShellyIntegration,
+						DeviceType.ShellyPlugS,
 						"name",
 						"icon"
 					)

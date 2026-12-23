@@ -7,8 +7,10 @@ import * as Messages from "../../constants/Messages.ts";
 import type ServiceLocator from "../ServiceLocator.ts";
 import type AssetServiceSettings from "./AssetServiceSettings.ts";
 import type DeviceConfig from "./DeviceConfig.ts";
+import IntegrationService from "../integration/IntegrationService.ts";
 import type AssetConfig from "./AssetConfig.ts";
-import type DeviceType from "../../constants/DeviceType.ts";
+import type IntegrationType from "../../constants/IntegrationType.ts";
+import { isIntegrationType } from "../../constants/IntegrationType.ts";
 import { readConfigFile } from "../../util/FileUtil.ts";
 import logger from "../../util/logger.ts";
 import type ServiceParameter from "../ServiceParameter.ts";
@@ -122,31 +124,94 @@ export default class AssetService extends ServiceBase {
 	readDevicesFromFile(): Device[] {
 		const config = readConfigFile<DeviceConfig[]>(this.options.devicesFile);
 
-		return config.map((deviceConfig) => {
-			return new Device(
-				deviceConfig.id,
-				deviceConfig.type,
-				deviceConfig.name,
-				deviceConfig.icon,
-				deviceConfig.measurements.map((measurementConfig) => {
-					return new Measurement(
-						deviceConfig.id,
-						measurementConfig.id,
-						measurementConfig.name,
-						measurementConfig.type,
-						measurementConfig.unit,
-						measurementConfig.icon,
-						measurementConfig.controllable,
-						measurementConfig.min,
-						measurementConfig.max,
-						measurementConfig.actions,
-						measurementConfig.alarms,
-						measurementConfig.schedules,
-						measurementConfig.steps
-					);
-				})
+		return config.map((deviceConfig) => this.createDevice(deviceConfig));
+	}
+
+	// Builds a device from its configuration and the definition of its device
+	// type, asked from its integration. Throws on configuration the definition
+	// does not allow.
+	createDevice(config: DeviceConfig): Device {
+		const fail = (message: string) =>
+			new Error(
+				`Invalid configuration for device "${config.id}": ${message}`
+			);
+
+		// The values come from a file, so check them before use.
+		const integration: unknown = config.integration;
+		const type: unknown = config.type;
+
+		if (integration === undefined) {
+			throw fail(
+				`missing "integration". "type" is the device type of the integration.`
+			);
+		}
+
+		if (!isIntegrationType(integration)) {
+			throw fail(`unknown integration ${JSON.stringify(integration)}.`);
+		}
+
+		const definition = IntegrationService.getDeviceTypes(integration).find(
+			(deviceType) => deviceType.type === type
+		);
+
+		if (!definition) {
+			throw fail(
+				`unknown device type ${JSON.stringify(type)} for integration "${integration}".`
+			);
+		}
+
+		const seen = new Set<string>();
+		const measurements = config.measurements.map((measurementConfig) => {
+			const measurementDefinition = definition.measurements.find(
+				(measurement) => measurement.id === measurementConfig.id
+			);
+
+			if (!measurementDefinition) {
+				throw fail(
+					`unknown measurement "${measurementConfig.id}" for device type "${definition.type}".`
+				);
+			}
+
+			if (seen.has(measurementConfig.id)) {
+				throw fail(`duplicate measurement "${measurementConfig.id}".`);
+			}
+			seen.add(measurementConfig.id);
+
+			if (
+				measurementConfig.controllable === true &&
+				!measurementDefinition.controllable
+			) {
+				throw fail(
+					`measurement "${measurementConfig.id}" cannot be controllable.`
+				);
+			}
+
+			return new Measurement(
+				config.id,
+				measurementDefinition.id,
+				measurementConfig.name ?? measurementDefinition.name,
+				measurementDefinition.type,
+				measurementDefinition.unit,
+				measurementDefinition.icon,
+				(measurementDefinition.controllable ?? false) &&
+					measurementConfig.controllable !== false,
+				measurementDefinition.min,
+				measurementDefinition.max,
+				measurementConfig.actions,
+				measurementConfig.alarms,
+				measurementConfig.schedules,
+				measurementDefinition.steps
 			);
 		});
+
+		return new Device(
+			config.id,
+			integration,
+			definition.type,
+			config.name,
+			config.icon,
+			measurements
+		);
 	}
 
 	readAssetsFromFile(): Asset[] {
@@ -191,9 +256,9 @@ export default class AssetService extends ServiceBase {
 		return this.devices;
 	}
 
-	getDevicesWithType(deviceType: DeviceType): Device[] {
+	getDevicesWithIntegration(integration: IntegrationType): Device[] {
 		return this.devices.filter(
-			(device: Device) => device.type === deviceType
+			(device: Device) => device.integration === integration
 		);
 	}
 

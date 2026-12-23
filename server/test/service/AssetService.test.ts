@@ -1,8 +1,11 @@
 import { expect, test, vi } from "vitest";
 import * as Messages from "../../src/constants/Messages.js";
 import DeviceOnlineStatus from "../../src/constants/DeviceOnlineStatus.ts";
+import IntegrationType from "../../src/constants/IntegrationType.ts";
 import DeviceType from "../../src/constants/DeviceType.ts";
 import MeasurementType from "../../src/constants/MeasurementType.ts";
+import type DeviceConfig from "../../src/service/asset/DeviceConfig.ts";
+import IntegrationService from "../../src/service/integration/IntegrationService.ts";
 import AssetService from "../../src/service/asset/AssetService.js";
 import type AssetServiceSettings from "../../src/service/asset/AssetServiceSettings.js";
 import ServiceLocator from "../../src/service/ServiceLocator.js";
@@ -42,7 +45,7 @@ test("Builds assets", async () => {
 					{
 						id: "test-device",
 						name: "Custom name",
-						measurements: ["test-meas"]
+						measurements: ["1-768-7"]
 					}
 				]
 			}
@@ -52,16 +55,13 @@ test("Builds assets", async () => {
 		{
 			id: "test-device",
 			name: "Test device",
-			type: "test",
+			integration: IntegrationType.MatterIntegration,
+			type: "MatterLight",
 			icon: "test-icon",
 			measurements: [
 				{
-					id: "test-meas",
-					name: "Test",
-					type: "number",
-					unit: "unit",
-					icon: "test-icon",
-					steps: [10, 20, 30]
+					id: "1-768-7",
+					name: "Test"
 				}
 			]
 		}
@@ -87,13 +87,11 @@ test("Builds assets", async () => {
 	]);
 	expect(assets[0]).not.toHaveProperty("devices");
 	expect(service.getDevice("test-device").measurements[0]?.steps).toEqual([
-		10, 20, 30
+		153, 250, 370
 	]);
 	expect(assets[0]?.summary?.devices[0]?.deviceId).toBe("test-device");
 	expect(assets[0]?.summary?.devices[0]?.displayName).toBe("Custom name");
-	expect(assets[0]?.summary?.devices[0]?.measurementIds).toEqual([
-		"test-meas"
-	]);
+	expect(assets[0]?.summary?.devices[0]?.measurementIds).toEqual(["1-768-7"]);
 });
 
 test("Throws on unknown summary device", () => {
@@ -129,7 +127,8 @@ test("Throws on unknown summary measurement", () => {
 			{
 				id: "test-device",
 				name: "Test device",
-				type: "test",
+				integration: IntegrationType.MatterIntegration,
+				type: "MatterLight",
 				icon: "test-icon",
 				measurements: []
 			}
@@ -196,7 +195,8 @@ test.each([
 				{
 					id: "test-device",
 					name: "Test",
-					type: "test",
+					integration: IntegrationType.MatterIntegration,
+					type: "MatterLight",
 					icon: "test-icon",
 					measurements: []
 				}
@@ -230,15 +230,13 @@ test("Finds asset, device and measurement", async () => {
 		{
 			id: "test-device",
 			name: "Test device",
-			type: DeviceType.ShellyIntegration,
+			integration: IntegrationType.MatterIntegration,
+			type: "MatterLight",
 			icon: "test-icon",
 			measurements: [
 				{
-					id: "test-meas",
-					name: "Test",
-					type: MeasurementType.Number,
-					unit: "unit",
-					icon: "test-icon"
+					id: "1-768-7",
+					name: "Test"
 				}
 			]
 		}
@@ -255,17 +253,16 @@ test("Finds asset, device and measurement", async () => {
 	expect(service.getAsset("test-asset").id).toBe("test-asset");
 	expect(service.getDevices().length).toBe(1);
 	expect(
-		service.getDevicesWithType(DeviceType.ShellyIntegration).length
+		service.getDevicesWithIntegration(IntegrationType.MatterIntegration)
+			.length
 	).toBe(1);
 	expect(service.getDevice("test-device").id).toBe("test-device");
 	expect(service.getAsset("test-asset").deviceIds).toContain("test-device");
 	expect(service.getDeviceMeasurements("test-device")).toStrictEqual([
-		expect.objectContaining({ id: "test-meas" })
+		expect.objectContaining({ id: "1-768-7" })
 	]);
 	expect(service.getMeasurements().length).toBe(1);
-	expect(service.getMeasurement("test-device", "test-meas").id).toBe(
-		"test-meas"
-	);
+	expect(service.getMeasurement("test-device", "1-768-7").id).toBe("1-768-7");
 });
 
 test("Enables and disables device measurement", async () => {
@@ -281,15 +278,13 @@ test("Enables and disables device measurement", async () => {
 		{
 			id: "test-device",
 			name: "Test device",
-			type: "test",
+			integration: IntegrationType.MatterIntegration,
+			type: "MatterLight",
 			icon: "test-icon",
 			measurements: [
 				{
-					id: "test-meas",
-					name: "Test",
-					type: "number",
-					unit: "unit",
-					icon: "test-icon"
+					id: "1-768-7",
+					name: "Test"
 				}
 			]
 		}
@@ -306,27 +301,19 @@ test("Enables and disables device measurement", async () => {
 
 	await service.start();
 
-	const measurement = service.getMeasurement("test-device", "test-meas");
+	const measurement = service.getMeasurement("test-device", "1-768-7");
 
 	expect(measurement.getDisabled()).toBe(false);
 
-	service.setDeviceMeasurementDisabledStatus(
-		"test-device",
-		"test-meas",
-		true
-	);
+	service.setDeviceMeasurementDisabledStatus("test-device", "1-768-7", true);
 
 	expect(measurement.getDisabled()).toBe(true);
-	expect(mockEmit).toHaveBeenLastCalledWith("test-device", "test-meas");
+	expect(mockEmit).toHaveBeenLastCalledWith("test-device", "1-768-7");
 
-	service.setDeviceMeasurementDisabledStatus(
-		"test-device",
-		"test-meas",
-		false
-	);
+	service.setDeviceMeasurementDisabledStatus("test-device", "1-768-7", false);
 
 	expect(measurement.getDisabled()).toBe(false);
-	expect(mockEmit).toHaveBeenLastCalledWith("test-device", "test-meas");
+	expect(mockEmit).toHaveBeenLastCalledWith("test-device", "1-768-7");
 
 	expect(mockEmit).toHaveBeenCalledTimes(2);
 });
@@ -344,15 +331,13 @@ test("Enables and disables device online status", async () => {
 		{
 			id: "test-device",
 			name: "Test device",
-			type: "test",
+			integration: IntegrationType.MatterIntegration,
+			type: "MatterLight",
 			icon: "test-icon",
 			measurements: [
 				{
-					id: "test-meas",
-					name: "Test",
-					type: "number",
-					unit: "unit",
-					icon: "test-icon"
+					id: "1-768-7",
+					name: "Test"
 				}
 			]
 		}
@@ -465,4 +450,128 @@ test("Rejects unknown assigned device IDs before publishing assets", () => {
 	expect(() => new AssetService(services, settings)).toThrow(
 		'Device "missing-device" not found.'
 	);
+});
+
+const plugConfig = (measurements: object[]) =>
+	({
+		id: "plug",
+		integration: IntegrationType.ShellyIntegration,
+		type: DeviceType.ShellyPlugS,
+		name: "Plug",
+		icon: "plug",
+		measurements
+	}) as unknown as DeviceConfig;
+
+const emptyService = () => {
+	mockReadFileSync.mockReturnValueOnce(JSON.stringify([]));
+	mockReadFileSync.mockReturnValueOnce(JSON.stringify([]));
+	return new AssetService(services, settings);
+};
+
+test("Builds measurements from the device type of the integration", () => {
+	const alarm = { name: "Liian suuri", type: "value.upper-limit", limit: 1 };
+	const device = emptyService().createDevice(
+		plugConfig([
+			{ id: "relay0" },
+			{ id: "power0", name: "Kulutus", alarms: [alarm] }
+		])
+	);
+
+	expect(device.integration).toBe(IntegrationType.ShellyIntegration);
+	expect(device.type).toBe(DeviceType.ShellyPlugS);
+	expect(device.measurements).toStrictEqual([
+		expect.objectContaining({
+			deviceId: "plug",
+			id: "relay0",
+			name: "State",
+			type: MeasurementType.Boolean,
+			icon: "power_settings_new",
+			controllable: true
+		}),
+		expect.objectContaining({
+			id: "power0",
+			name: "Kulutus",
+			type: MeasurementType.Number,
+			unit: "W",
+			controllable: false,
+			alarms: [alarm]
+		})
+	]);
+});
+
+test("Allows turning measurement control off but not on", () => {
+	const service = emptyService();
+
+	expect(
+		service.createDevice(
+			plugConfig([{ id: "relay0", controllable: false }])
+		).measurements[0]?.controllable
+	).toBe(false);
+	expect(() =>
+		service.createDevice(plugConfig([{ id: "power0", controllable: true }]))
+	).toThrow(
+		'Invalid configuration for device "plug": measurement "power0" cannot be controllable.'
+	);
+});
+
+test("Rejects unknown integrations, device types and measurements", () => {
+	const service = emptyService();
+
+	expect(() =>
+		service.createDevice({
+			...plugConfig([]),
+			integration: "ShellyIntegrationX" as IntegrationType
+		})
+	).toThrow('unknown integration "ShellyIntegrationX"');
+	expect(() =>
+		service.createDevice({
+			...plugConfig([]),
+			type: "SHSW-1" as DeviceType
+		})
+	).toThrow(
+		'unknown device type "SHSW-1" for integration "ShellyIntegration"'
+	);
+	expect(() =>
+		service.createDevice(plugConfig([{ id: "temperature" }]))
+	).toThrow('unknown measurement "temperature" for device type "SHPLG-S"');
+	expect(() =>
+		service.createDevice(plugConfig([{ id: "relay0" }, { id: "relay0" }]))
+	).toThrow('duplicate measurement "relay0"');
+});
+
+test("Old device configuration with the integration in type is rejected", () => {
+	mockReadFileSync.mockReturnValueOnce(
+		JSON.stringify([
+			{
+				id: "plug",
+				type: "ShellyIntegration",
+				name: "Plug",
+				icon: "plug",
+				measurements: []
+			}
+		])
+	);
+
+	expect(() => new AssetService(services, settings)).toThrow(
+		'Invalid configuration for device "plug": missing "integration". "type" is the device type of the integration.'
+	);
+});
+
+test("Device types of each integration have unique types and measurement IDs", () => {
+	for (const integration of Object.values(IntegrationType)) {
+		const definitions = IntegrationService.getDeviceTypes(integration);
+		const types = definitions.map(({ type }) => type);
+		expect(new Set(types).size).toBe(types.length);
+		for (const { measurements } of definitions) {
+			const ids = measurements.map(({ id }) => id);
+			expect(new Set(ids).size).toBe(ids.length);
+		}
+	}
+	expect(
+		Object.values(IntegrationType).flatMap((integration) =>
+			IntegrationService.getDeviceTypes(integration).map(
+				({ type }) => type
+			)
+		)
+	).toEqual(expect.arrayContaining(Object.values(DeviceType)));
 });

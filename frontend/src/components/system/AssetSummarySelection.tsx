@@ -2,7 +2,6 @@ import { useContext, useState } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
 import AddIcon from "@mui/icons-material/Add";
 import CheckIcon from "@mui/icons-material/Check";
-import CloseIcon from "@mui/icons-material/Close";
 import DeleteIcon from "@mui/icons-material/Delete";
 import MenuItem from "@mui/material/MenuItem";
 import Select from "@mui/material/Select";
@@ -290,14 +289,6 @@ export default function AssetSummarySelection() {
 						</div>
 					</div>
 					<div className="buttons">
-						<button
-							type="button"
-							className="danger"
-							onClick={goBack}
-						>
-							<CloseIcon />
-							<span>Peruuta</span>
-						</button>
 						<button type="submit">
 							<CheckIcon />
 							<span>Hyväksy</span>

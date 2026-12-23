@@ -1,13 +1,62 @@
 import IntegrationBase from "../IntegrationBase.ts";
 import Value from "../../../model/Value.ts";
 import DeviceType from "../../../constants/DeviceType.ts";
+import IntegrationType from "../../../constants/IntegrationType.ts";
 import type LibreLinkUpIntegrationConfig from "./LibreLinkUpIntegrationConfig.ts";
 import type ServiceLocator from "../../ServiceLocator.ts";
 import logger from "../../../util/logger.ts";
 import type IntegrationParameter from "../IntegrationParameter.ts";
 import LibreLinkUpClient from "./LibreLinkUpClient.ts";
+import MeasurementType from "../../../constants/MeasurementType.ts";
+import type DeviceTypeDefinition from "../DeviceTypeDefinition.ts";
 
 export default class LibreLinkUpIntegration extends IntegrationBase {
+	static override getDeviceTypes(): DeviceTypeDefinition[] {
+		return [
+			{
+				type: DeviceType.LibreLinkUp,
+				name: "LibreLinkUp",
+				measurements: [
+					{
+						id: "value",
+						name: "Value",
+						type: MeasurementType.Number,
+						unit: "",
+						icon: "sensors"
+					},
+					{
+						id: "isHigh",
+						name: "Is high",
+						type: MeasurementType.Boolean,
+						unit: "",
+						icon: "sensors"
+					},
+					{
+						id: "isLow",
+						name: "Is low",
+						type: MeasurementType.Boolean,
+						unit: "",
+						icon: "sensors"
+					},
+					{
+						id: "trend",
+						name: "Trend",
+						type: MeasurementType.Number,
+						unit: "",
+						icon: "sensors"
+					},
+					{
+						id: "date",
+						name: "Date",
+						type: MeasurementType.String,
+						unit: "",
+						icon: "sensors"
+					}
+				]
+			}
+		];
+	}
+
 	options: LibreLinkUpIntegrationConfig;
 	client: LibreLinkUpClient;
 	interval: NodeJS.Timeout | undefined;
@@ -59,7 +108,7 @@ export default class LibreLinkUpIntegration extends IntegrationBase {
 		const readingTime = current.date.getTime();
 		const values = this.services
 			.getAssetService()
-			.getDevicesWithType(DeviceType.LibreLinkUpIntegration)
+			.getDevicesWithIntegration(IntegrationType.LibreLinkUpIntegration)
 			.flatMap(({ id: deviceId }) => [
 				new Value(deviceId, "value", current.value, readingTime),
 				new Value(deviceId, "isHigh", current.isHigh, readingTime),

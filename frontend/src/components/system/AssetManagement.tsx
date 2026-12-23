@@ -54,14 +54,20 @@ export function names(ids: string[], items: { id: string; name: string }[]) {
 		.join(", ");
 }
 
-// Assets that have the asset as a sub-asset.
-export function parentsOf(id: string, assets: Asset[]) {
-	return assets.filter((asset) => asset.links?.includes(id));
-}
-
-// The root asset and sub-assets of other assets cannot be deleted.
-export function deletable(id: string, assets: Asset[]) {
-	return id !== "root" && parentsOf(id, assets).length === 0;
+// Why the asset cannot be deleted, or "" if it can. The root asset and
+// sub-assets of other assets cannot be deleted.
+export function deleteBlocker(id: string, assets: Asset[]) {
+	if (id === "root") {
+		return "Juurikohdetta ei voi poistaa.";
+	}
+	const parents = assets.filter((asset) => asset.links?.includes(id));
+	if (parents.length > 0) {
+		return `Kohdetta ei voi poistaa, koska se on alikohteena kohteissa: ${names(
+			parents.map((parent) => parent.id),
+			assets
+		)}.`;
+	}
+	return "";
 }
 
 function AssetDraft({ asset, isNew }: { asset: Asset; isNew: boolean }) {
@@ -88,7 +94,7 @@ function AssetList({ assets }: { assets: Asset[] }) {
 			</h3>
 			<table className="margin-top">
 				<thead>
-					<tr>
+					<tr className="underline">
 						<th>Kohde</th>
 						<th className="hide-on-small-screen">Alikohteet</th>
 						<th></th>

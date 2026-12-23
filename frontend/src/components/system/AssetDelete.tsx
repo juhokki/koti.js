@@ -1,7 +1,7 @@
 import { useContext } from "react";
 import { useOutletContext } from "react-router-dom";
 import { AssetsContext } from "../../context/AssetsContext";
-import { parentsOf, type AssetDraftContext } from "./AssetManagement";
+import { deleteBlocker, type AssetDraftContext } from "./AssetManagement";
 import DeleteConfirmation from "../common/DeleteConfirmation";
 
 // Deleting is not available until asset management can save. The root asset
@@ -9,17 +9,9 @@ import DeleteConfirmation from "../common/DeleteConfirmation";
 export default function AssetDelete() {
 	const { draft, path, isNew } = useOutletContext<AssetDraftContext>();
 	const { assets } = useContext(AssetsContext);
-	const parents = parentsOf(draft.id, assets);
-	let unavailable = "";
-	if (isNew) {
-		unavailable = "Kohdetta ei löytynyt.";
-	} else if (draft.id === "root") {
-		unavailable = "Juurikohdetta ei voi poistaa.";
-	} else if (parents.length > 0) {
-		unavailable = `Kohdetta ei voi poistaa, koska se on alikohteena kohteissa: ${parents
-			.map((parent) => parent.name)
-			.join(", ")}.`;
-	}
+	const unavailable = isNew
+		? "Kohdetta ei löytynyt."
+		: deleteBlocker(draft.id, assets);
 	return (
 		<DeleteConfirmation
 			title="Poista kohde"

@@ -18,6 +18,7 @@ export interface Asset {
 
 export interface Device {
 	id: string;
+	integration: IntegrationType;
 	type: DeviceType;
 	name: string;
 	icon: string;
@@ -25,7 +26,7 @@ export interface Device {
 	onlineStatus: DeviceOnlineStatus;
 }
 
-export enum DeviceType {
+export enum IntegrationType {
 	MatterIntegration = "MatterIntegration",
 	ShellyIntegration = "ShellyIntegration",
 	ToshibaAcIntegration = "ToshibaAcIntegration",
@@ -33,6 +34,19 @@ export enum DeviceType {
 	ElectricityPriceIntegration = "ElectricityPriceIntegration",
 	OpenWeatherIntegration = "OpenWeatherIntegration",
 	LibreLinkUpIntegration = "LibreLinkUpIntegration"
+}
+
+export enum DeviceType {
+	RuuviTag = "RuuviTag",
+	RuuviAir = "RuuviAir",
+	Doorbell = "Doorbell",
+	ShellyPlugS = "SHPLG-S",
+	ShellyButton2 = "SHBTN-2",
+	MatterLight = "MatterLight",
+	ElectricityPrice = "ElectricityPrice",
+	OpenWeather = "OpenWeather",
+	ToshibaAc = "ToshibaAc",
+	LibreLinkUp = "LibreLinkUp"
 }
 
 export interface Measurement {
@@ -50,6 +64,31 @@ export interface Measurement {
 	alarms: AlarmConfig[];
 	schedules: ScheduleConfig[];
 	disabled: boolean;
+}
+
+// A measurement a device type can have. Everything but the name is fixed by
+// the integration.
+export interface MeasurementDefinition {
+	id: string;
+	name: string;
+	type: MeasurementType;
+	unit: string;
+	icon: string;
+	controllable?: boolean;
+	min?: number;
+	max?: number;
+	steps?: number[];
+}
+
+export interface DeviceTypeDefinition {
+	type: DeviceType;
+	name: string;
+	measurements: MeasurementDefinition[];
+}
+
+export interface IntegrationDeviceTypes {
+	integration: IntegrationType;
+	deviceTypes: DeviceTypeDefinition[];
 }
 
 export enum DeviceOnlineStatus {

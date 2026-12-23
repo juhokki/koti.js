@@ -3,14 +3,19 @@ import { useNavigate, useOutletContext } from "react-router-dom";
 import AccountTreeIcon from "@mui/icons-material/AccountTree";
 import ChecklistIcon from "@mui/icons-material/Checklist";
 import DevicesIcon from "@mui/icons-material/Devices";
-import DeleteIcon from "@mui/icons-material/Delete";
+import InfoIcon from "@mui/icons-material/Info";
 import SaveIcon from "@mui/icons-material/Save";
 import SummarizeIcon from "@mui/icons-material/Summarize";
 import Icon from "@mui/material/Icon";
 import { AssetsContext } from "../../context/AssetsContext";
 import type { Asset, Device } from "../../interface/Asset";
-import { deletable, names, type AssetDraftContext } from "./AssetManagement";
+import {
+	deleteBlocker,
+	names,
+	type AssetDraftContext
+} from "./AssetManagement";
 import { idError, idFromName } from "./ids";
+import DeleteButton from "../common/DeleteButton";
 import FormRow from "../common/FormRow";
 import IdField from "../common/IdField";
 import ManagementHeader from "../common/ManagementHeader";
@@ -37,6 +42,13 @@ function SummaryCard({
 				<div className="centered margin-top">Ei mittauksia.</div>
 			) : (
 				<table className="margin-top">
+					<thead>
+						<tr className="underline">
+							<th>Nimi</th>
+							<th>Laite</th>
+							<th>Mittaukset</th>
+						</tr>
+					</thead>
 					<tbody>
 						{entries.map((entry, index) => {
 							const device = devices.find(
@@ -45,8 +57,8 @@ function SummaryCard({
 							return (
 								<tr key={index}>
 									<th>{entry.displayName}</th>
+									<td>{device?.name ?? entry.deviceId}</td>
 									<td>
-										{device?.name ?? entry.deviceId}:{" "}
 										{names(
 											entry.measurementIds,
 											device?.measurements ?? []
@@ -77,12 +89,15 @@ function SummaryCard({
 function RelationCard({
 	icon,
 	title,
+	column,
 	items,
 	empty,
 	onSelect
 }: {
 	icon: ReactNode;
 	title: string;
+	// Heading of the item column.
+	column: string;
 	items: { id: string; name: string; icon: string }[];
 	empty: string;
 	onSelect: () => void;
@@ -97,6 +112,11 @@ function RelationCard({
 				<div className="centered margin-top">{empty}</div>
 			) : (
 				<table className="margin-top">
+					<thead>
+						<tr className="underline">
+							<th>{column}</th>
+						</tr>
+					</thead>
 					<tbody>
 						{items.map((item) => (
 							<tr key={item.id}>
@@ -172,7 +192,7 @@ export default function AssetEdit() {
 				>
 					<div className="grid-item full-width">
 						<h3 className="centered underline">
-							<Icon>{draft.icon}</Icon>
+							<InfoIcon />
 							<span>Tiedot</span>
 						</h3>
 						{error && (
@@ -221,6 +241,7 @@ export default function AssetEdit() {
 					<RelationCard
 						icon={<AccountTreeIcon />}
 						title="Alikohteet"
+						column="Kohde"
 						items={resolve(draft.links ?? [], assets)}
 						empty="Ei alikohteita."
 						onSelect={() => {
@@ -230,6 +251,7 @@ export default function AssetEdit() {
 					<RelationCard
 						icon={<DevicesIcon />}
 						title="Laitteet"
+						column="Laite"
 						items={resolve(draft.deviceIds, devices)}
 						empty="Ei laitteita."
 						onSelect={() => {
@@ -245,17 +267,12 @@ export default function AssetEdit() {
 					/>
 					<div className="buttons">
 						{!isNew && (
-							<button
-								type="button"
-								className="danger"
-								disabled={!deletable(draft.id, assets)}
+							<DeleteButton
+								disabledReason={deleteBlocker(draft.id, assets)}
 								onClick={() => {
 									open(`${assetPath}/delete`);
 								}}
-							>
-								<DeleteIcon />
-								<span>Poista</span>
-							</button>
+							/>
 						)}
 						<button type="submit" disabled>
 							<SaveIcon />

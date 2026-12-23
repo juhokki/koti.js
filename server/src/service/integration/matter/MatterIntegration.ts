@@ -7,6 +7,7 @@ import {
 import WebSocket from "ws";
 import DeviceOnlineStatus from "../../../constants/DeviceOnlineStatus.ts";
 import DeviceType from "../../../constants/DeviceType.ts";
+import IntegrationType from "../../../constants/IntegrationType.ts";
 import Value from "../../../model/Value.ts";
 import type ServiceLocator from "../../ServiceLocator.ts";
 import IntegrationBase from "../IntegrationBase.ts";
@@ -19,6 +20,8 @@ import MatterCluster, {
 import OnOffCluster from "./cluster/OnOffCluster.ts";
 import LevelControlCluster from "./cluster/LevelControlCluster.ts";
 import ColorControlCluster from "./cluster/ColorControlCluster.ts";
+import MeasurementType from "../../../constants/MeasurementType.ts";
+import type DeviceTypeDefinition from "../DeviceTypeDefinition.ts";
 
 const RECONNECT_MAX_DELAY_MS = 30_000;
 
@@ -28,6 +31,61 @@ interface MatterDeviceAddress {
 }
 
 export default class MatterIntegration extends IntegrationBase {
+	// Measurement IDs are endpointId-clusterId-attributeId on endpoint 1.
+	static override getDeviceTypes(): DeviceTypeDefinition[] {
+		return [
+			{
+				type: DeviceType.MatterLight,
+				name: "Light",
+				measurements: [
+					{
+						id: "1-6-0",
+						name: "State",
+						type: MeasurementType.Boolean,
+						unit: "",
+						icon: "power_settings_new",
+						controllable: true
+					},
+					{
+						id: "1-8-0",
+						name: "Brightness",
+						type: MeasurementType.Number,
+						unit: "",
+						icon: "brightness_4",
+						controllable: true,
+						min: 4,
+						max: 254
+					},
+					{
+						id: "1-768-0",
+						name: "Hue",
+						type: MeasurementType.Number,
+						unit: "",
+						icon: "sensors",
+						controllable: true
+					},
+					{
+						id: "1-768-1",
+						name: "Saturation",
+						type: MeasurementType.Number,
+						unit: "",
+						icon: "sensors",
+						controllable: true
+					},
+					{
+						id: "1-768-7",
+						name: "Color temperature",
+						type: MeasurementType.Number,
+						unit: "mireds",
+						icon: "thermostat",
+						controllable: true,
+						steps: [153, 250, 370]
+					}
+				]
+			}
+		];
+	}
+
 	options: MatterIntegrationSettings;
 	client: MatterClient;
 	private stopped = true;
@@ -261,7 +319,7 @@ export default class MatterIntegration extends IntegrationBase {
 	private markConfiguredDevicesOffline() {
 		for (const device of this.services
 			.getAssetService()
-			.getDevicesWithType(DeviceType.MatterIntegration)) {
+			.getDevicesWithIntegration(IntegrationType.MatterIntegration)) {
 			this.setDeviceOnlineStatus(device.id, DeviceOnlineStatus.OFFLINE);
 		}
 	}
@@ -299,7 +357,7 @@ export default class MatterIntegration extends IntegrationBase {
 	private getConfiguredMatterDevices(): MatterDeviceAddress[] {
 		return this.services
 			.getAssetService()
-			.getDevicesWithType(DeviceType.MatterIntegration)
+			.getDevicesWithIntegration(IntegrationType.MatterIntegration)
 			.flatMap((device) => {
 				if (!/^\d+$/.test(device.id)) {
 					logger.warn(

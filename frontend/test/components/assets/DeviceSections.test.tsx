@@ -17,6 +17,7 @@ import {
 import {
 	ActionTrigger,
 	DeviceOnlineStatus,
+	IntegrationType,
 	DeviceType,
 	MeasurementType,
 	ScheduleType
@@ -63,7 +64,8 @@ const measurement: Measurement = {
 
 const device: Device = {
 	id: "device-1",
-	type: DeviceType.ShellyIntegration,
+	integration: IntegrationType.ShellyIntegration,
+	type: DeviceType.ShellyPlugS,
 	name: "Living room",
 	icon: "thermostat",
 	measurements: [measurement],

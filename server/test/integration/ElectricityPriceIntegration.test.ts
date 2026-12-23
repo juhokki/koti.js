@@ -6,14 +6,14 @@ import type ElectricityPriceIntegrationConfig from "../../src/service/integratio
 import type DataService from "../../src/service/data/DataService.js";
 import type AssetService from "../../src/service/asset/AssetService.js";
 import type ServiceBase from "../../src/service/ServiceBase.js";
-import DeviceType from "../../src/constants/DeviceType.js";
+import IntegrationType from "../../src/constants/IntegrationType.js";
 
 const mockFetch = vi.hoisted(() => vi.fn());
 const mockWrite = vi.hoisted(() => vi.fn());
 const mockSchedule = vi.hoisted(() => vi.fn());
 const mockTaskStop = vi.hoisted(() => vi.fn());
 
-const mockGetDevicesWithType = vi.hoisted(() => vi.fn());
+const mockGetDevicesWithIntegration = vi.hoisted(() => vi.fn());
 
 vi.mock("node-fetch", () => ({ default: mockFetch }));
 vi.mock("node-cron", () => ({ default: { schedule: mockSchedule } }));
@@ -24,7 +24,7 @@ const services = new ServiceLocator(
 		[
 			"AssetService",
 			{
-				getDevicesWithType: mockGetDevicesWithType
+				getDevicesWithIntegration: mockGetDevicesWithIntegration
 			} as unknown as AssetService
 		]
 	])
@@ -61,7 +61,7 @@ beforeEach(() => {
 	vi.setSystemTime(now);
 	vi.clearAllMocks();
 	mockSchedule.mockReturnValue({ stop: mockTaskStop });
-	mockGetDevicesWithType.mockReturnValue([{ id: deviceId }]);
+	mockGetDevicesWithIntegration.mockReturnValue([{ id: deviceId }]);
 });
 
 test("ElectricityPriceIntegration writes prices in cents", async () => {
@@ -89,8 +89,8 @@ test("ElectricityPriceIntegration writes prices in cents", async () => {
 		"*/15 * * * *",
 		expect.any(Function)
 	);
-	expect(mockGetDevicesWithType).toHaveBeenCalledWith(
-		DeviceType.ElectricityPriceIntegration
+	expect(mockGetDevicesWithIntegration).toHaveBeenCalledWith(
+		IntegrationType.ElectricityPriceIntegration
 	);
 	expect(mockWrite).toHaveBeenLastCalledWith([
 		new Value(deviceId, "currentPrice", 12.34),
@@ -158,7 +158,7 @@ test("ElectricityPriceIntegration updates current price on cached bucket changes
 test("ElectricityPriceIntegration writes values to every device of the type", async () => {
 	const integration = new ElectricityPriceIntegration(services, settings);
 
-	mockGetDevicesWithType.mockReturnValue([{ id: "a" }, { id: "b" }]);
+	mockGetDevicesWithIntegration.mockReturnValue([{ id: "a" }, { id: "b" }]);
 	mockResponse([entry(new Date(2026, 10, 3, 12, 15), 0.1)]);
 
 	await integration.update();

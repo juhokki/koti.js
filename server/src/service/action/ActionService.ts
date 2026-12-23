@@ -66,27 +66,45 @@ export default class ActionService extends ServiceBase {
 				measurement.actions.forEach((action: Action) => {
 					let handler: ActionHandler;
 
-					switch (action.trigger) {
-						case ActionTrigger.OnInitialValue:
-							handler = new OnInitialValueActionHandler(
-								this.services,
-								device.id,
-								measurement.id,
-								action
-							);
-							break;
-						case ActionTrigger.OnChange:
-							handler = new OnChangeActionHandler(
-								this.services,
-								device.id,
-								measurement.id,
-								action
-							);
-							break;
-						default:
-							throw new Error(
-								`Unsupported action trigger: ${String(action.trigger)}`
-							);
+					try {
+						switch (action.trigger) {
+							case ActionTrigger.OnInitialValue:
+								handler = new OnInitialValueActionHandler(
+									this.services,
+									device.id,
+									measurement.id,
+									action
+								);
+								break;
+							case ActionTrigger.OnChange:
+								handler = new OnChangeActionHandler(
+									this.services,
+									device.id,
+									measurement.id,
+									action
+								);
+								break;
+							default:
+								throw new Error(
+									`Unsupported action trigger: ${String(action.trigger)}`
+								);
+						}
+					} catch (error) {
+						// A script with a syntax error is skipped, so that one
+						// broken action does not stop the other actions.
+						if (!(error instanceof SyntaxError)) {
+							throw error;
+						}
+						logger.error(
+							{
+								err: error,
+								deviceId: device.id,
+								measurementId: measurement.id,
+								action: action.name
+							},
+							`Skipped action "${action.name}" with an invalid script.`
+						);
+						return;
 					}
 
 					this.actionHandlers.push(handler);

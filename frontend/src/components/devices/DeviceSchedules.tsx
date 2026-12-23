@@ -10,7 +10,7 @@ import type {
 } from "../../interface/Asset";
 import { ScheduleType } from "../../interface/Asset";
 
-const getScheduleTime = (schedule: ScheduleConfig) =>
+export const getScheduleTime = (schedule: ScheduleConfig) =>
 	schedule.type === ScheduleType.Cron
 		? (schedule.options as CronScheduleOptions).expression
 		: (schedule.options as SuncalcScheduleOptions).property;

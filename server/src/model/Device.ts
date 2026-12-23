@@ -1,9 +1,11 @@
 import Measurement from "./Measurement.ts";
 import DeviceOnlineStatus from "../constants/DeviceOnlineStatus.ts";
-import DeviceType from "../constants/DeviceType.ts";
+import type IntegrationType from "../constants/IntegrationType.ts";
+import type DeviceType from "../constants/DeviceType.ts";
 
 export default class Device {
 	id: string;
+	integration: IntegrationType;
 	type: DeviceType;
 	name: string;
 	icon: string;
@@ -12,12 +14,14 @@ export default class Device {
 
 	constructor(
 		id: string,
+		integration: IntegrationType,
 		type: DeviceType,
 		name: string,
 		icon: string,
 		measurements: Measurement[] = []
 	) {
 		this.id = id;
+		this.integration = integration;
 		this.type = type;
 		this.name = name;
 		this.icon = icon;

@@ -12,6 +12,7 @@ import {
 } from "../../src/context/ValuesContext";
 import {
 	DeviceOnlineStatus,
+	IntegrationType,
 	DeviceType,
 	MeasurementType
 } from "../../src/interface/Asset";
@@ -35,7 +36,8 @@ const measurement: Measurement = {
 };
 const device: Device = {
 	id: "device-1",
-	type: DeviceType.ShellyIntegration,
+	integration: IntegrationType.ShellyIntegration,
+	type: DeviceType.ShellyPlugS,
 	name: "Living room",
 	icon: "thermostat",
 	measurements: [measurement],

@@ -20,6 +20,23 @@ import ToshibaAcIntegration from "./toshiba/ToshibaAcIntegration.ts";
 import type ToshibaAcIntegrationConfig from "./toshiba/ToshibaAcIntegrationConfig.ts";
 import logger from "../../util/logger.ts";
 import type ServiceParameter from "../ServiceParameter.ts";
+import type IntegrationType from "../../constants/IntegrationType.ts";
+import type DeviceTypeDefinition from "./DeviceTypeDefinition.ts";
+
+// Integrations by name, for asking their device types also when they are not
+// enabled.
+const integrationClasses: Record<
+	IntegrationType,
+	{ getDeviceTypes(): DeviceTypeDefinition[] }
+> = {
+	MatterIntegration,
+	ShellyIntegration,
+	ToshibaAcIntegration,
+	RestApiIntegration,
+	ElectricityPriceIntegration,
+	OpenWeatherIntegration,
+	LibreLinkUpIntegration
+};
 
 export default class IntegrationService extends ServiceBase {
 	options: IntegrationServiceSettings;
@@ -57,6 +74,13 @@ export default class IntegrationService extends ServiceBase {
 			);
 			await integration.stop();
 		}
+	}
+
+	// Device types of the integration and their possible measurements.
+	static getDeviceTypes(
+		integration: IntegrationType
+	): DeviceTypeDefinition[] {
+		return integrationClasses[integration].getDeviceTypes();
 	}
 
 	createIntegrations(): Map<string, IntegrationBase> {
@@ -167,7 +191,7 @@ export default class IntegrationService extends ServiceBase {
 
 		if (measurement.controllable) {
 			const device = this.services.getAssetService().getDevice(deviceId);
-			const integration = this.get(device.type);
+			const integration = this.get(device.integration);
 
 			return integration.control(deviceId, measurementId, value);
 		} else {

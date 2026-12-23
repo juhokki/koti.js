@@ -28,6 +28,7 @@ import {
 } from "../../src/context/UserContext";
 import { AlarmType, type Alarm } from "../../src/interface/Alarm";
 import {
+	IntegrationType,
 	DeviceType,
 	DeviceOnlineStatus,
 	type Asset,
@@ -54,7 +55,8 @@ const device: Device = {
 	id: "unassigned",
 	name: "Unassigned",
 	icon: "sensors",
-	type: DeviceType.RestApiIntegration,
+	integration: IntegrationType.RestApiIntegration,
+	type: DeviceType.RuuviTag,
 	onlineStatus: DeviceOnlineStatus.UNKNOWN,
 	measurements: []
 };

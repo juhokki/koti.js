@@ -11,6 +11,7 @@ import type ServiceBase from "../../src/service/ServiceBase.js";
 import type AssetService from "../../src/service/asset/AssetService.js";
 import type ActionServiceSettings from "../../src/service/action/ActionServiceSettings.js";
 import MeasurementType from "../../src/constants/MeasurementType.ts";
+import IntegrationType from "../../src/constants/IntegrationType.ts";
 import DeviceType from "../../src/constants/DeviceType.ts";
 import type DataService from "../../src/service/data/DataService.js";
 import logger from "../../src/util/logger.js";
@@ -76,20 +77,27 @@ test("Parses actions on start", async () => {
 	const service = new ActionService(services, settings);
 
 	mockGetDevices.mockReturnValue([
-		new Device("device-1", DeviceType.ShellyIntegration, "name", "icon", [
-			new Measurement(
-				"device-1",
-				"id",
-				"name",
-				MeasurementType.String,
-				"unit",
-				"icon",
-				false,
-				undefined,
-				undefined,
-				[new Action("test", ActionTrigger.OnChange, "")]
-			)
-		])
+		new Device(
+			"device-1",
+			IntegrationType.ShellyIntegration,
+			DeviceType.ShellyPlugS,
+			"name",
+			"icon",
+			[
+				new Measurement(
+					"device-1",
+					"id",
+					"name",
+					MeasurementType.String,
+					"unit",
+					"icon",
+					false,
+					undefined,
+					undefined,
+					[new Action("test", ActionTrigger.OnChange, "")]
+				)
+			]
+		)
 	]);
 
 	await service.start();
@@ -104,30 +112,82 @@ test("Parses actions on start", async () => {
 	await service.stop();
 });
 
+test("Skips actions with a syntax error in the script", async () => {
+	const error = vi.spyOn(logger, "error").mockImplementation(() => undefined);
+	const service = new ActionService(services, settings);
+
+	mockGetDevices.mockReturnValue([
+		new Device(
+			"device-1",
+			IntegrationType.ShellyIntegration,
+			DeviceType.ShellyPlugS,
+			"name",
+			"icon",
+			[
+				new Measurement(
+					"device-1",
+					"id",
+					"name",
+					MeasurementType.String,
+					"unit",
+					"icon",
+					false,
+					undefined,
+					undefined,
+					[
+						new Action("broken", ActionTrigger.OnChange, "this.("),
+						new Action("valid", ActionTrigger.OnChange, "return;")
+					]
+				)
+			]
+		)
+	]);
+
+	await service.start();
+
+	expect(service.getActions().map((action) => action.name)).toEqual([
+		"valid"
+	]);
+	expect(error).toHaveBeenCalledWith(
+		expect.objectContaining({ action: "broken", deviceId: "device-1" }),
+		'Skipped action "broken" with an invalid script.'
+	);
+
+	await service.stop();
+	error.mockRestore();
+});
+
 test("Executes script that gets and controls a value", async () => {
 	const service = new ActionService(services, settings);
 
 	mockGetDevices.mockReturnValue([
-		new Device("device-1", DeviceType.ShellyIntegration, "name", "icon", [
-			new Measurement(
-				"device-1",
-				"id",
-				"name",
-				MeasurementType.Number,
-				"unit",
-				"icon",
-				false,
-				undefined,
-				undefined,
-				[
-					new Action(
-						"test",
-						ActionTrigger.OnChange,
-						"const value = this.getValue('device-1', 'id'); this.controlValue('device-1', 'id', value + 1);"
-					)
-				]
-			)
-		])
+		new Device(
+			"device-1",
+			IntegrationType.ShellyIntegration,
+			DeviceType.ShellyPlugS,
+			"name",
+			"icon",
+			[
+				new Measurement(
+					"device-1",
+					"id",
+					"name",
+					MeasurementType.Number,
+					"unit",
+					"icon",
+					false,
+					undefined,
+					undefined,
+					[
+						new Action(
+							"test",
+							ActionTrigger.OnChange,
+							"const value = this.getValue('device-1', 'id'); this.controlValue('device-1', 'id', value + 1);"
+						)
+					]
+				)
+			]
+		)
 	]);
 
 	mockReadLatestValue.mockReturnValueOnce(
@@ -151,20 +211,27 @@ test("Executes script that gets and controls a value", async () => {
 
 function deviceWithScript(script: string) {
 	return [
-		new Device("device-1", DeviceType.ShellyIntegration, "name", "icon", [
-			new Measurement(
-				"device-1",
-				"id",
-				"name",
-				MeasurementType.Number,
-				"unit",
-				"icon",
-				false,
-				undefined,
-				undefined,
-				[new Action("test", ActionTrigger.OnChange, script)]
-			)
-		])
+		new Device(
+			"device-1",
+			IntegrationType.ShellyIntegration,
+			DeviceType.ShellyPlugS,
+			"name",
+			"icon",
+			[
+				new Measurement(
+					"device-1",
+					"id",
+					"name",
+					MeasurementType.Number,
+					"unit",
+					"icon",
+					false,
+					undefined,
+					undefined,
+					[new Action("test", ActionTrigger.OnChange, script)]
+				)
+			]
+		)
 	];
 }
 

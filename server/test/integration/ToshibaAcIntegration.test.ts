@@ -5,6 +5,7 @@ import ToshibaAcIntegration from "../../src/service/integration/toshiba/ToshibaA
 import type ToshibaAcIntegrationSettings from "../../src/service/integration/toshiba/ToshibaAcIntegrationConfig.js";
 import type DataService from "../../src/service/data/DataService.js";
 import type ServiceBase from "../../src/service/ServiceBase.js";
+import IntegrationType from "../../src/constants/IntegrationType.ts";
 import DeviceType from "../../src/constants/DeviceType.ts";
 
 const mockFetch = vi.hoisted(() => vi.fn());
@@ -49,7 +50,13 @@ test("ToshibaAcIntegration is created", () => {
 
 test("ToshibaAcIntegration updates device state on start", async () => {
 	const integration = new ToshibaAcIntegration(services, options);
-	const device = new Device("1", DeviceType.ToshibaAcIntegration, "", "");
+	const device = new Device(
+		"1",
+		IntegrationType.ToshibaAcIntegration,
+		DeviceType.ToshibaAc,
+		"",
+		""
+	);
 
 	mockFetch.mockReturnValueOnce(
 		Promise.resolve({

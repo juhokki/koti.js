@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import CloseIcon from "@mui/icons-material/Close";
-import DeleteIcon from "@mui/icons-material/Delete";
+import DeleteButton from "./DeleteButton";
 import ManagementHeader from "./ManagementHeader";
 
 interface DeleteConfirmationProps {
@@ -77,24 +76,15 @@ export default function DeleteConfirmation({
 					{deleting && loader}
 				</section>
 				<div className="buttons">
-					<button
-						type="button"
-						onClick={() => {
-							go(backPath);
-						}}
-					>
-						<CloseIcon />
-						<span>Peruuta</span>
-					</button>
-					<button
-						type="button"
-						className="danger"
-						disabled={!onDelete || deleting}
+					<DeleteButton
+						disabled={deleting}
+						disabledReason={
+							onDelete
+								? undefined
+								: "Poistaminen ei ole vielä käytettävissä."
+						}
 						onClick={remove}
-					>
-						<DeleteIcon />
-						<span>Poista</span>
-					</button>
+					/>
 				</div>
 			</div>
 		);

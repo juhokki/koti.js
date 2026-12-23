@@ -5,7 +5,7 @@ import Icon from "@mui/material/Icon";
 import useDevice from "../../hooks/useDevice";
 import { ActionTrigger } from "../../interface/Asset";
 
-const triggerLabels: Record<ActionTrigger, string> = {
+export const triggerLabels: Record<ActionTrigger, string> = {
 	[ActionTrigger.OnChange]: "Arvon muuttuessa",
 	[ActionTrigger.OnInitialValue]: "Alkuarvon saapuessa"
 };

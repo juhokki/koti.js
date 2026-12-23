@@ -45,8 +45,14 @@ import AssetEdit from "./system/AssetEdit";
 import AssetSelection from "./system/AssetSelection";
 import DeviceManagement from "./system/DeviceManagement";
 import DeviceEdit from "./system/DeviceEdit";
-import MeasurementEdit from "./system/MeasurementEdit";
-import MeasurementDelete from "./system/MeasurementDelete";
+import MeasurementEdit, { MeasurementDraft } from "./system/MeasurementEdit";
+import {
+	ActionEdit,
+	AlarmEdit,
+	MeasurementItemDelete,
+	ScheduleEdit
+} from "./system/MeasurementItemEdit";
+import MeasurementSelection from "./system/MeasurementSelection";
 import AssetDelete from "./system/AssetDelete";
 import AssetSummarySelection from "./system/AssetSummarySelection";
 import DeviceDelete from "./system/DeviceDelete";
@@ -64,15 +70,28 @@ const assetDraftRoutes = (
 const deviceDraftRoutes = (
 	<>
 		<Route index element={<DeviceEdit />} />
-		<Route path="measurements/new" element={<MeasurementEdit />} />
+		<Route path="measurements" element={<MeasurementSelection />} />
 		<Route
-			path="measurements/:measurementId/edit"
-			element={<MeasurementEdit />}
-		/>
-		<Route
-			path="measurements/:measurementId/delete"
-			element={<MeasurementDelete />}
-		/>
+			path="measurements/:measurementId"
+			element={<MeasurementDraft />}
+		>
+			<Route path="edit" element={<MeasurementEdit />} />
+			<Route path="alarms/:index" element={<AlarmEdit />} />
+			<Route
+				path="alarms/:index/delete"
+				element={<MeasurementItemDelete kind="alarms" />}
+			/>
+			<Route path="actions/:index" element={<ActionEdit />} />
+			<Route
+				path="actions/:index/delete"
+				element={<MeasurementItemDelete kind="actions" />}
+			/>
+			<Route path="schedules/:index" element={<ScheduleEdit />} />
+			<Route
+				path="schedules/:index/delete"
+				element={<MeasurementItemDelete kind="schedules" />}
+			/>
+		</Route>
 	</>
 );
 

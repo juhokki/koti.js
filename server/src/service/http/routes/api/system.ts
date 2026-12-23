@@ -6,6 +6,10 @@ import {
 	HTTP_NOT_FOUND
 } from "../../../../constants/Http.ts";
 import logger from "../../../../util/logger.ts";
+import IntegrationType, {
+	isIntegrationType
+} from "../../../../constants/IntegrationType.ts";
+import IntegrationService from "../../../integration/IntegrationService.ts";
 
 export default function (services: ServiceLocator) {
 	const router = Router();
@@ -73,6 +77,28 @@ export default function (services: ServiceLocator) {
 			logger.error(e, "Failed to get integration info.");
 			res.sendStatus(HTTP_INTERNAL_SERVER_ERROR);
 		}
+	});
+
+	// Device types and their possible measurements for each integration.
+	router.get("/system/device-types", (req: Request, res: Response) => {
+		const integration = req.query.integration;
+
+		if (integration !== undefined && !isIntegrationType(integration)) {
+			res.sendStatus(HTTP_NOT_FOUND);
+			return;
+		}
+
+		const integrations =
+			integration === undefined
+				? Object.values(IntegrationType)
+				: [integration];
+
+		res.send(
+			integrations.map((name) => ({
+				integration: name,
+				deviceTypes: IntegrationService.getDeviceTypes(name)
+			}))
+		);
 	});
 
 	return router;

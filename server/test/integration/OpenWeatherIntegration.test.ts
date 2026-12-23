@@ -6,11 +6,11 @@ import type OpenWeatherIntegrationSettings from "../../src/service/integration/o
 import type DataService from "../../src/service/data/DataService.js";
 import type AssetService from "../../src/service/asset/AssetService.js";
 import type ServiceBase from "../../src/service/ServiceBase.js";
-import DeviceType from "../../src/constants/DeviceType.js";
+import IntegrationType from "../../src/constants/IntegrationType.js";
 
 const mockFetch = vi.hoisted(() => vi.fn());
 const mockWrite = vi.hoisted(() => vi.fn());
-const mockGetDevicesWithType = vi.hoisted(() => vi.fn());
+const mockGetDevicesWithIntegration = vi.hoisted(() => vi.fn());
 
 vi.mock("node-fetch", () => {
 	return {
@@ -29,7 +29,7 @@ const services = new ServiceLocator(
 		[
 			"AssetService",
 			{
-				getDevicesWithType: mockGetDevicesWithType
+				getDevicesWithIntegration: mockGetDevicesWithIntegration
 			} as unknown as AssetService
 		]
 	])
@@ -50,7 +50,7 @@ vi.useFakeTimers();
 
 beforeEach(() => {
 	vi.setSystemTime(now);
-	mockGetDevicesWithType.mockReturnValue([{ id: deviceId }]);
+	mockGetDevicesWithIntegration.mockReturnValue([{ id: deviceId }]);
 });
 
 test("OpenWeatherIntegration is created", () => {
@@ -83,8 +83,8 @@ test("OpenWeatherIntegration updates on start", async () => {
 		{ method: "GET" }
 	);
 
-	expect(mockGetDevicesWithType).toHaveBeenCalledWith(
-		DeviceType.OpenWeatherIntegration
+	expect(mockGetDevicesWithIntegration).toHaveBeenCalledWith(
+		IntegrationType.OpenWeatherIntegration
 	);
 	expect(mockWrite).toHaveBeenCalled();
 	expect(mockWrite).toHaveBeenLastCalledWith([
@@ -105,7 +105,7 @@ test("OpenWeatherIntegration updates on start", async () => {
 test("OpenWeatherIntegration writes values to every device of the type", async () => {
 	const integration = new OpenWeatherIntegration(services, settings);
 
-	mockGetDevicesWithType.mockReturnValue([{ id: "a" }, { id: "b" }]);
+	mockGetDevicesWithIntegration.mockReturnValue([{ id: "a" }, { id: "b" }]);
 	mockFetch.mockReturnValueOnce(
 		Promise.resolve({
 			json: () => ({

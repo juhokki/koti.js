@@ -7,6 +7,8 @@ import Value from "../../src/model/Value.js";
 import type AlarmService from "../../src/service/alarm/AlarmService.js";
 import type DataService from "../../src/service/data/DataService.js";
 import getApiRouter from "../../src/service/http/routes/api/index.js";
+import IntegrationType from "../../src/constants/IntegrationType.js";
+import IntegrationService from "../../src/service/integration/IntegrationService.js";
 import type ServiceBase from "../../src/service/ServiceBase.js";
 import ServiceLocator from "../../src/service/ServiceLocator.js";
 import type SystemService from "../../src/service/system/SystemService.js";
@@ -158,6 +160,44 @@ test("Integration info requires name and enabled integration", async () => {
 	);
 
 	expect(missing.status).toBe(400);
+	expect(unknown.status).toBe(404);
+});
+
+test("Returns device types for all or one integration", async () => {
+	const app = express();
+
+	app.use(getApiRouter(services));
+
+	// eslint-disable-next-line
+	const all = await (request(app) as TestAgent).get("/system/device-types");
+	// eslint-disable-next-line
+	const shelly = await (request(app) as TestAgent).get(
+		"/system/device-types?integration=ShellyIntegration"
+	);
+	// eslint-disable-next-line
+	const unknown = await (request(app) as TestAgent).get(
+		"/system/device-types?integration=Nope"
+	);
+
+	expect(all.status).toBe(200);
+	expect(
+		(all.body as { integration: string }[]).map(
+			({ integration }) => integration
+		)
+	).toEqual(Object.values(IntegrationType));
+	expect(shelly.status).toBe(200);
+	expect(shelly.body).toStrictEqual([
+		{
+			integration: "ShellyIntegration",
+			deviceTypes: JSON.parse(
+				JSON.stringify(
+					IntegrationService.getDeviceTypes(
+						IntegrationType.ShellyIntegration
+					)
+				)
+			) as unknown
+		}
+	]);
 	expect(unknown.status).toBe(404);
 });
 
