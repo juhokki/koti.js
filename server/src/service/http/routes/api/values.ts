@@ -1,6 +1,7 @@
 import { Router, type Response } from "express";
 import type ServiceLocator from "../../../ServiceLocator.ts";
 import RestApiIntegration from "../../../integration/rest/RestApiIntegration.ts";
+import Value from "../../../../model/Value.ts";
 import {
 	HTTP_INTERNAL_SERVER_ERROR,
 	HTTP_OK
@@ -15,9 +16,12 @@ export default function (services: ServiceLocator) {
 	const dataService = services.getDataService();
 
 	router.post("/values", async (req: PostValuesRequest, res: Response) => {
-		const values = req.body;
-
 		try {
+			// Values without a time are stamped with the time of the request.
+			const values = req.body.map(
+				({ deviceId, measurementId, value, time }) =>
+					new Value(deviceId, measurementId, value, time)
+			);
 			const integration = services
 				.getIntegrationService()
 				.get<RestApiIntegration>(RestApiIntegration.name);
