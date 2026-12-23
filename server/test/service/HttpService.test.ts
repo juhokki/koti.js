@@ -24,11 +24,13 @@ const mockGetUser = vi.hoisted(() =>
 	vi.fn((username: string): { username: string } | null => ({ username }))
 );
 const mockSetShoppingList = vi.hoisted(() => vi.fn());
+const mockAppSet = vi.hoisted(() => vi.fn());
 
 vi.mock("express", () => {
 	// eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
 	const mockExpress = vi.fn().mockImplementation(() => ({
-		use: vi.fn()
+		use: vi.fn(),
+		set: mockAppSet
 		// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	})) as any;
 
@@ -145,6 +147,16 @@ const services = new ServiceLocator(
 test("Server is created", () => {
 	const service = new HttpService(services, settings);
 	expect(service).not.toBe(null);
+});
+
+test("Trusts a loopback proxy by default", () => {
+	mockAppSet.mockClear();
+	new HttpService(services, settings);
+	expect(mockAppSet).toHaveBeenCalledWith("trust proxy", "loopback");
+
+	mockAppSet.mockClear();
+	new HttpService(services, { ...settings, trustProxy: 1 });
+	expect(mockAppSet).toHaveBeenCalledWith("trust proxy", 1);
 });
 
 test("Starts and stops http server", async () => {

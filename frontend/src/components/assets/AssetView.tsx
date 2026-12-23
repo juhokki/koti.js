@@ -1,6 +1,7 @@
 import { useContext } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
+import IconAction from "../common/IconAction";
 import Icon from "@mui/material/Icon";
 import { AssetsContext } from "../../context/AssetsContext";
 import DeviceCard from "../devices/DeviceCard";
@@ -72,10 +73,9 @@ export default function AssetView() {
 			<section className="header">
 				<h2>
 					<div className="left">
-						<ChevronLeftIcon
-							className="clickable"
-							onClick={goBack}
-						/>
+						<IconAction label="Takaisin" onClick={goBack}>
+							<ChevronLeftIcon />
+						</IconAction>
 					</div>
 					<div>
 						<Icon>{asset.icon}</Icon>

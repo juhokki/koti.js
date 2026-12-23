@@ -75,6 +75,7 @@ export default class HttpService extends ServiceBase {
 
 	setupExpress() {
 		const app = express();
+		app.set("trust proxy", this.options.trustProxy ?? "loopback");
 		app.use(getRouter(this.services, this.options));
 
 		return app;

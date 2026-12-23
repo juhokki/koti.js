@@ -169,7 +169,7 @@ test("Action script view shows the script and the execution result", async () =>
 
 	expect(await screen.findByText("OK")).toBeTruthy();
 
-	fireEvent.click(screen.getByTestId("ChevronLeftIcon"));
+	fireEvent.click(screen.getByRole("button", { name: "Takaisin" }));
 
 	expect(screen.getByText("Arvon muuttuessa")).toBeTruthy();
 });

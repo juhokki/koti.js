@@ -56,15 +56,16 @@ export default class Koti {
 			AlarmService.name,
 			new AlarmService(services, config.AlarmService)
 		);
-		services.set(
-			IntegrationService.name,
-			new IntegrationService(services, config.IntegrationService)
-		);
-		// Actions start after integrations, so that initial value actions can
-		// control devices.
+		// Actions start before integrations, so that no value changes are
+		// missed. Initial value actions run after all services have started,
+		// so that they can control devices.
 		services.set(
 			ActionService.name,
 			new ActionService(services, config.ActionService)
+		);
+		services.set(
+			IntegrationService.name,
+			new IntegrationService(services, config.IntegrationService)
 		);
 		services.set(
 			SystemService.name,
@@ -114,6 +115,10 @@ export default class Koti {
 				);
 				throw e;
 			}
+		}
+
+		for (const service of this.services.values()) {
+			service.afterStart();
 		}
 
 		logger.info("All services started.");

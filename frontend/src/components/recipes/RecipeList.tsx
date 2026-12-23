@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
+import IconAction from "../common/IconAction";
 import RestaurantMenuIcon from "@mui/icons-material/RestaurantMenu";
 import AddIcon from "@mui/icons-material/Add";
 import RecipesApi from "../../api/RecipesApi";
@@ -32,12 +33,14 @@ export default function RecipeList() {
 			<section className="header">
 				<h2>
 					<div className="left">
-						<ChevronLeftIcon
-							className="clickable"
+						<IconAction
+							label="Takaisin"
 							onClick={() => {
 								go("/");
 							}}
-						/>
+						>
+							<ChevronLeftIcon />
+						</IconAction>
 					</div>
 					<div>
 						<RestaurantMenuIcon />

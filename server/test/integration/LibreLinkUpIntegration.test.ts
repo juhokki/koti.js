@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import IntegrationType from "../../src/constants/IntegrationType.ts";
+import MeasurementType from "../../src/constants/MeasurementType.ts";
 import Value from "../../src/model/Value.ts";
 import type AssetService from "../../src/service/asset/AssetService.ts";
 import type DataService from "../../src/service/data/DataService.ts";
@@ -121,4 +122,27 @@ test("updates immediately and on the configured interval, then stops polling", a
 
 	await integration.stop();
 	expect(vi.getTimerCount()).toBe(0);
+});
+
+test("writes values that match the measurement definitions", async () => {
+	const integration = new LibreLinkUpIntegration(services, settings);
+	const [deviceType] = LibreLinkUpIntegration.getDeviceTypes();
+	const valueTypes: Record<string, string> = {
+		[MeasurementType.Number]: "number",
+		[MeasurementType.Boolean]: "boolean",
+		[MeasurementType.String]: "string"
+	};
+
+	await integration.update();
+
+	const [values] = mockWrite.mock.calls[0] as [Value[]];
+	for (const value of values) {
+		const definition = deviceType?.measurements.find(
+			(measurement) => measurement.id === value.measurementId
+		);
+		expect(definition, value.measurementId).toBeDefined();
+		expect(typeof value.value, value.measurementId).toBe(
+			valueTypes[definition?.type ?? ""]
+		);
+	}
 });

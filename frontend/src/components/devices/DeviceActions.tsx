@@ -1,5 +1,6 @@
 import { useLocation, useNavigate } from "react-router-dom";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
+import IconAction from "../common/IconAction";
 import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
 import Icon from "@mui/material/Icon";
 import useDevice from "../../hooks/useDevice";
@@ -47,10 +48,9 @@ export default function DeviceActions() {
 			<section className="header">
 				<h2>
 					<div className="left">
-						<ChevronLeftIcon
-							className="clickable"
-							onClick={goBack}
-						/>
+						<IconAction label="Takaisin" onClick={goBack}>
+							<ChevronLeftIcon />
+						</IconAction>
 					</div>
 					<div>
 						<Icon>{device.icon}</Icon>

@@ -18,6 +18,7 @@ import logger from "../../src/util/logger.js";
 
 const mockGetDevices = vi.fn();
 const mockReadLatestValue = vi.fn();
+const mockReadLatestValues = vi.fn().mockReturnValue([]);
 const mockControl = vi.fn().mockResolvedValue(undefined);
 const mockDataServiceListeners = new Map<
 	string,
@@ -37,7 +38,7 @@ const mockDataService = {
 		return this;
 	},
 	readLatestValue: mockReadLatestValue,
-	readLatestValues: () => [],
+	readLatestValues: mockReadLatestValues,
 	control: mockControl
 };
 
@@ -325,5 +326,57 @@ test("Rejected promises returned by scripts are logged", async () => {
 
 	process.off("unhandledRejection", unhandled);
 	errorSpy.mockRestore();
+	await service.stop();
+});
+
+test("Runs initial value actions after start", async () => {
+	const service = new ActionService(services, settings);
+	const execute = vi.fn();
+
+	mockGetDevices.mockReturnValue([
+		new Device(
+			"device-1",
+			IntegrationType.ShellyIntegration,
+			DeviceType.ShellyPlugS,
+			"name",
+			"icon",
+			[
+				new Measurement(
+					"device-1",
+					"id",
+					"name",
+					MeasurementType.Number,
+					"unit",
+					"icon",
+					false,
+					undefined,
+					undefined,
+					[new Action("initial", ActionTrigger.OnInitialValue, "")]
+				)
+			]
+		)
+	]);
+	mockReadLatestValues.mockReturnValue([
+		new Value("device-1", "id", 10, Date.now())
+	]);
+
+	await service.start();
+	const [handler] = service.getActions();
+	if (!handler) {
+		throw new Error("Action is not registered.");
+	}
+	handler.execute = execute;
+
+	expect(execute).not.toHaveBeenCalled();
+
+	service.afterStart();
+
+	expect(execute).toHaveBeenCalledTimes(1);
+
+	emitValueUpdated("device-1", "id");
+
+	expect(execute).toHaveBeenCalledTimes(1);
+
+	mockReadLatestValues.mockReturnValue([]);
 	await service.stop();
 });

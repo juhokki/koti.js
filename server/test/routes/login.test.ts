@@ -3,6 +3,7 @@ import request from "supertest";
 import express from "express";
 import ServiceLocator from "../../src/service/ServiceLocator.js";
 import getLoginRouter, {
+	FAILED_LOGIN_WINDOW_MS,
 	MAX_FAILED_LOGINS
 } from "../../src/service/http/routes/login/index.js";
 import type ServiceBase from "../../src/service/ServiceBase.js";
@@ -98,5 +99,69 @@ test("Blocks login after too many failed attempts", async () => {
 		.send({ username: "other", password: "right" });
 
 	expect(other.status).toBe(200);
+	mockAuthenticate.mockReset();
+});
+
+async function failLogins(app: express.Express, forwardedFor: string) {
+	mockAuthenticate.mockImplementation(() => {
+		throw new Error("Authentication failed.");
+	});
+
+	for (let i = 0; i < MAX_FAILED_LOGINS; i++) {
+		// eslint-disable-next-line
+		await (request(app) as TestAgent)
+			.post("/")
+			.set("X-Forwarded-For", forwardedFor)
+			.send({ username: "proxied", password: "wrong" });
+	}
+
+	mockAuthenticate.mockReset();
+	mockAuthenticate.mockReturnValue("token");
+}
+
+test("Counts failed logins per client address behind a proxy", async () => {
+	const app = express();
+
+	app.set("trust proxy", "loopback");
+	app.use(express.json());
+	app.use(getLoginRouter(services));
+
+	await failLogins(app, "203.0.113.1");
+
+	// eslint-disable-next-line
+	const blocked = await (request(app) as TestAgent)
+		.post("/")
+		.set("X-Forwarded-For", "203.0.113.1")
+		.send({ username: "proxied", password: "right" });
+	// eslint-disable-next-line
+	const other = await (request(app) as TestAgent)
+		.post("/")
+		.set("X-Forwarded-For", "203.0.113.2")
+		.send({ username: "proxied", password: "right" });
+
+	expect(blocked.status).toBe(429);
+	expect(other.status).toBe(200);
+	mockAuthenticate.mockReset();
+});
+
+test("Allows login again after the failed login window", async () => {
+	const app = express();
+	const now = Date.now();
+	const dateNow = vi.spyOn(Date, "now").mockReturnValue(now);
+
+	app.use(express.json());
+	app.use(getLoginRouter(services));
+
+	await failLogins(app, "");
+
+	dateNow.mockReturnValue(now + FAILED_LOGIN_WINDOW_MS + 1);
+
+	// eslint-disable-next-line
+	const response = await (request(app) as TestAgent)
+		.post("/")
+		.send({ username: "proxied", password: "right" });
+
+	expect(response.status).toBe(200);
+	dateNow.mockRestore();
 	mockAuthenticate.mockReset();
 });

@@ -15,6 +15,11 @@ export default class ServiceBase extends EventEmitter {
 		return Promise.resolve();
 	}
 
+	/** Called after all services have started. */
+	afterStart(): void {
+		return;
+	}
+
 	stop(): Promise<void> {
 		return Promise.resolve();
 	}

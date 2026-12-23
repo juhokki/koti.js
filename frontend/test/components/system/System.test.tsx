@@ -114,6 +114,19 @@ const testDeviceTypes: IntegrationDeviceTypes[] = [
 						icon: "shower"
 					}
 				]
+			},
+			{
+				type: DeviceType.RuuviAir,
+				name: "Ruuvi air",
+				measurements: [
+					{
+						id: "temperature",
+						name: "Lämpötila",
+						type: MeasurementType.Number,
+						unit: "C",
+						icon: "thermostat"
+					}
+				]
 			}
 		]
 	},
@@ -340,7 +353,7 @@ async function tooltipText(target: Element | null | undefined) {
 }
 
 function goBack() {
-	fireEvent.click(screen.getByRole("img", { name: "Takaisin" }));
+	fireEvent.click(screen.getByRole("button", { name: "Takaisin" }));
 }
 
 // MUI renders an empty selection as a zero-width space.
@@ -834,7 +847,6 @@ test("New devices get a unique ID from the name and measurements from the device
 	renderManagement("/system/devices");
 	fireEvent.click(screen.getByRole("button", { name: "Uusi laite" }));
 	await screen.findByRole("heading", { level: 3, name: "Tiedot" });
-	expectReadOnlyId();
 	expect(selectedText("Integraatio")).toBe("Rest Api Integration");
 	expect(selectedText("Laitetyyppi")).toBe("Ruuvi tag");
 	const name = screen.getByLabelText("Nimi");
@@ -863,6 +875,62 @@ test("New devices get a unique ID from the name and measurements from the device
 		screen.getByRole<HTMLButtonElement>("button", { name: "Tallenna" })
 			.disabled
 	).toBe(true);
+});
+
+test("New device IDs can be edited and are validated", async () => {
+	renderManagement("/system/devices");
+	fireEvent.click(screen.getByRole("button", { name: "Uusi laite" }));
+	await screen.findByRole("heading", { level: 3, name: "Tiedot" });
+	const id = screen.getByRole<HTMLInputElement>("textbox", { name: "ID" });
+	const name = screen.getByLabelText("Nimi");
+	fireEvent.change(name, { target: { value: "€" } });
+	expect(id.value).toBe("");
+	expect(screen.getByRole("alert").textContent).toBe("ID on pakollinen.");
+	fireEvent.change(id, { target: { value: "Node 12" } });
+	expect(screen.getByRole("alert").textContent).toBe(
+		"ID:ssä saa olla vain kirjaimia a-z, numeroita ja viivoja (-)."
+	);
+	fireEvent.change(id, { target: { value: "STANDALONE" } });
+	expect(screen.getByRole("alert").textContent).toBe("ID on jo käytössä.");
+	fireEvent.change(id, { target: { value: "Shelly-Plug-1" } });
+	expect(screen.queryByRole("alert")).toBeNull();
+	fireEvent.blur(id);
+	expect(id.value).toBe("shelly-plug-1");
+	// An edited ID is no longer filled from the name.
+	fireEvent.change(name, { target: { value: "Olohuone" } });
+	expect(id.value).toBe("shelly-plug-1");
+});
+
+test("Devices with measurements in an asset summary can only change to types that have them", async () => {
+	await renderDevicePage("/system/devices/standalone", [
+		{
+			...managementAsset("house"),
+			summary: {
+				devices: [
+					{
+						deviceId: managementDevice.id,
+						displayName: "Reading",
+						measurementIds: ["temperature"]
+					}
+				]
+			}
+		}
+	]);
+	expect(
+		screen.getByText(
+			"Mittapisteet Temperature ovat käytössä kohteiden yhteenvedossa, joten vain laitetyypit, joissa ne ovat, ovat valittavissa."
+		)
+	).toBeTruthy();
+	fireEvent.mouseDown(screen.getByRole("combobox", { name: "Integraatio" }));
+	expect(
+		screen
+			.getByRole("option", { name: "Shelly Integration" })
+			.getAttribute("aria-disabled")
+	).toBe("true");
+	fireEvent.keyDown(screen.getByRole("listbox"), { key: "Escape" });
+	choose("Laitetyyppi", "Ruuvi air");
+	expect(selectedText("Laitetyyppi")).toBe("Ruuvi air");
+	expect(measurementRow(/Temperature temperature number C/)).toBeTruthy();
 });
 
 test("Existing device IDs are read-only and deleting asks for confirmation", async () => {
@@ -1474,7 +1542,7 @@ test.each(["Hälytykset", "Toiminnot", "Ajastukset"])(
 		expect(screen.getByRole("heading", { level: 2 }).textContent).toContain(
 			configuredDevice.name
 		);
-		fireEvent.click(screen.getByTestId("ChevronLeftIcon"));
+		fireEvent.click(screen.getByRole("button", { name: "Takaisin" }));
 		expect(screen.getByRole("heading", { level: 2 }).textContent).toContain(
 			"house"
 		);
@@ -1535,7 +1603,7 @@ test.each([
 	async (path, message) => {
 		renderManagement(path, [], []);
 		expect(await screen.findByText(message)).toBeTruthy();
-		expect(screen.getByRole("img", { name: "Takaisin" })).toBeTruthy();
+		expect(screen.getByRole("button", { name: "Takaisin" })).toBeTruthy();
 	}
 );
 

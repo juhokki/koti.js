@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
+import IconAction from "../common/IconAction";
 import SettingsIcon from "@mui/icons-material/Settings";
 import SystemApi from "../../api/SystemApi";
 import { IntegrationInfo } from "../../interface/IntegrationInfo";
@@ -63,10 +64,9 @@ export default function Integration() {
 			<section className="header">
 				<h2>
 					<div className="left">
-						<ChevronLeftIcon
-							className="clickable"
-							onClick={goBack}
-						/>
+						<IconAction label="Takaisin" onClick={goBack}>
+							<ChevronLeftIcon />
+						</IconAction>
 					</div>
 					<div>
 						<span>{name?.replace(/([a-z])([A-Z])/g, "$1 $2")}</span>

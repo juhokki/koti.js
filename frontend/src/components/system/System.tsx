@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import AccountTreeIcon from "@mui/icons-material/AccountTree";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
+import IconAction from "../common/IconAction";
 import ExtensionIcon from "@mui/icons-material/Extension";
 import BuildIcon from "@mui/icons-material/Build";
 import SettingsIcon from "@mui/icons-material/Settings";
@@ -83,10 +84,9 @@ export default function System() {
 				<section className="header">
 					<h2>
 						<div className="left">
-							<ChevronLeftIcon
-								className="clickable"
-								onClick={goBack}
-							/>
+							<IconAction label="Takaisin" onClick={goBack}>
+								<ChevronLeftIcon />
+							</IconAction>
 						</div>
 						<div>
 							<SettingsIcon />
@@ -109,10 +109,9 @@ export default function System() {
 			<section className="header">
 				<h2>
 					<div className="left">
-						<ChevronLeftIcon
-							className="clickable"
-							onClick={goBack}
-						/>
+						<IconAction label="Takaisin" onClick={goBack}>
+							<ChevronLeftIcon />
+						</IconAction>
 					</div>
 					<div>
 						<SettingsIcon />

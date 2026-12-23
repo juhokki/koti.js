@@ -291,11 +291,7 @@ test("DeviceHistory groups values into charts and changes the week", async () =>
 	const expectedPreviousStart = new Date(initialStart);
 	expectedPreviousStart.setDate(expectedPreviousStart.getDate() - 7);
 
-	const previousWeekButton = screen.getAllByTestId("ChevronLeftIcon")[1];
-	expect(previousWeekButton).toBeDefined();
-	if (previousWeekButton) {
-		fireEvent.click(previousWeekButton);
-	}
+	fireEvent.click(screen.getByRole("button", { name: "Edellinen viikko" }));
 	await waitFor(() => {
 		expect(mockGetDeviceValues).toHaveBeenCalledTimes(2);
 	});

@@ -166,12 +166,14 @@ export default function AssetEdit() {
 	const { assets, devices } = useContext(AssetsContext);
 	const navigate = useNavigate();
 	const id = useId();
-	const error = isNew
-		? idError(
-				draft.id,
-				assets.map((asset) => asset.id)
-			)
-		: "";
+	// The ID of a new asset is checked once a name has been given.
+	const error =
+		isNew && draft.name
+			? idError(
+					draft.id,
+					assets.map((asset) => asset.id)
+				)
+			: "";
 	const open = (path: string) => {
 		Promise.resolve(navigate(path)).catch(console.log);
 	};

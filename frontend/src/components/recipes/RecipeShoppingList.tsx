@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
+import IconAction from "../common/IconAction";
 import AddShoppingCartIcon from "@mui/icons-material/AddShoppingCart";
 import Checkbox from "@mui/material/Checkbox";
 import MenuItem from "@mui/material/MenuItem";
@@ -93,10 +94,9 @@ export default function RecipeShoppingList() {
 			<section className="header">
 				<h2>
 					<div className="left">
-						<ChevronLeftIcon
-							className="clickable"
-							onClick={goBack}
-						/>
+						<IconAction label="Takaisin" onClick={goBack}>
+							<ChevronLeftIcon />
+						</IconAction>
 					</div>
 					<div>
 						<AddShoppingCartIcon />

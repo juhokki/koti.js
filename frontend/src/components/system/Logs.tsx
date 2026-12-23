@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
+import IconAction from "../common/IconAction";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import FeedIcon from "@mui/icons-material/Feed";
 import LogsApi from "../../api/LogsApi";
@@ -93,10 +94,9 @@ export default function Logs() {
 			<section className="header">
 				<h2>
 					<div className="left">
-						<ChevronLeftIcon
-							className="clickable"
-							onClick={goBack}
-						/>
+						<IconAction label="Takaisin" onClick={goBack}>
+							<ChevronLeftIcon />
+						</IconAction>
 					</div>
 					<div>
 						<FeedIcon />
@@ -108,22 +108,26 @@ export default function Logs() {
 			<section className="header">
 				<h2>
 					<div className="left">
-						<ChevronLeftIcon
-							className="clickable"
+						<IconAction
+							label="Edellinen päivä"
 							onClick={() => {
 								changeDay(-1);
 							}}
-						/>
+						>
+							<ChevronLeftIcon />
+						</IconAction>
 					</div>
 					<div>{shortDate(date)}</div>
 					<div className="right">
 						{!isToday && (
-							<ChevronRightIcon
-								className="clickable"
+							<IconAction
+								label="Seuraava päivä"
 								onClick={() => {
 									changeDay(1);
 								}}
-							/>
+							>
+								<ChevronRightIcon />
+							</IconAction>
 						)}
 					</div>
 				</h2>

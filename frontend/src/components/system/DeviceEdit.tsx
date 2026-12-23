@@ -15,9 +15,16 @@ import { AssetsContext } from "../../context/AssetsContext";
 import { idError, idFromName } from "./ids";
 import {
 	deviceDeleteBlocker,
+	measurementRemoveBlocker,
 	type DeviceDraftContext
 } from "./DeviceManagement";
-import { findDeviceType, integrationName, withDeviceType } from "./deviceTypes";
+import {
+	findDeviceType,
+	hasMeasurements,
+	integrationName,
+	withDeviceId,
+	withDeviceType
+} from "./deviceTypes";
 import DeleteButton from "../common/DeleteButton";
 import FormRow from "../common/FormRow";
 import IdField from "../common/IdField";
@@ -34,17 +41,34 @@ export default function DeviceEdit() {
 	const { assets, devices } = useContext(AssetsContext);
 	const navigate = useNavigate();
 	const id = useId();
-	const error = isNew
-		? idError(
-				draft.id,
-				devices.map((device) => device.id)
-			)
-		: "";
+	// The ID of a new device is checked once a name or an ID has been given.
+	const error =
+		isNew && (draft.name || draft.id)
+			? idError(
+					draft.id,
+					devices.map((device) => device.id)
+				)
+			: "";
 	const definition = findDeviceType(
 		deviceTypes,
 		draft.integration,
 		draft.type
 	);
+	// Measurements used in an asset summary must stay, so the device can only
+	// be changed to a type that has them.
+	const requiredMeasurements = draft.measurements.filter((measurement) =>
+		measurementRemoveBlocker(draft.id, measurement.id, assets)
+	);
+	const allowedTypes = (integration: IntegrationType) =>
+		(
+			deviceTypes.find((entry) => entry.integration === integration)
+				?.deviceTypes ?? []
+		).filter((type) =>
+			hasMeasurements(
+				type,
+				requiredMeasurements.map((measurement) => measurement.id)
+			)
+		);
 	const integrationTypes =
 		deviceTypes.find((entry) => entry.integration === draft.integration)
 			?.deviceTypes ?? [];
@@ -90,22 +114,46 @@ export default function DeviceEdit() {
 						)}
 						<table className="margin-top">
 							<tbody>
-								<IdField id={`${id}-id`} value={draft.id} />
+								<IdField
+									id={`${id}-id`}
+									value={draft.id}
+									{...(isNew && {
+										onChange: (value: string) => {
+											setDraft(
+												withDeviceId(draft, value)
+											);
+										},
+										onBlur: () => {
+											setDraft(
+												withDeviceId(
+													draft,
+													draft.id.toLowerCase()
+												)
+											);
+										}
+									})}
+								/>
 								<FormRow id={`${id}-name`} label="Nimi">
 									<input
 										id={`${id}-name`}
 										type="text"
 										value={draft.name}
 										onChange={(event) => {
-											// New devices get their ID from the name.
+											const name = event.target.value;
+											// New devices get their ID from the
+											// name, until the ID is edited.
+											const autoId =
+												isNew &&
+												draft.id ===
+													idFromName(draft.name);
 											setDraft({
-												...draft,
-												name: event.target.value,
-												...(isNew && {
-													id: idFromName(
-														event.target.value
-													)
-												})
+												...(autoId
+													? withDeviceId(
+															draft,
+															idFromName(name)
+														)
+													: draft),
+												name
 											});
 										}}
 									/>
@@ -137,11 +185,7 @@ export default function DeviceEdit() {
 												event.target.value;
 											changeType(
 												integration,
-												deviceTypes.find(
-													(entry) =>
-														entry.integration ===
-														integration
-												)?.deviceTypes[0]
+												allowedTypes(integration)[0]
 											);
 										}}
 									>
@@ -149,6 +193,12 @@ export default function DeviceEdit() {
 											<MenuItem
 												key={integration}
 												value={integration}
+												disabled={
+													integration !==
+														draft.integration &&
+													allowedTypes(integration)
+														.length === 0
+												}
 											>
 												{integrationName(integration)}
 											</MenuItem>
@@ -176,11 +226,31 @@ export default function DeviceEdit() {
 											<MenuItem
 												key={type.type}
 												value={type.type}
+												disabled={
+													!allowedTypes(
+														draft.integration
+													).includes(type)
+												}
 											>
 												{type.name}
 											</MenuItem>
 										))}
 									</Select>
+									{requiredMeasurements.length > 0 && (
+										<div className="hint">
+											Mittapisteet{" "}
+											{requiredMeasurements
+												.map(
+													(measurement) =>
+														measurement.name
+												)
+												.join(", ")}{" "}
+											ovat käytössä kohteiden
+											yhteenvedossa, joten vain
+											laitetyypit, joissa ne ovat, ovat
+											valittavissa.
+										</div>
+									)}
 								</FormRow>
 							</tbody>
 						</table>

@@ -1,6 +1,7 @@
 import { useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
+import IconAction from "../common/IconAction";
 import NotificationsIcon from "@mui/icons-material/Notifications";
 import { AlarmsContext } from "../../context/AlarmsContext";
 import { timeElapsed } from "../../util/TimeUtil";
@@ -48,10 +49,9 @@ export default function Alarms() {
 			<section className="header">
 				<h2>
 					<div className="left">
-						<ChevronLeftIcon
-							className="clickable"
-							onClick={goBack}
-						/>
+						<IconAction label="Takaisin" onClick={goBack}>
+							<ChevronLeftIcon />
+						</IconAction>
 					</div>
 					<div>
 						<NotificationsIcon />

@@ -1,7 +1,18 @@
-// Validation message for the ID of a new asset or device. "new" is reserved
-// for the creation page.
+// Validation message for the ID of a new asset or device. IDs are lower
+// cased when saved, so upper case letters are allowed. "new" is reserved for
+// the creation page.
 export function idError(id: string, existingIds: string[]) {
-	if (id === "new" || existingIds.includes(id)) {
+	const lowerCaseId = id.toLowerCase();
+	if (!id) {
+		return "ID on pakollinen.";
+	}
+	if (!/^[a-z0-9-]+$/i.test(id)) {
+		return "ID:ssä saa olla vain kirjaimia a-z, numeroita ja viivoja (-).";
+	}
+	if (
+		lowerCaseId === "new" ||
+		existingIds.some((existing) => existing.toLowerCase() === lowerCaseId)
+	) {
 		return "ID on jo käytössä.";
 	}
 	return "";

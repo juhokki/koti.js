@@ -45,3 +45,24 @@ button .MuiSvgIcon-root,
 button .MuiIcon-root {
 	margin-right: var(--spacing);
 }
+
+button.icon-action {
+	font: inherit;
+	line-height: inherit;
+	color: var(--highlight-color);
+	background: none;
+	padding: 0;
+	margin: 0;
+	box-shadow: none;
+	border-radius: 0;
+}
+
+button.icon-action:active {
+	transform: none;
+	filter: none;
+}
+
+button.icon-action:focus-visible {
+	outline: 2px solid var(--highlight-color);
+	outline-offset: 2px;
+}

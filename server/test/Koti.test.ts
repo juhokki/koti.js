@@ -75,15 +75,40 @@ test("Koti stops services in reverse start order", async () => {
 	expect(stopped).toEqual([...order].reverse());
 });
 
-test("Koti starts integrations before actions", () => {
+test("Koti starts actions before integrations", () => {
 	const koti = new Koti("settings.json");
 	const names = koti.services.getNames();
 
-	expect(names.indexOf("IntegrationService")).toBeLessThan(
-		names.indexOf("ActionService")
+	expect(names.indexOf("ActionService")).toBeLessThan(
+		names.indexOf("IntegrationService")
 	);
 	expect(names.indexOf("DataService")).toBeLessThan(
 		names.indexOf("IntegrationService")
 	);
 	expect(names.at(-1)).toBe("HttpService");
+});
+
+test("Koti calls afterStart once all services have started", async () => {
+	const koti = new Koti("settings.json");
+	const services = Array.from(koti.services.values());
+	const calls: string[] = [];
+
+	for (const service of services) {
+		vi.spyOn(service, "start").mockImplementation(() => {
+			calls.push("start");
+			return Promise.resolve();
+		});
+		vi.spyOn(service, "afterStart").mockImplementation(() => {
+			calls.push("afterStart");
+		});
+	}
+
+	await koti.start();
+
+	expect(calls).toEqual([
+		...services.map(() => "start"),
+		...services.map(() => "afterStart")
+	]);
+
+	await koti.stop();
 });

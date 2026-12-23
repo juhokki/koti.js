@@ -131,7 +131,7 @@ it("Shows an error when deleting a recipe fails", async () => {
 	expect((await screen.findByRole("alert")).textContent).toBe(
 		"Reseptin poistaminen epäonnistui."
 	);
-	fireEvent.click(screen.getByRole("img", { name: "Takaisin" }));
+	fireEvent.click(screen.getByRole("button", { name: "Takaisin" }));
 	expect(screen.getByText("Recipe")).toBeTruthy();
 });
 

@@ -2,6 +2,7 @@ import { useState, useContext, useEffect, SubmitEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import update from "immutability-helper";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
+import IconAction from "../common/IconAction";
 import ShoppingCartIcon from "@mui/icons-material/ShoppingCart";
 import RemoveCircleIcon from "@mui/icons-material/RemoveCircle";
 import DeleteIcon from "@mui/icons-material/Delete";
@@ -105,10 +106,9 @@ export default function ShoppingListView() {
 			<section className="header">
 				<h2>
 					<div className="left">
-						<ChevronLeftIcon
-							className="clickable"
-							onClick={goBack}
-						/>
+						<IconAction label="Takaisin" onClick={goBack}>
+							<ChevronLeftIcon />
+						</IconAction>
 					</div>
 					<div>
 						<ShoppingCartIcon />

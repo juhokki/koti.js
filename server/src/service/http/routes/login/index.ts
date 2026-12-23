@@ -9,6 +9,7 @@ import logger from "../../../../util/logger.ts";
 
 export const MAX_FAILED_LOGINS = 10;
 export const FAILED_LOGIN_WINDOW_MS = 15 * 60 * 1000;
+export const MAX_TRACKED_LOGINS = 10000;
 
 interface FailedLogins {
 	count: number;
@@ -28,6 +29,33 @@ export default function (services: ServiceLocator) {
 		}
 
 		return failures;
+	};
+
+	const addFailure = (key: string, now: number) => {
+		const failures = getFailures(key, now) ?? {
+			count: 0,
+			firstFailure: now
+		};
+		failures.count++;
+		// Re-insert, so that the map stays ordered by the latest failure.
+		failedLogins.delete(key);
+		failedLogins.set(key, failures);
+
+		if (failedLogins.size > MAX_TRACKED_LOGINS) {
+			for (const [oldKey, oldFailures] of failedLogins) {
+				if (now - oldFailures.firstFailure > FAILED_LOGIN_WINDOW_MS) {
+					failedLogins.delete(oldKey);
+				}
+			}
+		}
+
+		// Drop the oldest entries if there are still too many.
+		for (const oldKey of failedLogins.keys()) {
+			if (failedLogins.size <= MAX_TRACKED_LOGINS) {
+				break;
+			}
+			failedLogins.delete(oldKey);
+		}
 	};
 
 	router.post("/", (req: PostLoginRequest, res: Response) => {
@@ -54,12 +82,7 @@ export default function (services: ServiceLocator) {
 		} catch (error) {
 			logger.error(error, "Failed to authenticate user");
 
-			const failures = getFailures(key, now) ?? {
-				count: 0,
-				firstFailure: now
-			};
-			failures.count++;
-			failedLogins.set(key, failures);
+			addFailure(key, now);
 
 			res.sendStatus(HTTP_UNAUTHORIZED);
 		}

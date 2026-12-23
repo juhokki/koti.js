@@ -41,7 +41,7 @@ export default class LibreLinkUpIntegration extends IntegrationBase {
 					{
 						id: "trend",
 						name: "Trend",
-						type: MeasurementType.Number,
+						type: MeasurementType.String,
 						unit: "",
 						icon: "sensors"
 					},

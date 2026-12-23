@@ -5,6 +5,7 @@ import TextFieldsIcon from "@mui/icons-material/TextFields";
 import LanguageIcon from "@mui/icons-material/Language";
 import PersonIcon from "@mui/icons-material/Person";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
+import IconAction from "../common/IconAction";
 import NotificationsIcon from "@mui/icons-material/Notifications";
 import AccountCircleOutlinedIcon from "@mui/icons-material/AccountCircleOutlined";
 import ExitToAppOutlinedIcon from "@mui/icons-material/ExitToAppOutlined";
@@ -105,10 +106,9 @@ export default function User() {
 				<section className="header">
 					<h2>
 						<div className="left">
-							<ChevronLeftIcon
-								className="clickable"
-								onClick={goBack}
-							/>
+							<IconAction label="Takaisin" onClick={goBack}>
+								<ChevronLeftIcon />
+							</IconAction>
 						</div>
 						<div>Käyttäjä</div>
 						<div className="right"></div>
@@ -128,10 +128,9 @@ export default function User() {
 			<section className="header">
 				<h2>
 					<div className="left">
-						<ChevronLeftIcon
-							className="clickable"
-							onClick={goBack}
-						/>
+						<IconAction label="Takaisin" onClick={goBack}>
+							<ChevronLeftIcon />
+						</IconAction>
 					</div>
 					<div>
 						<PersonIcon />

@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import Icon from "@mui/material/Icon";
+import IconAction from "../common/IconAction";
 import useDevice from "../../hooks/useDevice";
 import ValuesApi from "../../api/ValuesApi";
 import DeviceChart from "./DeviceChart";
@@ -119,10 +120,9 @@ export default function DeviceHistory() {
 			<section className="header">
 				<h2>
 					<div className="left">
-						<ChevronLeftIcon
-							className="clickable"
-							onClick={goBack}
-						/>
+						<IconAction label="Takaisin" onClick={goBack}>
+							<ChevronLeftIcon />
+						</IconAction>
 					</div>
 					<div>
 						<Icon>{device.icon}</Icon>
@@ -134,23 +134,27 @@ export default function DeviceHistory() {
 			<section className="header">
 				<h2>
 					<div className="left">
-						<ChevronLeftIcon
-							className="clickable"
+						<IconAction
+							label="Edellinen viikko"
 							onClick={() => {
 								changeWeek(-1);
 							}}
-						/>
+						>
+							<ChevronLeftIcon />
+						</IconAction>
 					</div>
 					<div>
 						{shortDate(startDate)} - {shortDate(endDate)}
 					</div>
 					<div className="right">
-						<ChevronRightIcon
-							className="clickable"
+						<IconAction
+							label="Seuraava viikko"
 							onClick={() => {
 								changeWeek(1);
 							}}
-						/>
+						>
+							<ChevronRightIcon />
+						</IconAction>
 					</div>
 				</h2>
 			</section>

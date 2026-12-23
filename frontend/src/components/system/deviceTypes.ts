@@ -74,6 +74,28 @@ export function withDeviceType(
 	};
 }
 
+// Whether the device type has all the measurements.
+export function hasMeasurements(
+	definition: DeviceTypeDefinition,
+	measurementIds: string[]
+) {
+	return measurementIds.every((id) =>
+		definition.measurements.some((measurement) => measurement.id === id)
+	);
+}
+
+// The device with a new ID, also in its measurements.
+export function withDeviceId(device: Device, id: string): Device {
+	return {
+		...device,
+		id,
+		measurements: device.measurements.map((measurement) => ({
+			...measurement,
+			deviceId: id
+		}))
+	};
+}
+
 // Integration names with spaces, e.g. "Shelly Integration".
 export function integrationName(integration: string) {
 	return integration.replace(/([a-z])([A-Z])/g, "$1 $2");

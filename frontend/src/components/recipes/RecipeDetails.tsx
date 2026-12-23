@@ -1,6 +1,7 @@
 import { useContext, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
+import IconAction from "../common/IconAction";
 import RestaurantMenuIcon from "@mui/icons-material/RestaurantMenu";
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
@@ -37,12 +38,14 @@ export default function RecipeDetails() {
 			<section className="header">
 				<h2>
 					<div className="left">
-						<ChevronLeftIcon
-							className="clickable"
+						<IconAction
+							label="Takaisin"
 							onClick={() => {
 								go("/recipes");
 							}}
-						/>
+						>
+							<ChevronLeftIcon />
+						</IconAction>
 					</div>
 					<div>
 						<RestaurantMenuIcon />
