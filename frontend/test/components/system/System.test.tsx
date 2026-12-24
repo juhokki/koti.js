@@ -919,9 +919,11 @@ test("Devices with measurements in an asset summary can only change to types tha
 	]);
 	expect(
 		screen.getByText(
-			"Mittapisteet Temperature ovat käytössä kohteiden yhteenvedossa, joten vain laitetyypit, joissa ne ovat, ovat valittavissa."
+			"Mittapisteet Temperature ovat käytössä kohteiden yhteenvedossa, joten vain integraatiot, joiden laitetyypeissä ne ovat, ovat valittavissa."
 		)
 	).toBeTruthy();
+	// Both device types of the integration have the measurement.
+	expect(screen.getAllByText(/joten vain/)).toHaveLength(1);
 	fireEvent.mouseDown(screen.getByRole("combobox", { name: "Integraatio" }));
 	expect(
 		screen
@@ -932,6 +934,50 @@ test("Devices with measurements in an asset summary can only change to types tha
 	choose("Laitetyyppi", "Ruuvi air");
 	expect(selectedText("Laitetyyppi")).toBe("Ruuvi air");
 	expect(measurementRow(/Temperature temperature number C/)).toBeTruthy();
+});
+
+test("Device types without the measurements used in a summary are explained", async () => {
+	const [temperature] = managementDevice.measurements;
+	if (!temperature) {
+		throw new Error("Test device has no measurements.");
+	}
+	const device: Device = {
+		...managementDevice,
+		measurements: [
+			temperature,
+			{ ...temperature, id: "humidity", name: "Kosteus" }
+		]
+	};
+	await renderDevicePage(
+		"/system/devices/standalone",
+		[
+			{
+				...managementAsset("house"),
+				summary: {
+					devices: [
+						{
+							deviceId: device.id,
+							displayName: "Reading",
+							measurementIds: ["humidity"]
+						}
+					]
+				}
+			}
+		],
+		[device]
+	);
+	expect(
+		screen.getByText(
+			"Mittapisteet Kosteus ovat käytössä kohteiden yhteenvedossa, joten vain integraatiot ja laitetyypit, joissa ne ovat, ovat valittavissa."
+		)
+	).toBeTruthy();
+	expect(screen.getAllByText(/joten vain/)).toHaveLength(1);
+	fireEvent.mouseDown(screen.getByRole("combobox", { name: "Laitetyyppi" }));
+	expect(
+		screen
+			.getByRole("option", { name: "Ruuvi air" })
+			.getAttribute("aria-disabled")
+	).toBe("true");
 });
 
 test("Existing device IDs are read-only and deleting asks for confirmation", async () => {

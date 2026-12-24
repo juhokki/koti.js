@@ -79,6 +79,15 @@ export default createTheme({
 				}
 			}
 		},
+		MuiTooltip: {
+			styleOverrides: {
+				tooltip: {
+					backgroundColor: "var(--background-color)",
+					color: "var(--font-color)",
+					fontFamily: "var(--font-family)"
+				}
+			}
+		},
 		MuiCheckbox: {
 			styleOverrides: {
 				root: {

@@ -72,6 +72,30 @@ export default function DeviceEdit() {
 	const integrationTypes =
 		deviceTypes.find((entry) => entry.integration === draft.integration)
 			?.deviceTypes ?? [];
+	const integrationsLimited = deviceTypes.some(
+		({ integration }) =>
+			integration !== draft.integration &&
+			allowedTypes(integration).length === 0
+	);
+	const typesLimited = integrationTypes.some(
+		(type) => !allowedTypes(draft.integration).includes(type)
+	);
+	// One note below the selects explains their disabled options.
+	const limitedOptions =
+		integrationsLimited && typesLimited
+			? "integraatiot ja laitetyypit, joissa ne ovat,"
+			: integrationsLimited
+				? "integraatiot, joiden laitetyypeissä ne ovat,"
+				: typesLimited
+					? "laitetyypit, joissa ne ovat,"
+					: "";
+	const requiredHint =
+		limitedOptions &&
+		`Mittapisteet ${requiredMeasurements
+			.map((measurement) => measurement.name)
+			.join(
+				", "
+			)} ovat käytössä kohteiden yhteenvedossa, joten vain ${limitedOptions} ovat valittavissa.`;
 	const changeType = (
 		integration: IntegrationType,
 		type: DeviceTypeDefinition | undefined
@@ -228,19 +252,9 @@ export default function DeviceEdit() {
 											</MenuItem>
 										))}
 									</Select>
-									{requiredMeasurements.length > 0 && (
+									{requiredHint && (
 										<div className="hint">
-											Mittapisteet{" "}
-											{requiredMeasurements
-												.map(
-													(measurement) =>
-														measurement.name
-												)
-												.join(", ")}{" "}
-											ovat käytössä kohteiden
-											yhteenvedossa, joten vain
-											laitetyypit, joissa ne ovat, ovat
-											valittavissa.
+											{requiredHint}
 										</div>
 									)}
 								</FormRow>

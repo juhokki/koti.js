@@ -155,7 +155,7 @@ test("Action script view shows the script and the execution result", async () =>
 		"Living room"
 	);
 	expect(screen.getByRole("heading", { name: "Notify" })).toBeTruthy();
-	fireEvent.click(screen.getByText("Suorita"));
+	fireEvent.click(screen.getByText("Suorita nyt"));
 
 	expect((await screen.findByText("boom")).className).toBe("message error");
 	expect(mockExecuteAction).toHaveBeenCalledWith(
@@ -165,7 +165,7 @@ test("Action script view shows the script and the execution result", async () =>
 		"onChange"
 	);
 
-	fireEvent.click(screen.getByText("Suorita"));
+	fireEvent.click(screen.getByText("Suorita nyt"));
 
 	expect(await screen.findByText("OK")).toBeTruthy();
 
@@ -192,6 +192,10 @@ test("Device alarms distinguish active alarms from clear alarms", () => {
 		"hide-on-small-screen"
 	);
 	expect(screen.getByText("Temperature")).toBeTruthy();
+	expect(screen.getByText("Tyyppi").className).toContain(
+		"hide-on-small-screen"
+	);
+	expect(screen.getByText("Yläraja")).toBeTruthy();
 	expect(screen.getByText("Raja-arvo")).toBeTruthy();
 	expect(screen.getByText("30")).toBeTruthy();
 	expect(screen.getByText("Alkanut 1 minuutti sitten")).toBeTruthy();

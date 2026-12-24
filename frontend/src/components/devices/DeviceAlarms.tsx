@@ -7,6 +7,7 @@ import Icon from "@mui/material/Icon";
 import useDevice from "../../hooks/useDevice";
 import { AlarmsContext } from "../../context/AlarmsContext";
 import { timeElapsed } from "../../util/TimeUtil";
+import { alarmTypeLabels } from "../system/MeasurementItemEdit";
 
 export default function DeviceAlarms() {
 	const navigate = useNavigate();
@@ -69,6 +70,9 @@ export default function DeviceAlarms() {
 											Mittaus
 										</th>
 										<th className="hide-on-small-screen">
+											Tyyppi
+										</th>
+										<th className="hide-on-small-screen">
 											Raja-arvo
 										</th>
 										<th>Tila</th>
@@ -93,6 +97,13 @@ export default function DeviceAlarms() {
 													<td>{alarm.name}</td>
 													<td className="hide-on-small-screen">
 														{measurement.name}
+													</td>
+													<td className="hide-on-small-screen">
+														{
+															alarmTypeLabels[
+																alarm.type
+															]
+														}
 													</td>
 													<td className="hide-on-small-screen">
 														{alarm.limit}

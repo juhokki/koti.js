@@ -108,7 +108,7 @@ export default function DeviceActionScript() {
 										disabled={running}
 									>
 										<PlayArrowIcon />
-										<span>Suorita</span>
+										<span>Suorita nyt</span>
 									</button>
 								</div>
 								{running && (

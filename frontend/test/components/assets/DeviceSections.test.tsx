@@ -142,7 +142,7 @@ test("Action script view shows the script and the execution result", async () =>
 	);
 
 	fireEvent.click(screen.getByText("Näytä"));
-	fireEvent.click(screen.getByText("Suorita"));
+	fireEvent.click(screen.getByText("Suorita nyt"));
 
 	expect(await screen.findByText("boom")).toBeTruthy();
 	expect(mockExecuteAction).toHaveBeenCalledWith(
@@ -152,7 +152,7 @@ test("Action script view shows the script and the execution result", async () =>
 		"onChange"
 	);
 
-	fireEvent.click(screen.getByText("Suorita"));
+	fireEvent.click(screen.getByText("Suorita nyt"));
 
 	expect(await screen.findByText("OK")).toBeTruthy();
 
@@ -174,6 +174,7 @@ test("Device alarms distinguish active alarms from clear alarms", () => {
 	);
 
 	expect(screen.getByText("High temperature")).toBeTruthy();
+	expect(screen.getByText("Yläraja")).toBeTruthy();
 	expect(screen.getByText("Raja-arvo")).toBeTruthy();
 	expect(screen.getByText("30")).toBeTruthy();
 	expect(screen.getByText("Alkanut 1 minuutti sitten")).toBeTruthy();
