@@ -4,7 +4,6 @@ import AccountTreeIcon from "@mui/icons-material/AccountTree";
 import ChecklistIcon from "@mui/icons-material/Checklist";
 import DevicesIcon from "@mui/icons-material/Devices";
 import InfoIcon from "@mui/icons-material/Info";
-import SaveIcon from "@mui/icons-material/Save";
 import SummarizeIcon from "@mui/icons-material/Summarize";
 import Icon from "@mui/material/Icon";
 import { AssetsContext } from "../../context/AssetsContext";
@@ -19,6 +18,8 @@ import DeleteButton from "../common/DeleteButton";
 import FormRow from "../common/FormRow";
 import IdField from "../common/IdField";
 import ManagementHeader from "../common/ManagementHeader";
+import SaveButton from "../common/SaveButton";
+import { useSaveAssets, withItem } from "./assetsConfig";
 
 type SummaryDevice = NonNullable<Asset["summary"]>["devices"][number];
 
@@ -174,6 +175,15 @@ export default function AssetEdit() {
 					assets.map((asset) => asset.id)
 				)
 			: "";
+	const saving = useSaveAssets("/system/assets");
+	const saveDisabledReason =
+		(isNew &&
+			idError(
+				draft.id,
+				assets.map((asset) => asset.id)
+			)) ||
+		(!draft.name && "Nimi on pakollinen.") ||
+		"";
 	const open = (path: string) => {
 		Promise.resolve(navigate(path)).catch(console.log);
 	};
@@ -190,6 +200,9 @@ export default function AssetEdit() {
 					className="grid"
 					onSubmit={(event) => {
 						event.preventDefault();
+						if (!saveDisabledReason) {
+							saving.save(devices, withItem(assets, draft));
+						}
 					}}
 				>
 					<div className="grid-item full-width">
@@ -267,6 +280,14 @@ export default function AssetEdit() {
 							open(`${assetPath}/summary`);
 						}}
 					/>
+					{saving.error && (
+						<div
+							role="alert"
+							className="message error grid-item full-width"
+						>
+							Tallentaminen epäonnistui: {saving.error}
+						</div>
+					)}
 					<div className="buttons">
 						{!isNew && (
 							<DeleteButton
@@ -276,10 +297,10 @@ export default function AssetEdit() {
 								}}
 							/>
 						)}
-						<button type="submit" disabled>
-							<SaveIcon />
-							<span>Tallenna</span>
-						</button>
+						<SaveButton
+							disabledReason={saveDisabledReason}
+							disabled={saving.saving}
+						/>
 					</div>
 				</form>
 			</section>

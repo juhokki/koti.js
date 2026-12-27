@@ -42,6 +42,7 @@ import DeviceActions from "../../../src/components/devices/DeviceActions";
 import DeviceSchedules from "../../../src/components/devices/DeviceSchedules";
 import AssetView from "../../../src/components/assets/AssetView";
 import { AssetsContext } from "../../../src/context/AssetsContext";
+import { AppContext } from "../../../src/context/AppContext";
 import { AlarmsContext } from "../../../src/context/AlarmsContext";
 import {
 	ValuesContext,
@@ -65,13 +66,15 @@ const mockGetIntegration = vi.hoisted(() => vi.fn());
 const mockGetService = vi.hoisted(() => vi.fn());
 const mockGetLogs = vi.hoisted(() => vi.fn());
 const mockGetDeviceTypes = vi.hoisted(() => vi.fn());
+const mockSaveAssetsConfig = vi.hoisted(() => vi.fn());
 
 vi.mock("../../../src/api/SystemApi", () => ({
 	default: {
 		getSystemStats: mockGetSystemStats,
 		getIntegration: mockGetIntegration,
 		getService: mockGetService,
-		getDeviceTypes: mockGetDeviceTypes
+		getDeviceTypes: mockGetDeviceTypes,
+		saveAssetsConfig: mockSaveAssetsConfig
 	}
 }));
 
@@ -457,10 +460,10 @@ test("Asset forms resolve assigned device and summary IDs", () => {
 	expect(
 		screen.getByRole<HTMLButtonElement>("button", { name: "Tallenna" })
 			.disabled
-	).toBe(true);
+	).toBe(false);
 });
 
-test("Asset form edits local relationships without mutating the shared catalog", () => {
+test("Asset form edits local relationships without mutating the shared catalog and saves them", async () => {
 	const house = {
 		...managementAsset("house", ["kitchen"]),
 		deviceIds: [managementDevice.id]
@@ -514,10 +517,82 @@ test("Asset form edits local relationships without mutating the shared catalog",
 	expect(house.name).toBe("house");
 	expect(house.links).toEqual(["kitchen"]);
 	expect(house.deviceIds).toEqual([managementDevice.id]);
+
+	fireEvent.click(screen.getByRole("button", { name: "Tallenna" }));
+	expect(mockSaveAssetsConfig).toHaveBeenCalledWith(
+		[
+			{
+				id: "standalone",
+				integration: IntegrationType.RestApiIntegration,
+				type: DeviceType.RuuviTag,
+				name: "Standalone sensor",
+				icon: "sensors",
+				measurements: [
+					{
+						id: "temperature",
+						name: "Temperature",
+						controllable: false,
+						actions: [],
+						alarms: [],
+						schedules: []
+					}
+				]
+			}
+		],
+		[
+			{
+				id: "root",
+				name: "root",
+				icon: "home",
+				links: ["house"],
+				devices: []
+			},
+			{
+				id: "house",
+				name: "Draft house",
+				icon: "cottage",
+				links: ["root"],
+				devices: []
+			},
+			{
+				id: "kitchen",
+				name: "kitchen",
+				icon: "home",
+				links: [],
+				devices: []
+			}
+		]
+	);
+	expect(
+		await screen.findByRole("button", { name: "Uusi kohde" })
+	).toBeTruthy();
+	expect(
+		screen.getByRole("button", { name: "Muokkaa kohdetta house" })
+	).toBeTruthy();
+});
+
+test("A rejected save shows the server's message and keeps the draft", async () => {
+	mockSaveAssetsConfig.mockRejectedValueOnce(
+		new Error('Device "missing" not found.')
+	);
+	renderManagement("/system/assets/house", [
+		managementAsset("root", ["house"]),
+		managementAsset("house")
+	]);
+	fireEvent.change(screen.getByLabelText("Nimi"), {
+		target: { value: "Draft house" }
+	});
+	fireEvent.click(screen.getByRole("button", { name: "Tallenna" }));
+	expect((await screen.findByRole("alert")).textContent).toBe(
+		'Tallentaminen epäonnistui: Device "missing" not found.'
+	);
+	expect(screen.getByLabelText<HTMLInputElement>("Nimi").value).toBe(
+		"Draft house"
+	);
 	expect(
 		screen.getByRole<HTMLButtonElement>("button", { name: "Tallenna" })
 			.disabled
-	).toBe(true);
+	).toBe(false);
 });
 
 test("Asset selection keeps the draft unchanged when left without accepting", () => {
@@ -670,7 +745,7 @@ test("Asset summary rows are edited on their own page", () => {
 	expect(
 		screen.getByRole<HTMLButtonElement>("button", { name: "Tallenna" })
 			.disabled
-	).toBe(true);
+	).toBe(false);
 });
 
 test("Asset summary rows need a name and a measurement", () => {
@@ -701,7 +776,7 @@ test("Asset management drafts are discarded when returning to the list", () => {
 	expect(screen.getByLabelText<HTMLInputElement>("Nimi").value).toBe("house");
 });
 
-test("New assets get a read-only ID from the name and keep the draft across selection pages", () => {
+test("New assets get a read-only ID from the name, keep the draft across selection pages and are saved", async () => {
 	renderManagement("/system/assets", [
 		managementAsset("root", ["house"]),
 		managementAsset("house")
@@ -736,14 +811,29 @@ test("New assets get a read-only ID from the name and keep the draft across sele
 		"Garage"
 	);
 	expect(selectionText("Alikohteet")).toBe("house");
+	fireEvent.click(screen.getByRole("button", { name: "Tallenna" }));
+	const [, assets] = mockSaveAssetsConfig.mock.calls[0] as [
+		unknown,
+		{ id: string; links: string[] }[]
+	];
+	expect(assets.map((asset) => asset.id)).toEqual([
+		"root",
+		"house",
+		"garage"
+	]);
+	expect(assets[2]?.links).toEqual(["house"]);
 	expect(
-		screen.getByRole<HTMLButtonElement>("button", { name: "Tallenna" })
-			.disabled
-	).toBe(true);
-	goBack();
-	expect(
-		screen.getByRole("button", { name: "Muokkaa kohdetta root" })
+		await screen.findByRole("button", { name: "Muokkaa kohdetta root" })
 	).toBeTruthy();
+});
+
+test("New assets cannot be saved without a name", async () => {
+	renderManagement("/system/assets/new", [managementAsset("root")]);
+	const save = screen.getByRole<HTMLButtonElement>("button", {
+		name: "Tallenna"
+	});
+	expect(save.disabled).toBe(true);
+	expect(await tooltipText(save.parentElement)).toBe("ID on pakollinen.");
 });
 
 test("Deleting an asset asks for confirmation", async () => {
@@ -756,16 +846,20 @@ test("Deleting an asset asks for confirmation", async () => {
 	expect(
 		screen.getByText("Haluatko varmasti poistaa kohteen garage?")
 	).toBeTruthy();
-	const remove = screen.getByRole<HTMLButtonElement>("button", {
-		name: "Poista"
-	});
-	expect(remove.disabled).toBe(true);
-	expect(await tooltipText(remove.parentElement)).toBe(
-		"Poistaminen ei ole vielä käytettävissä."
-	);
 	expect(screen.queryByRole("button", { name: "Peruuta" })).toBeNull();
 	goBack();
 	expect(idValue()).toBe("garage");
+	fireEvent.click(screen.getByRole("button", { name: "Poista" }));
+	fireEvent.click(screen.getByRole("button", { name: "Poista" }));
+	expect(
+		await screen.findByRole("button", { name: "Uusi kohde" })
+	).toBeTruthy();
+	const [devices, assets] = mockSaveAssetsConfig.mock.calls[0] as [
+		{ id: string }[],
+		{ id: string }[]
+	];
+	expect(devices.map((device) => device.id)).toEqual(["standalone"]);
+	expect(assets.map((asset) => asset.id)).toEqual(["root", "house"]);
 });
 
 test("idFromName makes URL friendly IDs", () => {
@@ -843,7 +937,7 @@ function measurementRow(name: RegExp) {
 	return screen.getByRole("row", { name });
 }
 
-test("New devices get a unique ID from the name and measurements from the device type", async () => {
+test("New devices get a unique ID from the name and measurements from the device type and are saved", async () => {
 	renderManagement("/system/devices");
 	fireEvent.click(screen.getByRole("button", { name: "Uusi laite" }));
 	await screen.findByRole("heading", { level: 3, name: "Tiedot" });
@@ -871,10 +965,31 @@ test("New devices get a unique ID from the name and measurements from the device
 	fireEvent.click(screen.getByRole("button", { name: "Hyväksy" }));
 	expect(idValue()).toBe("garage-sensor");
 	expect(measurementRow(/Kosteus humidity number %/)).toBeTruthy();
+	fireEvent.click(screen.getByRole("button", { name: "Tallenna" }));
+	const [devices] = mockSaveAssetsConfig.mock.calls[0] as [unknown[]];
+	expect(devices).toEqual([
+		expect.objectContaining({ id: "standalone" }),
+		{
+			id: "garage-sensor",
+			integration: IntegrationType.RestApiIntegration,
+			type: DeviceType.RuuviTag,
+			name: "Garage sensor",
+			icon: "",
+			measurements: [
+				{
+					id: "humidity",
+					name: "Kosteus",
+					controllable: false,
+					actions: [],
+					alarms: [],
+					schedules: []
+				}
+			]
+		}
+	]);
 	expect(
-		screen.getByRole<HTMLButtonElement>("button", { name: "Tallenna" })
-			.disabled
-	).toBe(true);
+		await screen.findByRole("button", { name: "Uusi laite" })
+	).toBeTruthy();
 });
 
 test("New device IDs can be edited and are validated", async () => {
@@ -980,7 +1095,7 @@ test("Device types without the measurements used in a summary are explained", as
 	).toBe("true");
 });
 
-test("Existing device IDs are read-only and deleting asks for confirmation", async () => {
+test("Existing device IDs are read-only and deleting asks for confirmation and saves", async () => {
 	await renderDevicePage("/system/devices/standalone");
 	expectReadOnlyId();
 	fireEvent.click(screen.getByRole("button", { name: "Poista" }));
@@ -989,12 +1104,14 @@ test("Existing device IDs are read-only and deleting asks for confirmation", asy
 			`Haluatko varmasti poistaa laitteen ${managementDevice.name}?`
 		)
 	).toBeTruthy();
-	expect(
-		screen.getByRole<HTMLButtonElement>("button", { name: "Poista" })
-			.disabled
-	).toBe(true);
 	goBack();
 	expect(idValue()).toBe(managementDevice.id);
+	fireEvent.click(screen.getByRole("button", { name: "Poista" }));
+	fireEvent.click(screen.getByRole("button", { name: "Poista" }));
+	expect(
+		await screen.findByRole("button", { name: "Uusi laite" })
+	).toBeTruthy();
+	expect(mockSaveAssetsConfig).toHaveBeenCalledWith([], expect.any(Array));
 });
 
 test("Device management lists all devices in one table and opens details", async () => {
@@ -1064,7 +1181,7 @@ test("Changing the integration or device type drops measurements the type does n
 		IntegrationType.RestApiIntegration
 	);
 	expect(managementDevice.measurements).toHaveLength(1);
-	expect(save.disabled).toBe(true);
+	expect(save.disabled).toBe(false);
 	expect(screen.queryByText("22 C")).toBeNull();
 	expect(screen.queryByText("Historia")).toBeNull();
 	goBack();
@@ -1665,28 +1782,36 @@ test.each([
 	expect(screen.queryByText(/ei löytynyt/)).toBeNull();
 });
 
-function renderRoutes(initialEntry: string) {
+function renderRoutes(initialEntry: string, failedIntegrations: string[] = []) {
 	return render(
-		<MemoryRouter initialEntries={[initialEntry]}>
-			<Routes>
-				<Route
-					path="/system/assets"
-					element={<p>Asset management destination</p>}
-				/>
-				<Route
-					path="/system/devices"
-					element={<p>Device management destination</p>}
-				/>
-				<Route path="/system" element={<System />} />
-				<Route path="/system/logs" element={<Logs />} />
-				<Route
-					path="/system/integrations/:name"
-					element={<Integration />}
-				/>
-				<Route path="/system/services/:name" element={<Service />} />
-				<Route path="/system/integrations" element={<Integration />} />
-			</Routes>
-		</MemoryRouter>
+		<AppContext.Provider value={{ connected: true, failedIntegrations }}>
+			<MemoryRouter initialEntries={[initialEntry]}>
+				<Routes>
+					<Route
+						path="/system/assets"
+						element={<p>Asset management destination</p>}
+					/>
+					<Route
+						path="/system/devices"
+						element={<p>Device management destination</p>}
+					/>
+					<Route path="/system" element={<System />} />
+					<Route path="/system/logs" element={<Logs />} />
+					<Route
+						path="/system/integrations/:name"
+						element={<Integration />}
+					/>
+					<Route
+						path="/system/services/:name"
+						element={<Service />}
+					/>
+					<Route
+						path="/system/integrations"
+						element={<Integration />}
+					/>
+				</Routes>
+			</MemoryRouter>
+		</AppContext.Provider>
 	);
 }
 
@@ -1697,6 +1822,8 @@ beforeEach(() => {
 	mockGetLogs.mockReset();
 	mockGetDeviceTypes.mockReset();
 	mockGetDeviceTypes.mockResolvedValue(testDeviceTypes);
+	mockSaveAssetsConfig.mockReset();
+	mockSaveAssetsConfig.mockResolvedValue(undefined);
 });
 
 afterEach(() => {
@@ -1775,6 +1902,43 @@ test("Integration displays parameters and opens URL values", async () => {
 		"ws://localhost:5580",
 		"_blank",
 		"noopener,noreferrer"
+	);
+});
+
+test("System marks integrations that failed to start", async () => {
+	mockGetSystemStats.mockResolvedValueOnce({
+		...systemStats,
+		integrations: ["ShellyIntegration", "OpenWeatherIntegration"]
+	});
+	renderRoutes("/system", ["OpenWeatherIntegration"]);
+
+	const failed = await screen.findByText("Open Weather Integration");
+	expect(failed.closest("th")?.className).toContain("danger-text");
+	expect(
+		screen.getByText("Shelly Integration").closest("th")?.className
+	).not.toContain("danger-text");
+	expect(
+		screen.getByRole("heading", { level: 3, name: "Integraatiot" })
+			.className
+	).toContain("danger");
+});
+
+test("Integration shows its status and marks a failed start", async () => {
+	mockGetIntegration.mockResolvedValueOnce({
+		name: "OpenWeatherIntegration",
+		parameters: [
+			{ name: "Status", value: "Failed to start: Network down" },
+			{ name: "Location", value: "Helsinki" }
+		]
+	});
+	renderRoutes("/system/integrations/OpenWeatherIntegration", [
+		"OpenWeatherIntegration"
+	]);
+
+	const status = await screen.findByText("Failed to start: Network down");
+	expect(status.closest("td")?.className).toContain("danger-text");
+	expect(screen.getByText("Helsinki").closest("td")?.className).not.toContain(
+		"danger-text"
 	);
 });
 

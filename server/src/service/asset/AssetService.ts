@@ -1,3 +1,4 @@
+import cron from "node-cron";
 import ServiceBase from "../ServiceBase.ts";
 import Asset from "../../model/Asset.ts";
 import Device from "../../model/Device.ts";
@@ -11,9 +12,74 @@ import IntegrationService from "../integration/IntegrationService.ts";
 import type AssetConfig from "./AssetConfig.ts";
 import type IntegrationType from "../../constants/IntegrationType.ts";
 import { isIntegrationType } from "../../constants/IntegrationType.ts";
-import { readConfigFile } from "../../util/FileUtil.ts";
+import {
+	backupConfigFile,
+	readConfigFile,
+	restoreConfigFile,
+	writeConfigFile
+} from "../../util/FileUtil.ts";
 import logger from "../../util/logger.ts";
 import type ServiceParameter from "../ServiceParameter.ts";
+import ScheduleType from "../../constants/ScheduleType.ts";
+import type { CronScheduleOptions } from "../../model/Schedule.ts";
+
+function findAsset(assets: Asset[], assetId: string): Asset {
+	const asset = assets.find((a: Asset) => a.id === assetId);
+
+	if (!asset) {
+		throw new Error(`Asset "${assetId}" not found.`);
+	}
+
+	return asset;
+}
+
+function findDevice(devices: Device[], deviceId: string): Device {
+	const device = devices.find((device: Device) => device.id === deviceId);
+
+	if (!device) {
+		throw new Error(`Device "${deviceId}" not found.`);
+	}
+
+	return device;
+}
+
+function findMeasurement(device: Device, measurementId: string): Measurement {
+	const measurement = device.measurements.find(
+		(measurement) => measurement.id === measurementId
+	);
+
+	if (!measurement) {
+		throw new Error(`Measurement "${measurementId}" not found.`);
+	}
+
+	return measurement;
+}
+
+// The configuration without "controllable: false" on measurements that cannot
+// be controlled anyway. Only call for valid configuration.
+function withoutNeedlessControl(config: DeviceConfig): DeviceConfig {
+	const definition = IntegrationService.getDeviceTypes(
+		config.integration
+	).find((deviceType) => deviceType.type === config.type);
+
+	return {
+		...config,
+		measurements: config.measurements.map((measurement) => {
+			const controllable = definition?.measurements.find(
+				(measurementDefinition) =>
+					measurementDefinition.id === measurement.id
+			)?.controllable;
+
+			if (measurement.controllable === false && !controllable) {
+				// eslint-disable-next-line @typescript-eslint/no-unused-vars
+				const { controllable: _, ...rest } = measurement;
+				return rest;
+			}
+
+			return measurement;
+		})
+	};
+}
 
 export default class AssetService extends ServiceBase {
 	options: AssetServiceSettings;
@@ -24,9 +90,14 @@ export default class AssetService extends ServiceBase {
 		super(services);
 
 		this.options = options;
-		this.devices = this.readDevicesFromFile();
-		this.assets = this.readAssetsFromFile();
-		this.validate();
+
+		const { devices, assets } = this.build(
+			readConfigFile<DeviceConfig[]>(this.options.devicesFile),
+			readConfigFile<AssetConfig[]>(this.options.assetsFile)
+		);
+
+		this.devices = devices;
+		this.assets = assets;
 	}
 
 	override getParameters(): ServiceParameter[] {
@@ -37,46 +108,136 @@ export default class AssetService extends ServiceBase {
 		];
 	}
 
-	validate() {
-		this.deviceIdMustBeUnique();
-		this.assetIdMustBeUnique();
-		this.assetDevicesMustExist();
-		this.summaryReferencesMustExist();
-		this.linkedAssetsMustExist();
-		this.assetsMustNotContainCycles();
+	// Builds devices and assets from their configuration and validates them.
+	build(
+		deviceConfigs: DeviceConfig[],
+		assetConfigs: AssetConfig[]
+	): { devices: Device[]; assets: Asset[] } {
+		const devices = deviceConfigs.map((deviceConfig) =>
+			this.createDevice(deviceConfig)
+		);
+		const assets = assetConfigs.map((assetConfig) =>
+			this.createAsset(assetConfig)
+		);
+
+		this.validate(devices, assets);
+
+		return { devices, assets };
 	}
 
-	assetDevicesMustExist() {
-		for (const asset of this.assets) {
-			for (const deviceId of asset.deviceIds) {
-				this.getDevice(deviceId);
-			}
-		}
+	// Saves the configuration of devices and assets and restarts Koti, as
+	// the services read it only when they start. Throws on an invalid
+	// configuration without saving anything. The previous files are kept as
+	// backups.
+	saveConfig(deviceConfigs: DeviceConfig[], assetConfigs: AssetConfig[]) {
+		this.build(deviceConfigs, assetConfigs);
+		this.scriptsMustCompile(deviceConfigs);
+		this.cronSchedulesMustBeValid(deviceConfigs);
+
+		backupConfigFile(this.options.devicesFile);
+		backupConfigFile(this.options.assetsFile);
+		writeConfigFile(
+			this.options.devicesFile,
+			JSON.stringify(
+				deviceConfigs.map((config) => withoutNeedlessControl(config)),
+				null,
+				"\t"
+			)
+		);
+		writeConfigFile(
+			this.options.assetsFile,
+			JSON.stringify(assetConfigs, null, "\t")
+		);
+		logger.info("Saved devices and assets, restarting.");
+
+		this.services.requestRestart();
 	}
 
-	summaryReferencesMustExist() {
-		for (const asset of this.assets) {
-			for (const entry of asset.summary?.devices ?? []) {
-				this.getDevice(entry.deviceId);
-				for (const measurementId of entry.measurementIds) {
-					this.getMeasurement(entry.deviceId, measurementId);
+	// Restores the files saved before the last saveConfig.
+	restoreConfig() {
+		restoreConfigFile(this.options.devicesFile);
+		restoreConfigFile(this.options.assetsFile);
+		logger.info("Restored the previous devices and assets.");
+	}
+
+	scriptsMustCompile(deviceConfigs: DeviceConfig[]) {
+		for (const device of deviceConfigs) {
+			for (const measurement of device.measurements) {
+				for (const action of measurement.actions ?? []) {
+					try {
+						new Function(action.script); // eslint-disable-line
+					} catch (e) {
+						throw new Error(
+							`Invalid script in action "${action.name}" of "${device.id}/${measurement.id}": ${e instanceof Error ? e.message : String(e)}`,
+							{ cause: e }
+						);
+					}
 				}
 			}
 		}
 	}
 
-	assetIdMustBeUnique() {
-		const ids = this.assets.map((asset: Asset) => asset.id);
+	cronSchedulesMustBeValid(deviceConfigs: DeviceConfig[]) {
+		for (const device of deviceConfigs) {
+			for (const measurement of device.measurements) {
+				for (const schedule of measurement.schedules ?? []) {
+					const options =
+						schedule.options as Partial<CronScheduleOptions>;
+
+					if (
+						schedule.type === ScheduleType.Cron &&
+						!cron.validate(options.expression ?? "")
+					) {
+						throw new Error(
+							`Invalid cron expression in schedule "${schedule.name}" of "${device.id}/${measurement.id}".`
+						);
+					}
+				}
+			}
+		}
+	}
+
+	validate(devices: Device[], assets: Asset[]) {
+		this.deviceIdMustBeUnique(devices);
+		this.assetIdMustBeUnique(assets);
+		this.assetDevicesMustExist(devices, assets);
+		this.summaryReferencesMustExist(devices, assets);
+		this.linkedAssetsMustExist(assets);
+		this.assetsMustNotContainCycles(assets);
+	}
+
+	assetDevicesMustExist(devices: Device[], assets: Asset[]) {
+		for (const asset of assets) {
+			for (const deviceId of asset.deviceIds) {
+				findDevice(devices, deviceId);
+			}
+		}
+	}
+
+	summaryReferencesMustExist(devices: Device[], assets: Asset[]) {
+		for (const asset of assets) {
+			for (const entry of asset.summary?.devices ?? []) {
+				const device = findDevice(devices, entry.deviceId);
+
+				for (const measurementId of entry.measurementIds) {
+					findMeasurement(device, measurementId);
+				}
+			}
+		}
+	}
+
+	assetIdMustBeUnique(assets: Asset[]) {
+		const ids = assets.map((asset: Asset) => asset.id);
 
 		if (ids.length !== new Set(ids).size) {
 			throw new Error("Duplicate asset id found");
 		}
 	}
 
-	linkedAssetsMustExist() {
-		for (const asset of this.assets) {
+	linkedAssetsMustExist(assets: Asset[]) {
+		for (const asset of assets) {
 			for (const linkedAssetId of asset.links) {
-				if (!this.assets.some((a: Asset) => a.id === linkedAssetId)) {
+				if (!assets.some((a: Asset) => a.id === linkedAssetId)) {
 					throw new Error(
 						`Linked asset "${linkedAssetId}" of asset "${asset.id}" not found.`
 					);
@@ -85,7 +246,7 @@ export default class AssetService extends ServiceBase {
 		}
 	}
 
-	assetsMustNotContainCycles() {
+	assetsMustNotContainCycles(assets: Asset[]) {
 		const done = new Set<string>();
 
 		const visit = (asset: Asset, path: string[]) => {
@@ -100,31 +261,25 @@ export default class AssetService extends ServiceBase {
 			}
 
 			for (const linkedAssetId of asset.links) {
-				visit(this.getAsset(linkedAssetId), [...path, asset.id]);
+				visit(findAsset(assets, linkedAssetId), [...path, asset.id]);
 			}
 
 			done.add(asset.id);
 		};
 
-		for (const asset of this.assets) {
+		for (const asset of assets) {
 			visit(asset, []);
 		}
 	}
 
-	deviceIdMustBeUnique() {
-		const deviceIds = this.devices.map((device: Device) => device.id);
+	deviceIdMustBeUnique(devices: Device[]) {
+		const deviceIds = devices.map((device: Device) => device.id);
 		const uniqueDeviceIds = [...new Set(deviceIds)];
 
 		// Device id must be unique.
 		if (deviceIds.length !== uniqueDeviceIds.length) {
 			throw new Error("Duplicate device id found");
 		}
-	}
-
-	readDevicesFromFile(): Device[] {
-		const config = readConfigFile<DeviceConfig[]>(this.options.devicesFile);
-
-		return config.map((deviceConfig) => this.createDevice(deviceConfig));
 	}
 
 	// Builds a device from its configuration and the definition of its device
@@ -214,28 +369,24 @@ export default class AssetService extends ServiceBase {
 		);
 	}
 
-	readAssetsFromFile(): Asset[] {
-		const config = readConfigFile<AssetConfig[]>(this.options.assetsFile);
-
-		return config.map((assetConfig) => {
-			return new Asset(
-				assetConfig.id,
-				assetConfig.name,
-				assetConfig.icon,
-				assetConfig.links ?? [],
-				assetConfig.devices ?? [],
-				(assetConfig.summary && {
-					devices: assetConfig.summary.devices.map(
-						({ id, name, measurements }) => ({
-							deviceId: id,
-							displayName: name,
-							measurementIds: measurements
-						})
-					)
-				}) ??
-					null
-			);
-		});
+	createAsset(assetConfig: AssetConfig): Asset {
+		return new Asset(
+			assetConfig.id,
+			assetConfig.name,
+			assetConfig.icon,
+			assetConfig.links ?? [],
+			assetConfig.devices ?? [],
+			(assetConfig.summary && {
+				devices: assetConfig.summary.devices.map(
+					({ id, name, measurements }) => ({
+						deviceId: id,
+						displayName: name,
+						measurementIds: measurements
+					})
+				)
+			}) ??
+				null
+		);
 	}
 
 	getAssets(): Asset[] {
@@ -243,13 +394,7 @@ export default class AssetService extends ServiceBase {
 	}
 
 	getAsset(assetId: string): Asset {
-		const asset = this.assets.find((a: Asset) => a.id === assetId);
-
-		if (!asset) {
-			throw new Error(`Asset "${assetId}" not found.`);
-		}
-
-		return asset;
+		return findAsset(this.assets, assetId);
 	}
 
 	getDevices(): Device[] {
@@ -263,15 +408,7 @@ export default class AssetService extends ServiceBase {
 	}
 
 	getDevice(deviceId: string): Device {
-		const device = this.devices.find(
-			(device: Device) => device.id === deviceId
-		);
-
-		if (!device) {
-			throw new Error(`Device "${deviceId}" not found.`);
-		}
-
-		return device;
+		return findDevice(this.devices, deviceId);
 	}
 
 	getMeasurements(): Measurement[] {
@@ -291,15 +428,7 @@ export default class AssetService extends ServiceBase {
 	}
 
 	getMeasurement(deviceId: string, measurementId: string): Measurement {
-		const device = this.getDevice(deviceId);
-
-		for (const measurement of device.measurements) {
-			if (measurement.id === measurementId) {
-				return measurement;
-			}
-		}
-
-		throw new Error(`Measurement "${measurementId}" not found.`);
+		return findMeasurement(this.getDevice(deviceId), measurementId);
 	}
 
 	setDeviceMeasurementDisabledStatus(

@@ -12,6 +12,9 @@ import type UserService from "./user/UserService.ts";
 
 export default class ServiceLocator {
 	services: Map<string, ServiceBase>;
+	// Called to restart Koti, e.g. after its configuration has been saved.
+	restartHandler: (() => void) | null = null;
+	restartRequested = false;
 
 	constructor(services?: Map<string, ServiceBase>) {
 		services ??= new Map<string, ServiceBase>();
@@ -41,6 +44,22 @@ export default class ServiceLocator {
 
 	values(): MapIterator<ServiceBase> {
 		return this.services.values();
+	}
+
+	// Restarts all services once the current event has been handled, so that
+	// e.g. an HTTP response is sent first. Later requests are ignored.
+	requestRestart(): void {
+		if (this.restartRequested) {
+			return;
+		}
+
+		this.restartRequested = true;
+
+		const handler = this.restartHandler;
+
+		if (handler) {
+			setImmediate(handler);
+		}
 	}
 
 	getNames(): string[] {

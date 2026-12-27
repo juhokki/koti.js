@@ -8,6 +8,7 @@ import LibreLinkUpIntegration from "../../src/service/integration/librelinkup/Li
 import type LibreLinkUpIntegrationConfig from "../../src/service/integration/librelinkup/LibreLinkUpIntegrationConfig.ts";
 import type ServiceBase from "../../src/service/ServiceBase.ts";
 import ServiceLocator from "../../src/service/ServiceLocator.ts";
+import logger from "../../src/util/logger.ts";
 
 const mockReadCurrent = vi.hoisted(() => vi.fn());
 const mockLibreLinkUpClient = vi.hoisted(() =>
@@ -122,6 +123,29 @@ test("updates immediately and on the configured interval, then stops polling", a
 
 	await integration.stop();
 	expect(vi.getTimerCount()).toBe(0);
+});
+
+test("starts, logs a failed first fetch and keeps polling", async () => {
+	vi.useFakeTimers();
+	const integration = new LibreLinkUpIntegration(services, settings);
+	const error = new Error("fail");
+	const errorSpy = vi
+		.spyOn(logger, "error")
+		.mockImplementation(() => undefined);
+	mockReadCurrent.mockRejectedValueOnce(error);
+
+	await expect(integration.start()).resolves.toBeUndefined();
+	expect(errorSpy).toHaveBeenCalledWith(
+		error,
+		"Failed to fetch LibreLinkUp glucose data."
+	);
+	expect(mockWrite).not.toHaveBeenCalled();
+
+	await vi.advanceTimersByTimeAsync(settings.updateInterval);
+	expect(mockWrite).toHaveBeenCalledOnce();
+
+	errorSpy.mockRestore();
+	await integration.stop();
 });
 
 test("writes values that match the measurement definitions", async () => {

@@ -39,3 +39,19 @@
 		transform: rotate(360deg);
 	}
 }
+
+/* Covers the whole app, e.g. while the server restarts. Above MUI's modals
+   and tooltips. */
+.loader-screen {
+	position: fixed;
+	inset: 0;
+	z-index: 2000;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: var(--spacing);
+	padding: var(--spacing);
+	text-align: center;
+	background-color: var(--background-color);
+}

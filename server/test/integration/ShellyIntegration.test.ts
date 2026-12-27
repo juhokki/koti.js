@@ -13,6 +13,7 @@ import Value from "../../src/model/Value.js";
 import type AssetService from "../../src/service/asset/AssetService.js";
 import type DataService from "../../src/service/data/DataService.js";
 import ShellyIntegration from "../../src/service/integration/shelly/ShellyIntegration.js";
+import type ShellyDeviceHandler from "../../src/service/integration/shelly/devices/ShellyDeviceHandler.js";
 import type IntegrationConfig from "../../src/service/integration/IntegrationConfig.js";
 import type ServiceBase from "../../src/service/ServiceBase.js";
 import ServiceLocator from "../../src/service/ServiceLocator.js";
@@ -21,11 +22,15 @@ import logger from "../../src/util/logger.js";
 const mockShelliesOn = vi.hoisted(() => vi.fn());
 const mockShelliesStart = vi.hoisted(() => vi.fn());
 const mockShelliesStop = vi.hoisted(() => vi.fn());
+const mockShelliesRemoveListener = vi.hoisted(() => vi.fn());
+const mockShelliesRemoveAllDevices = vi.hoisted(() => vi.fn());
 vi.mock("shellies", () => ({
 	default: {
 		on: mockShelliesOn,
 		start: mockShelliesStart,
-		stop: mockShelliesStop
+		stop: mockShelliesStop,
+		removeListener: mockShelliesRemoveListener,
+		removeAllDevices: mockShelliesRemoveAllDevices
 	}
 }));
 
@@ -76,6 +81,25 @@ test("ShellyIntegration starts and stops shellies", async () => {
 	await integration.stop();
 
 	expect(mockShelliesStop).toHaveBeenCalled();
+});
+
+test("Stopping leaves the shared Shelly client ready for a restart", async () => {
+	const integration = new ShellyIntegration(services, settings);
+
+	await integration.start();
+	integration.deviceHandlers.set("test", {} as ShellyDeviceHandler);
+	await integration.stop();
+
+	expect(mockShelliesOn).toHaveBeenCalledWith(
+		"discover",
+		integration.onDiscover
+	);
+	expect(mockShelliesRemoveListener).toHaveBeenCalledWith(
+		"discover",
+		integration.onDiscover
+	);
+	expect(mockShelliesRemoveAllDevices).toHaveBeenCalled();
+	expect(integration.deviceHandlers.size).toBe(0);
 });
 
 test("ShellyIntegration starts discovery", async () => {

@@ -5,7 +5,7 @@ export default defineConfig({
 		clearMocks: true,
 		coverage: {
 			provider: "istanbul",
-			include: ["src/"]
+			include: ["src/", "index.ts"]
 		}
 	}
 });

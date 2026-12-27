@@ -182,6 +182,10 @@ export default class HttpService extends ServiceBase {
 			Messages.SHOPPINGLIST,
 			this.services.getShoppingListService().getShoppingList()
 		);
+		socket.emit(
+			Messages.FAILED_INTEGRATIONS,
+			this.services.getIntegrationService().getFailedIntegrations()
+		);
 		socket.on(
 			Messages.SHOPPINGLIST,
 			(

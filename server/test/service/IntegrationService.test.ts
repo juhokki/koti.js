@@ -14,6 +14,7 @@ import type IntegrationServiceSettings from "../../src/service/integration/Integ
 import RestApiIntegration from "../../src/service/integration/rest/RestApiIntegration.js";
 import type ServiceBase from "../../src/service/ServiceBase.js";
 import ServiceLocator from "../../src/service/ServiceLocator.js";
+import logger from "../../src/util/logger.js";
 
 const mockReadFileSync = vi.hoisted(() => vi.fn());
 const mockGetMeasurement = vi.hoisted(() => vi.fn());
@@ -202,7 +203,54 @@ test("Returns enabled integrations and their parameters", () => {
 
 	expect(service.getEnabledIntegrations()).toStrictEqual(["TestIntegration"]);
 	expect(service.getIntegrationParameters("TestIntegration")).toStrictEqual([
+		{ name: "Status", value: "Running" },
 		{ name: "Count", value: 1 }
 	]);
 	expect(() => service.getIntegrationParameters("Nope")).toThrow();
+});
+
+test("An integration that fails to start is logged and reported, and the others still start", async () => {
+	mockReadFileSync.mockReturnValueOnce(JSON.stringify([]));
+
+	const service = new IntegrationService(services, settings);
+	const started: string[] = [];
+	const integration = (name: string, error?: Error) =>
+		({
+			start: () => {
+				started.push(name);
+				return error ? Promise.reject(error) : Promise.resolve();
+			},
+			getParameters: () => [{ name: "Count", value: 1 }]
+		}) as unknown as IntegrationBase;
+
+	service.integrations = new Map([
+		["Failing", integration("Failing", new Error("Network down"))],
+		["Working", integration("Working")]
+	]);
+	const spyError = vi
+		.spyOn(logger, "error")
+		.mockImplementation(() => undefined);
+
+	await service.start();
+
+	expect(started).toEqual(["Failing", "Working"]);
+	expect(spyError).toHaveBeenCalledWith(
+		expect.any(Error),
+		"Failed to start integration Failing."
+	);
+	expect(service.getFailedIntegrations()).toEqual(["Failing"]);
+	expect(service.getIntegrationParameters("Failing")).toStrictEqual([
+		{ name: "Status", value: "Failed to start: Network down" },
+		{ name: "Count", value: 1 }
+	]);
+	expect(service.getIntegrationParameters("Working")[0]).toStrictEqual({
+		name: "Status",
+		value: "Running"
+	});
+
+	// A restart starts again without the old failures.
+	service.integrations = new Map([["Failing", integration("Failing")]]);
+	await service.start();
+
+	expect(service.getFailedIntegrations()).toEqual([]);
 });

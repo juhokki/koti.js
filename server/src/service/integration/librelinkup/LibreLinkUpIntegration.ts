@@ -92,7 +92,11 @@ export default class LibreLinkUpIntegration extends IntegrationBase {
 			});
 		}, this.options.updateInterval);
 
-		await this.update();
+		try {
+			await this.update();
+		} catch (error) {
+			logger.error(error, "Failed to fetch LibreLinkUp glucose data.");
+		}
 	}
 
 	override stop() {

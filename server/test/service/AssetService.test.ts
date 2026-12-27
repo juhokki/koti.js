@@ -11,12 +11,22 @@ import type AssetServiceSettings from "../../src/service/asset/AssetServiceSetti
 import ServiceLocator from "../../src/service/ServiceLocator.js";
 
 const mockReadFileSync = vi.hoisted(() => vi.fn());
+const mockWriteFileSync = vi.hoisted(() => vi.fn());
+const mockCopyFileSync = vi.hoisted(() => vi.fn());
 
 vi.mock("fs", () => ({
-	readFileSync: mockReadFileSync
+	readFileSync: mockReadFileSync,
+	writeFileSync: mockWriteFileSync,
+	copyFileSync: mockCopyFileSync
 }));
 
 const services = new ServiceLocator();
+
+const emptyService = () => {
+	mockReadFileSync.mockReturnValueOnce(JSON.stringify([]));
+	mockReadFileSync.mockReturnValueOnce(JSON.stringify([]));
+	return new AssetService(services, settings);
+};
 
 const settings = {
 	assetsFile: "./assets.json",
@@ -188,32 +198,25 @@ test.each([
 		error: 'Measurement "missing-measurement" not found.'
 	}
 ])(
-	"Loads references without resolving them and rejects them in validate: $error",
+	"Rejects unresolved asset references: $error",
 	({ devices, summary, error }) => {
-		mockReadFileSync.mockReturnValueOnce(
-			JSON.stringify([
-				{
-					id: "test-device",
-					name: "Test",
-					integration: IntegrationType.MatterIntegration,
-					type: "MatterLight",
-					icon: "test-icon",
-					measurements: []
-				}
-			])
-		);
-		mockReadFileSync.mockReturnValueOnce(JSON.stringify([]));
-		const service = new AssetService(services, settings);
-		mockReadFileSync.mockReturnValueOnce(
-			JSON.stringify([
-				{ id: "root", name: "Root", icon: "home", devices, summary }
-			])
-		);
-		service.assets = service.readAssetsFromFile();
-		expect(service.assets[0]?.deviceIds).toEqual(devices);
-		expect(() => {
-			service.validate();
-		}).toThrow(error);
+		const service = emptyService();
+
+		expect(() =>
+			service.build(
+				[
+					{
+						id: "test-device",
+						name: "Test",
+						integration: IntegrationType.MatterIntegration,
+						type: DeviceType.MatterLight,
+						icon: "test-icon",
+						measurements: []
+					}
+				],
+				[{ id: "root", name: "Root", icon: "home", devices, summary }]
+			)
+		).toThrow(error);
 	}
 );
 
@@ -462,12 +465,6 @@ const plugConfig = (measurements: object[]) =>
 		measurements
 	}) as unknown as DeviceConfig;
 
-const emptyService = () => {
-	mockReadFileSync.mockReturnValueOnce(JSON.stringify([]));
-	mockReadFileSync.mockReturnValueOnce(JSON.stringify([]));
-	return new AssetService(services, settings);
-};
-
 test("Builds measurements from the device type of the integration", () => {
 	const alarm = { name: "Liian suuri", type: "value.upper-limit", limit: 1 };
 	const device = emptyService().createDevice(
@@ -551,6 +548,7 @@ test("Old device configuration with the integration in type is rejected", () => 
 			}
 		])
 	);
+	mockReadFileSync.mockReturnValueOnce(JSON.stringify([]));
 
 	expect(() => new AssetService(services, settings)).toThrow(
 		'Invalid configuration for device "plug": missing "integration". "type" is the device type of the integration.'
@@ -574,4 +572,172 @@ test("Device types of each integration have unique types and measurement IDs", (
 			)
 		)
 	).toEqual(expect.arrayContaining(Object.values(DeviceType)));
+});
+
+const lampConfig = (actions: object[] = []) =>
+	({
+		id: "lamp",
+		integration: IntegrationType.MatterIntegration,
+		type: DeviceType.MatterLight,
+		name: "Lamp",
+		icon: "lightbulb",
+		measurements: [{ id: "1-6-0", name: "Tila", actions }]
+	}) as unknown as DeviceConfig;
+
+const roomConfig = {
+	id: "room",
+	name: "Room",
+	icon: "home",
+	devices: ["lamp"],
+	summary: {
+		devices: [{ id: "lamp", name: "Lamp", measurements: ["1-6-0"] }]
+	}
+};
+
+test("Saves devices and assets with backups and restarts", () => {
+	const restartServices = new ServiceLocator();
+	const requestRestart = vi
+		.spyOn(restartServices, "requestRestart")
+		.mockImplementation(() => undefined);
+	mockReadFileSync.mockReturnValueOnce(JSON.stringify([]));
+	mockReadFileSync.mockReturnValueOnce(JSON.stringify([]));
+	const service = new AssetService(restartServices, settings);
+	mockCopyFileSync.mockClear();
+	mockWriteFileSync.mockClear();
+
+	const devices = [
+		lampConfig([{ name: "Log", trigger: "onChange", script: "return 1;" }])
+	];
+	service.saveConfig(devices, [roomConfig]);
+
+	expect(mockCopyFileSync.mock.calls).toEqual([
+		["./devices.json", "./devices.json.bak"],
+		["./assets.json", "./assets.json.bak"]
+	]);
+	expect(mockWriteFileSync.mock.calls).toEqual([
+		["./devices.json", JSON.stringify(devices, null, "\t")],
+		["./assets.json", JSON.stringify([roomConfig], null, "\t")]
+	]);
+	expect(requestRestart).toHaveBeenCalledOnce();
+	// The running configuration changes only after the restart.
+	expect(service.getDevices()).toEqual([]);
+});
+
+test.each([
+	{
+		name: "unknown measurement",
+		devices: [
+			{
+				...lampConfig(),
+				measurements: [{ id: "missing" }]
+			}
+		],
+		assets: [],
+		error: 'unknown measurement "missing"'
+	},
+	{
+		name: "missing asset device",
+		devices: [],
+		assets: [roomConfig],
+		error: 'Device "lamp" not found.'
+	},
+	{
+		name: "duplicate device",
+		devices: [lampConfig(), lampConfig()],
+		assets: [],
+		error: "Duplicate device id found"
+	},
+	{
+		name: "script syntax error",
+		devices: [
+			lampConfig([
+				{ name: "Broken", trigger: "onChange", script: "if (" }
+			])
+		],
+		assets: [],
+		error: 'Invalid script in action "Broken" of "lamp/1-6-0"'
+	},
+	{
+		name: "invalid cron expression",
+		devices: [
+			{
+				...lampConfig(),
+				measurements: [
+					{
+						id: "1-6-0",
+						schedules: [
+							{
+								name: "Morning",
+								type: "cron",
+								options: { expression: "not a cron" },
+								value: true
+							}
+						]
+					}
+				]
+			} as unknown as DeviceConfig
+		],
+		assets: [],
+		error: 'Invalid cron expression in schedule "Morning" of "lamp/1-6-0".'
+	}
+])(
+	"Rejects saving with $name without writing",
+	({ devices, assets, error }) => {
+		const restartServices = new ServiceLocator();
+		const requestRestart = vi.spyOn(restartServices, "requestRestart");
+		mockReadFileSync.mockReturnValueOnce(JSON.stringify([]));
+		mockReadFileSync.mockReturnValueOnce(JSON.stringify([]));
+		const service = new AssetService(restartServices, settings);
+		mockCopyFileSync.mockClear();
+		mockWriteFileSync.mockClear();
+
+		expect(() => {
+			service.saveConfig(devices, assets);
+		}).toThrow(error);
+		expect(mockCopyFileSync).not.toHaveBeenCalled();
+		expect(mockWriteFileSync).not.toHaveBeenCalled();
+		expect(requestRestart).not.toHaveBeenCalled();
+	}
+);
+
+test("Saves turned off control only for controllable measurements", () => {
+	const restartServices = new ServiceLocator();
+	vi.spyOn(restartServices, "requestRestart").mockImplementation(
+		() => undefined
+	);
+	mockReadFileSync.mockReturnValueOnce(JSON.stringify([]));
+	mockReadFileSync.mockReturnValueOnce(JSON.stringify([]));
+	const service = new AssetService(restartServices, settings);
+	mockWriteFileSync.mockClear();
+
+	service.saveConfig(
+		[
+			plugConfig([
+				{ id: "relay0", controllable: false },
+				{ id: "power0", controllable: false }
+			])
+		],
+		[]
+	);
+
+	expect(JSON.parse(mockWriteFileSync.mock.calls[0]?.[1] as string)).toEqual([
+		expect.objectContaining({
+			measurements: [
+				{ id: "relay0", controllable: false },
+				{ id: "power0" }
+			]
+		})
+	]);
+});
+
+test("Restores the previous configuration from the backups", () => {
+	const service = emptyService();
+	mockCopyFileSync.mockClear();
+
+	service.restoreConfig();
+
+	expect(mockCopyFileSync.mock.calls).toEqual([
+		["./devices.json.bak", "./devices.json"],
+		["./assets.json.bak", "./assets.json"]
+	]);
 });

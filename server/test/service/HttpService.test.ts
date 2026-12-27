@@ -19,7 +19,12 @@ const mockServerOnce = vi.hoisted(() => vi.fn());
 const mockServerOff = vi.hoisted(() => vi.fn());
 const mockSocketsClose = vi.hoisted(() => vi.fn());
 const mockBroadcast = vi.hoisted(() => vi.fn());
-const assetListeners = new Map<string, () => void>();
+const listeners = new Map<string, (...args: unknown[]) => void>();
+const onListener = (event: string, listener: (...args: unknown[]) => void) => {
+	listeners.set(event, listener);
+};
+const mockSocketsOn = vi.hoisted(() => vi.fn());
+const mockAuthorize = vi.hoisted(() => vi.fn());
 const mockGetUser = vi.hoisted(() =>
 	vi.fn((username: string): { username: string } | null => ({ username }))
 );
@@ -72,7 +77,8 @@ vi.mock("socket.io", () => ({
 			use: function () {
 				return this as Server;
 			},
-			on: function () {
+			on: function (...args: unknown[]) {
+				mockSocketsOn(...args);
 				return this as Server;
 			},
 			sockets: { sockets: new Map(), emit: mockBroadcast },
@@ -82,7 +88,7 @@ vi.mock("socket.io", () => ({
 }));
 
 vi.mock("@thream/socketio-jwt", () => ({
-	authorize: vi.fn(),
+	authorize: mockAuthorize,
 	UnauthorizedError: vi.fn()
 }));
 
@@ -104,27 +110,27 @@ const services = new ServiceLocator(
 		[
 			"DataService",
 			{
-				on: () => {
-					/* Do nothing */
-				},
+				on: onListener,
 				readLatestValues: () => [{ value: 10 }]
 			} as unknown as DataService
 		],
 		[
+			"IntegrationService",
+			{
+				getFailedIntegrations: () => ["OpenWeatherIntegration"]
+			} as unknown as ServiceBase
+		],
+		[
 			"AlarmService",
 			{
-				on: () => {
-					/* Do nothing */
-				},
+				on: onListener,
 				getAlarms: () => [{ id: "test-alarm" }]
 			} as unknown as AlarmService
 		],
 		[
 			"AssetService",
 			{
-				on: (event: string, listener: () => void) => {
-					assetListeners.set(event, listener);
-				},
+				on: onListener,
 				getDevices: () => [{ id: "unassigned-device" }],
 				getAssets: () => [{ id: "test-asset" }]
 			} as unknown as AssetService
@@ -132,9 +138,7 @@ const services = new ServiceLocator(
 		[
 			"ShoppingListService",
 			{
-				on: () => {
-					/* Do nothing */
-				},
+				on: onListener,
 				getShoppingList: () => ({ items: [{ id: "item-1" }] }),
 				setShoppingList: mockSetShoppingList
 			} as unknown as ShoppingListService
@@ -236,7 +240,7 @@ test("Emits initial state on socket connection", () => {
 
 	service.onSocketConnected(mockSocket);
 
-	expect(mockEmit).toHaveBeenCalledTimes(6);
+	expect(mockEmit).toHaveBeenCalledTimes(7);
 	expect(mockEmit).toHaveBeenNthCalledWith(1, Messages.USER, {
 		username: "test"
 	});
@@ -255,6 +259,9 @@ test("Emits initial state on socket connection", () => {
 	expect(mockEmit).toHaveBeenNthCalledWith(6, Messages.SHOPPINGLIST, {
 		items: [{ id: "item-1" }]
 	});
+	expect(mockEmit).toHaveBeenNthCalledWith(7, Messages.FAILED_INTEGRATIONS, [
+		"OpenWeatherIntegration"
+	]);
 
 	expect(mockOn).toHaveBeenCalledWith(
 		Messages.SHOPPINGLIST,
@@ -267,7 +274,7 @@ test.each([Messages.DEVICE_UPDATED, Messages.MEASUREMENT_UPDATED])(
 	(event) => {
 		new HttpService(services, settings);
 		mockBroadcast.mockClear();
-		assetListeners.get(event)?.();
+		listeners.get(event)?.();
 		expect(mockBroadcast).toHaveBeenCalledWith(Messages.DEVICES, [
 			{ id: "unassigned-device" }
 		]);
@@ -309,3 +316,64 @@ test.each([
 		expect(mockCallback).toHaveBeenCalledWith(expectedStatus);
 	}
 );
+
+test.each([
+	{
+		event: Messages.VALUE_UPDATED,
+		args: ["device-1", "temperature", 21],
+		expected: [Messages.VALUE_UPDATED, "device-1", "temperature", 21]
+	},
+	{
+		event: Messages.SHOPPINGLIST,
+		args: [{ items: [] }],
+		expected: [Messages.SHOPPINGLIST, { items: [] }]
+	},
+	{
+		event: Messages.ALARMS,
+		args: [[{ id: "alarm-1" }]],
+		expected: [Messages.ALARMS, [{ id: "alarm-1" }]]
+	}
+])("Broadcasts $event to all sockets", ({ event, args, expected }) => {
+	new HttpService(services, settings);
+	mockBroadcast.mockClear();
+
+	listeners.get(event)?.(...args);
+
+	expect(mockBroadcast).toHaveBeenCalledWith(...expected);
+});
+
+test("Authenticates sockets and sends the initial state on connection", () => {
+	mockAuthorize.mockClear();
+	mockSocketsOn.mockClear();
+	const service = new HttpService(services, settings);
+	const onConnected = vi
+		.spyOn(service, "onSocketConnected")
+		.mockImplementation(() => undefined);
+	const onAuthentication = vi.spyOn(service, "onSocketAuthentication");
+	const options = mockAuthorize.mock.calls[0]?.[0] as {
+		secret: string;
+		onAuthentication: (token: { username: string }) => unknown;
+	};
+	const [event, onConnection] = mockSocketsOn.mock.calls[0] as [
+		string,
+		(socket: Socket) => void
+	];
+	const socket = {} as unknown as Socket;
+
+	expect(options.secret).toBe("test-secret");
+	options.onAuthentication({ username: "test" });
+	expect(onAuthentication).toHaveBeenCalledWith({ username: "test" });
+
+	expect(event).toBe("connection");
+	onConnection(socket);
+	expect(onConnected).toHaveBeenCalledWith(socket);
+});
+
+test("Reports the port and the connected sockets", () => {
+	const service = new HttpService(services, settings);
+
+	expect(service.getParameters()).toEqual([
+		{ name: "Port", value: 3000 },
+		{ name: "Connected sockets count", value: 0 }
+	]);
+});

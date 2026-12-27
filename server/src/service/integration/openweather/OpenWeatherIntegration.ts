@@ -92,7 +92,11 @@ export default class OpenWeatherIntegration extends IntegrationBase {
 			});
 		}, this.options.updateInterval);
 
-		await this.update();
+		try {
+			await this.update();
+		} catch (e) {
+			logger.error(e, "Failed to fetch weather data.");
+		}
 	}
 
 	override stop() {

@@ -1,6 +1,5 @@
 import { useContext, useId } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
-import SaveIcon from "@mui/icons-material/Save";
 import ChecklistIcon from "@mui/icons-material/Checklist";
 import InfoIcon from "@mui/icons-material/Info";
 import EditIcon from "@mui/icons-material/Edit";
@@ -29,6 +28,8 @@ import DeleteButton from "../common/DeleteButton";
 import FormRow from "../common/FormRow";
 import IdField from "../common/IdField";
 import ManagementHeader from "../common/ManagementHeader";
+import SaveButton from "../common/SaveButton";
+import { useSaveAssets, withItem } from "./assetsConfig";
 
 export default function DeviceEdit() {
 	const {
@@ -49,6 +50,15 @@ export default function DeviceEdit() {
 					devices.map((device) => device.id)
 				)
 			: "";
+	const saving = useSaveAssets("/system/devices");
+	const saveDisabledReason =
+		(isNew &&
+			idError(
+				draft.id,
+				devices.map((device) => device.id)
+			)) ||
+		(!draft.name && "Nimi on pakollinen.") ||
+		"";
 	const definition = findDeviceType(
 		deviceTypes,
 		draft.integration,
@@ -119,6 +129,9 @@ export default function DeviceEdit() {
 					className="grid"
 					onSubmit={(event) => {
 						event.preventDefault();
+						if (!saveDisabledReason && definition) {
+							saving.save(withItem(devices, draft), assets);
+						}
 					}}
 				>
 					<div className="grid-item full-width">
@@ -333,6 +346,14 @@ export default function DeviceEdit() {
 							</button>
 						</div>
 					</div>
+					{saving.error && (
+						<div
+							role="alert"
+							className="message error grid-item full-width"
+						>
+							Tallentaminen epäonnistui: {saving.error}
+						</div>
+					)}
 					<div className="buttons">
 						{!isNew && (
 							<DeleteButton
@@ -345,10 +366,10 @@ export default function DeviceEdit() {
 								}}
 							/>
 						)}
-						<button type="submit" disabled>
-							<SaveIcon />
-							<span>Tallenna</span>
-						</button>
+						<SaveButton
+							disabledReason={saveDisabledReason}
+							disabled={!definition || saving.saving}
+						/>
 					</div>
 				</form>
 			</section>

@@ -2,14 +2,22 @@ import { Router, type Request, type Response } from "express";
 import type ServiceLocator from "../../../ServiceLocator.ts";
 import {
 	HTTP_BAD_REQUEST,
+	HTTP_CONFLICT,
 	HTTP_INTERNAL_SERVER_ERROR,
-	HTTP_NOT_FOUND
+	HTTP_NOT_FOUND,
+	HTTP_NO_CONTENT
 } from "../../../../constants/Http.ts";
 import logger from "../../../../util/logger.ts";
 import IntegrationType, {
 	isIntegrationType
 } from "../../../../constants/IntegrationType.ts";
 import IntegrationService from "../../../integration/IntegrationService.ts";
+import type DeviceConfig from "../../../asset/DeviceConfig.ts";
+import type AssetConfig from "../../../asset/AssetConfig.ts";
+
+interface AssetsConfigRequest extends Request {
+	body: { devices?: unknown; assets?: unknown } | undefined;
+}
 
 export default function (services: ServiceLocator) {
 	const router = Router();
@@ -100,6 +108,43 @@ export default function (services: ServiceLocator) {
 			}))
 		);
 	});
+
+	// Saves devices and assets together, so that their references to each
+	// other are validated at once. Koti restarts to take them into use.
+	router.put(
+		"/system/assets-config",
+		(req: AssetsConfigRequest, res: Response) => {
+			const devices = req.body?.devices;
+			const assets = req.body?.assets;
+
+			if (!Array.isArray(devices) || !Array.isArray(assets)) {
+				res.sendStatus(HTTP_BAD_REQUEST);
+				return;
+			}
+
+			if (services.restartRequested) {
+				res.sendStatus(HTTP_CONFLICT);
+				return;
+			}
+
+			try {
+				services
+					.getAssetService()
+					.saveConfig(
+						devices as DeviceConfig[],
+						assets as AssetConfig[]
+					);
+			} catch (e) {
+				logger.warn(e, "Rejected devices and assets.");
+				res.status(HTTP_BAD_REQUEST).send({
+					message: e instanceof Error ? e.message : String(e)
+				});
+				return;
+			}
+
+			res.sendStatus(HTTP_NO_CONTENT);
+		}
+	);
 
 	return router;
 }

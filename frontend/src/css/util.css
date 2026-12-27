@@ -52,6 +52,10 @@
 	vertical-align: middle;
 }
 
+.danger-text {
+	color: var(--danger-color);
+}
+
 .clickable {
 	color: var(--highlight-color);
 	cursor: pointer;

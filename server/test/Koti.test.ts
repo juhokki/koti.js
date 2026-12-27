@@ -20,6 +20,28 @@ vi.mock("../src/service/pushapi/PushApiService.js");
 vi.mock("../src/service/scheduler/SchedulerService.js");
 vi.mock("../src/service/http/HttpService.js");
 
+test("Koti restarts when a service requests it, once", async () => {
+	const onRestart = vi.fn();
+	const koti = new Koti("settings.json", onRestart);
+
+	koti.services.requestRestart();
+	koti.services.requestRestart();
+
+	expect(onRestart).not.toHaveBeenCalled();
+	await new Promise((resolve) => setImmediate(resolve));
+	expect(onRestart).toHaveBeenCalledOnce();
+	expect(koti.services.restartRequested).toBe(true);
+});
+
+test("Restart requests are ignored without a restart handler", async () => {
+	const koti = new Koti("settings.json");
+
+	koti.services.requestRestart();
+	await new Promise((resolve) => setImmediate(resolve));
+
+	expect(koti.services.restartHandler).toBe(null);
+});
+
 test("Koti is created", () => {
 	const koti = new Koti("settings.json");
 	expect(koti).not.toBe(null);

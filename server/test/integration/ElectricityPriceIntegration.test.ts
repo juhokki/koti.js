@@ -7,6 +7,7 @@ import type DataService from "../../src/service/data/DataService.js";
 import type AssetService from "../../src/service/asset/AssetService.js";
 import type ServiceBase from "../../src/service/ServiceBase.js";
 import IntegrationType from "../../src/constants/IntegrationType.js";
+import logger from "../../src/util/logger.js";
 
 const mockFetch = vi.hoisted(() => vi.fn());
 const mockWrite = vi.hoisted(() => vi.fn());
@@ -220,6 +221,27 @@ test("ElectricityPriceIntegration stop stops the task", async () => {
 	await integration.stop();
 
 	expect(mockTaskStop).toHaveBeenCalled();
+});
+
+test("ElectricityPriceIntegration starts and logs when the first fetch fails", async () => {
+	const integration = new ElectricityPriceIntegration(services, settings);
+	const errorSpy = vi
+		.spyOn(logger, "error")
+		.mockImplementation(() => undefined);
+
+	mockResponse([], false, 500);
+
+	await expect(integration.start()).resolves.toBeUndefined();
+
+	expect(errorSpy).toHaveBeenCalledWith(
+		expect.any(Error),
+		"Failed to fetch electricity prices."
+	);
+	expect(integration.task).toBeDefined();
+	expect(integration.lastUpdated).toBeUndefined();
+
+	errorSpy.mockRestore();
+	await integration.stop();
 });
 
 test("Throws error when control is not implemented", async () => {

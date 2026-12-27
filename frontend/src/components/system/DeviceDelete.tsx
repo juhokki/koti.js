@@ -6,12 +6,13 @@ import {
 	type DeviceDraftContext
 } from "./DeviceManagement";
 import DeleteConfirmation from "../common/DeleteConfirmation";
+import { useRestartingSave, withoutItem } from "./assetsConfig";
 
-// Deleting is not available until device management can save. Devices used
-// in an asset cannot be deleted.
+// Devices used in an asset cannot be deleted.
 export default function DeviceDelete() {
 	const { draft, path, isNew } = useOutletContext<DeviceDraftContext>();
-	const { assets } = useContext(AssetsContext);
+	const { assets, devices } = useContext(AssetsContext);
+	const save = useRestartingSave();
 	const unavailable = isNew
 		? "Laitetta ei löytynyt."
 		: deviceDeleteBlocker(draft.id, assets);
@@ -19,7 +20,9 @@ export default function DeviceDelete() {
 		<DeleteConfirmation
 			title="Poista laite"
 			backPath={path}
+			donePath="/system/devices"
 			unavailable={unavailable}
+			onDelete={() => save(withoutItem(devices, draft.id), assets)}
 		>
 			{!unavailable && (
 				<p>Haluatko varmasti poistaa laitteen {draft.name}?</p>

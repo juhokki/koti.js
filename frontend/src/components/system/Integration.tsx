@@ -1,10 +1,11 @@
-import { useState, useEffect } from "react";
+import { useContext, useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import IconAction from "../common/IconAction";
 import SettingsIcon from "@mui/icons-material/Settings";
 import SystemApi from "../../api/SystemApi";
 import { IntegrationInfo } from "../../interface/IntegrationInfo";
+import { AppContext } from "../../context/AppContext";
 
 const getParameterUrl = (value: string | number) => {
 	if (typeof value !== "string") {
@@ -24,6 +25,8 @@ const getParameterUrl = (value: string | number) => {
 export default function Integration() {
 	const navigate = useNavigate();
 	const { name } = useParams();
+	const { failedIntegrations = [] } = useContext(AppContext);
+	const failed = name !== undefined && failedIntegrations.includes(name);
 	const goBack = () => {
 		Promise.resolve(navigate("/system")).catch(console.log);
 	};
@@ -104,7 +107,15 @@ export default function Integration() {
 															{parameter.name}
 														</span>
 													</th>
-													<td className="centered">
+													<td
+														className={
+															failed &&
+															parameter.name ===
+																"Status"
+																? "centered danger-text"
+																: "centered"
+														}
+													>
 														<span>
 															{url ? (
 																<button

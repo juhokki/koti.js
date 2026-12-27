@@ -282,3 +282,28 @@ test.each([
 		await expect(request).rejects.toThrow(message);
 	}
 );
+
+test("SystemApi saves devices and assets and reports the server's message", async () => {
+	mockFetch
+		.mockResolvedValueOnce(createResponse(null, 204))
+		.mockResolvedValueOnce(
+			createResponse({ message: 'Device "lamp" not found.' }, 400)
+		)
+		.mockResolvedValueOnce(createResponse(null, 409));
+
+	await SystemApi.saveAssetsConfig([], []);
+	expect(mockFetch).toHaveBeenCalledWith("/api/system/assets-config", {
+		method: "PUT",
+		headers: {
+			Authorization: "Bearer test-token",
+			"Content-Type": "application/json"
+		},
+		body: JSON.stringify({ devices: [], assets: [] })
+	});
+	await expect(SystemApi.saveAssetsConfig([], [])).rejects.toThrow(
+		'Device "lamp" not found.'
+	);
+	await expect(SystemApi.saveAssetsConfig([], [])).rejects.toThrow(
+		"Request failed with status 409"
+	);
+});

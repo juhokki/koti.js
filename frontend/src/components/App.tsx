@@ -16,6 +16,7 @@ import { AssetsContextProvider } from "../context/AssetsContext";
 import { ValuesContextProvider } from "../context/ValuesContext";
 import { ShoppingListContextProvider } from "../context/ShoppingListContext";
 import { AlarmsContextProvider } from "../context/AlarmsContext";
+import RestartScreen from "./common/RestartScreen";
 import Home from "./home/Home";
 import User from "./user/User";
 import UserDetails from "./user/UserDetails";
@@ -173,6 +174,7 @@ export default function App() {
 							<ShoppingListContextProvider>
 								<AlarmsContextProvider>
 									<PullToRefresh />
+									<RestartScreen />
 									{getHeader()}
 									<Routes>
 										<Route path="/" element={<Home />} />

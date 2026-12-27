@@ -26,6 +26,41 @@ export interface Device {
 	onlineStatus: DeviceOnlineStatus;
 }
 
+// Configuration of an asset, as saved by the server.
+export interface AssetConfig {
+	id: string;
+	name: string;
+	icon: string;
+	links: string[];
+	devices: string[];
+	summary?: {
+		devices: {
+			id: string;
+			name: string;
+			measurements: string[];
+		}[];
+	};
+}
+
+// Configuration of a device, as saved by the server. The other properties of
+// measurements come from the device type.
+export interface DeviceConfig {
+	id: string;
+	integration: IntegrationType;
+	type: DeviceType;
+	name: string;
+	icon: string;
+	measurements: {
+		id: string;
+		name: string;
+		// Only false is allowed: turns off control.
+		controllable?: false;
+		actions: ActionConfig[];
+		alarms: AlarmConfig[];
+		schedules: ScheduleConfig[];
+	}[];
+}
+
 export enum IntegrationType {
 	MatterIntegration = "MatterIntegration",
 	ShellyIntegration = "ShellyIntegration",

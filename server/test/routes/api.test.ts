@@ -21,10 +21,15 @@ const mockGetEnabledIntegrations = vi.fn();
 const mockGetIntegrationParameters = vi.fn();
 const mockGetServiceParameters = vi.fn();
 const mockReadDeviceValues = vi.fn();
+const mockSaveConfig = vi.fn();
 
 const services = new ServiceLocator(
 	new Map([
 		["UserService", {} as unknown as UserService],
+		[
+			"AssetService",
+			{ saveConfig: mockSaveConfig } as unknown as ServiceBase
+		],
 		["AlarmService", {} as unknown as AlarmService],
 		["RecipeService", {} as unknown as ServiceBase],
 		[
@@ -337,4 +342,44 @@ test("Returns an error when controlling a value fails", async () => {
 
 	expect(response.status).toBe(500);
 	expect(response.text).toBe("Failed to control value.");
+});
+
+test("Saves devices and assets", async () => {
+	const app = express();
+
+	app.use(express.json());
+	app.use(getApiRouter(services));
+
+	const devices = [{ id: "lamp" }];
+	const assets = [{ id: "room" }];
+
+	/* eslint-disable */
+	const missing = await (request(app) as TestAgent)
+		.put("/system/assets-config")
+		.send({ devices });
+	mockSaveConfig.mockImplementationOnce(() => {
+		throw new Error('Device "lamp" not found.');
+	});
+	const invalid = await (request(app) as TestAgent)
+		.put("/system/assets-config")
+		.send({ devices, assets });
+	const saved = await (request(app) as TestAgent)
+		.put("/system/assets-config")
+		.send({ devices, assets });
+	services.restartRequested = true;
+	const restarting = await (request(app) as TestAgent)
+		.put("/system/assets-config")
+		.send({ devices, assets });
+	services.restartRequested = false;
+	/* eslint-enable */
+
+	expect(missing.status).toBe(400);
+	expect(invalid.status).toBe(400);
+	expect(invalid.body).toStrictEqual({
+		message: 'Device "lamp" not found.'
+	});
+	expect(saved.status).toBe(204);
+	expect(restarting.status).toBe(409);
+	expect(mockSaveConfig).toHaveBeenCalledTimes(2);
+	expect(mockSaveConfig).toHaveBeenLastCalledWith(devices, assets);
 });

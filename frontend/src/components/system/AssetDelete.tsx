@@ -3,12 +3,13 @@ import { useOutletContext } from "react-router-dom";
 import { AssetsContext } from "../../context/AssetsContext";
 import { deleteBlocker, type AssetDraftContext } from "./AssetManagement";
 import DeleteConfirmation from "../common/DeleteConfirmation";
+import { useRestartingSave, withoutItem } from "./assetsConfig";
 
-// Deleting is not available until asset management can save. The root asset
-// and sub-assets of other assets cannot be deleted.
+// The root asset and sub-assets of other assets cannot be deleted.
 export default function AssetDelete() {
 	const { draft, path, isNew } = useOutletContext<AssetDraftContext>();
-	const { assets } = useContext(AssetsContext);
+	const { assets, devices } = useContext(AssetsContext);
+	const save = useRestartingSave();
 	const unavailable = isNew
 		? "Kohdetta ei löytynyt."
 		: deleteBlocker(draft.id, assets);
@@ -16,7 +17,9 @@ export default function AssetDelete() {
 		<DeleteConfirmation
 			title="Poista kohde"
 			backPath={path}
+			donePath="/system/assets"
 			unavailable={unavailable}
+			onDelete={() => save(devices, withoutItem(assets, draft.id))}
 		>
 			{!unavailable && (
 				<p>Haluatko varmasti poistaa kohteen {draft.name}?</p>

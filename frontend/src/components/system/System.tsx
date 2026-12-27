@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useContext, useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import AccountTreeIcon from "@mui/icons-material/AccountTree";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
@@ -9,6 +9,7 @@ import SettingsIcon from "@mui/icons-material/Settings";
 import TimerIcon from "@mui/icons-material/Timer";
 import SystemApi from "../../api/SystemApi";
 import { SystemState } from "../../interface/SystemState";
+import { AppContext } from "../../context/AppContext";
 
 function formatUptime(uptime: number): string {
 	const totalSeconds = Math.floor(uptime);
@@ -33,6 +34,7 @@ function formatFreeDiskPercentage(free: number, size: number): string {
 
 export default function System() {
 	const navigate = useNavigate();
+	const { failedIntegrations = [] } = useContext(AppContext);
 	const goBack = () => {
 		Promise.resolve(navigate("/")).catch(console.log);
 	};
@@ -220,7 +222,13 @@ export default function System() {
 						</table>
 					</div>
 					<div className="grid-item">
-						<h3 className="centered underline">
+						<h3
+							className={
+								failedIntegrations.length > 0
+									? "danger centered underline"
+									: "centered underline"
+							}
+						>
 							<ExtensionIcon />
 							<span>Integraatiot</span>
 						</h3>
@@ -228,7 +236,15 @@ export default function System() {
 							<tbody>
 								{stats.integrations.map((name) => (
 									<tr key={name}>
-										<th className="centered">
+										<th
+											className={
+												failedIntegrations.includes(
+													name
+												)
+													? "centered danger-text"
+													: "centered"
+											}
+										>
 											<span>
 												{name.replace(
 													/([a-z])([A-Z])/g,
@@ -264,7 +280,15 @@ export default function System() {
 							<tbody>
 								{stats.services.map((name) => (
 									<tr key={name}>
-										<th className="centered">
+										<th
+											className={
+												failedIntegrations.includes(
+													name
+												)
+													? "centered danger-text"
+													: "centered"
+											}
+										>
 											<span>
 												{name.replace(
 													/([a-z])([A-Z])/g,

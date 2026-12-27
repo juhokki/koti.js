@@ -22,11 +22,12 @@ export default class Koti {
 	running = false;
 	services: ServiceLocator;
 
-	constructor(configDir: string) {
+	constructor(configDir: string, onRestart?: () => void) {
 		const configPath = path.join(configDir, SERVICES_CONFIG_FILE_NAME);
 		const config = readConfigFile<ServicesConfig>(configPath);
 
 		this.services = this.buildServices(config);
+		this.services.restartHandler = onRestart ?? null;
 	}
 
 	buildServices(config: ServicesConfig): ServiceLocator {

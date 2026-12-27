@@ -6,6 +6,7 @@ import AssetView from "../../src/components/assets/AssetView";
 import Home from "../../src/components/home/Home";
 import { AlarmsContext } from "../../src/context/AlarmsContext";
 import { AssetsContext } from "../../src/context/AssetsContext";
+import { AppContext } from "../../src/context/AppContext";
 import {
 	ValuesContext,
 	ValueContextEmitter
@@ -154,8 +155,40 @@ test("Home navigation exposes app sections and active alarm styling", () => {
 	expect(screen.getByText("Hälytykset").closest("h3")?.className).toContain(
 		"danger"
 	);
+	expect(
+		screen.getByText("Järjestelmä").closest("h3")?.className
+	).not.toContain("danger");
 	fireEvent.click(screen.getByText("Kodinohjaus"));
 	expect(screen.getByText("Assets route")).toBeTruthy();
+});
+
+test("Home marks the system when an integration has failed to start", () => {
+	render(
+		<AppContext.Provider
+			value={{
+				connected: true,
+				failedIntegrations: ["ShellyIntegration"]
+			}}
+		>
+			<AlarmsContext.Provider value={{ alarms: [] }}>
+				<MemoryRouter initialEntries={["/"]}>
+					<Routes>
+						<Route path="/" element={<Home />} />
+						<Route path="/system/*" element={<p>System route</p>} />
+					</Routes>
+				</MemoryRouter>
+			</AlarmsContext.Provider>
+		</AppContext.Provider>
+	);
+
+	expect(screen.getByText("Järjestelmä").closest("h3")?.className).toContain(
+		"danger"
+	);
+	expect(
+		screen.getByText("Hälytykset").closest("h3")?.className
+	).not.toContain("danger");
+	fireEvent.click(screen.getByText("Järjestelmä"));
+	expect(screen.getByText("System route")).toBeTruthy();
 });
 
 test("The asset wildcard route renders root and navigates through its links", async () => {

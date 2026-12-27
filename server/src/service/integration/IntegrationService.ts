@@ -41,6 +41,8 @@ const integrationClasses: Record<
 export default class IntegrationService extends ServiceBase {
 	options: IntegrationServiceSettings;
 	integrations: Map<string, IntegrationBase>;
+	// Error messages of integrations that failed to start, by name.
+	failures = new Map<string, string>();
 
 	constructor(services: ServiceLocator, options: IntegrationServiceSettings) {
 		super(services);
@@ -58,12 +60,23 @@ export default class IntegrationService extends ServiceBase {
 		];
 	}
 
+	// An integration that fails to start does not stop the others or Koti.
+	// The failure is logged and shown with the integration.
 	override async start() {
-		for (const integration of this.integrations.values()) {
-			logger.info(
-				`Starting integration ${integration.constructor.name}.`
-			);
-			await integration.start();
+		this.failures.clear();
+
+		for (const [name, integration] of this.integrations) {
+			logger.info(`Starting integration ${name}.`);
+
+			try {
+				await integration.start();
+			} catch (e) {
+				logger.error(e, `Failed to start integration ${name}.`);
+				this.failures.set(
+					name,
+					e instanceof Error ? e.message : String(e)
+				);
+			}
 		}
 	}
 
@@ -165,8 +178,25 @@ export default class IntegrationService extends ServiceBase {
 		return Array.from(this.integrations.keys());
 	}
 
+	// Names of integrations that failed to start.
+	getFailedIntegrations(): string[] {
+		return Array.from(this.failures.keys());
+	}
+
 	getIntegrationParameters(name: string): IntegrationParameter[] {
-		return this.get(name).getParameters();
+		const integration = this.get(name);
+		const failure = this.failures.get(name);
+
+		return [
+			{
+				name: "Status",
+				value:
+					failure === undefined
+						? "Running"
+						: `Failed to start: ${failure}`
+			},
+			...integration.getParameters()
+		];
 	}
 
 	// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters

@@ -6,11 +6,13 @@ import ShoppingCartIcon from "@mui/icons-material/ShoppingCart";
 import RestaurantMenuIcon from "@mui/icons-material/RestaurantMenu";
 import SettingsIcon from "@mui/icons-material/Settings";
 import { AlarmsContext } from "../../context/AlarmsContext";
+import { AppContext } from "../../context/AppContext";
 
 export default function Home() {
 	const navigate = useNavigate();
 	const context = useContext(AlarmsContext);
 	const alarms = context.alarms;
+	const { failedIntegrations } = useContext(AppContext);
 	const goToAssets = () => {
 		Promise.resolve(navigate("/assets/")).catch(console.log);
 	};
@@ -61,7 +63,14 @@ export default function Home() {
 				</h3>
 			</div>
 			<div className="grid-item">
-				<h3 onClick={goToSystem} className="centered clickable">
+				<h3
+					onClick={goToSystem}
+					className={
+						failedIntegrations && failedIntegrations.length > 0
+							? "danger centered clickable"
+							: "centered clickable"
+					}
+				>
 					<SettingsIcon />
 					<span>Järjestelmä</span>
 				</h3>

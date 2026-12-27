@@ -90,16 +90,24 @@ export default class ShellyIntegration extends IntegrationBase {
 		];
 	}
 
+	onDiscover = (shellyDevice: ShellyDevice) => {
+		this.onDeviceDiscovered(shellyDevice);
+	};
+
 	override start() {
-		shellyClient.on("discover", (shellyDevice) => {
-			this.onDeviceDiscovered(shellyDevice);
-		});
+		shellyClient.on("discover", this.onDiscover);
 
 		return shellyClient.start();
 	}
 
+	// The Shelly client is shared by the whole process. Leave it as it was
+	// before start, so that a restarted integration discovers the devices
+	// again.
 	override stop() {
 		shellyClient.stop();
+		shellyClient.removeListener("discover", this.onDiscover);
+		shellyClient.removeAllDevices();
+		this.deviceHandlers.clear();
 
 		return Promise.resolve();
 	}

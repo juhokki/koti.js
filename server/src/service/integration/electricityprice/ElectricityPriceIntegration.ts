@@ -120,7 +120,11 @@ export default class ElectricityPriceIntegration extends IntegrationBase {
 			});
 		});
 
-		await this.update();
+		try {
+			await this.update();
+		} catch (e) {
+			logger.error(e, "Failed to fetch electricity prices.");
+		}
 	}
 
 	override async stop() {

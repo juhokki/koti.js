@@ -36,6 +36,7 @@ import {
 } from "../../src/interface/Asset";
 import type { ShoppingList } from "../../src/interface/ShoppingList";
 import type { User } from "../../src/interface/User";
+import RestartScreen from "../../src/components/common/RestartScreen";
 
 const mockSocketOn = vi.hoisted(() => vi.fn());
 const mockSocketOff = vi.hoisted(() => vi.fn());
@@ -82,7 +83,7 @@ const sampleShoppingList: ShoppingList = {
 };
 
 function ContextConsumer() {
-	const { connected } = useContext(AppContext);
+	const { connected, failedIntegrations } = useContext(AppContext);
 	const { user } = useContext(UserContext);
 	const { assets, devices, loading } = useContext(AssetsContext);
 	const { alarms } = useContext(AlarmsContext);
@@ -96,6 +97,9 @@ function ContextConsumer() {
 			</span>
 			<span data-testid="assets-loading">{String(loading)}</span>
 			<span data-testid="connected">{String(connected)}</span>
+			<span data-testid="failed-integrations">
+				{failedIntegrations?.join(",")}
+			</span>
 			<span data-testid="user">{user?.username ?? "none"}</span>
 			<span data-testid="assets">
 				{assets.map((item) => item.name).join(",")}
@@ -161,6 +165,12 @@ test("Receives connection, user, asset, alarm, and shopping-list socket events",
 		handlers.get(Messages.USER)?.(user);
 	});
 	act(() => {
+		handlers.get(Messages.FAILED_INTEGRATIONS)?.(["ShellyIntegration"]);
+	});
+	expect(screen.getByTestId("failed-integrations").textContent).toBe(
+		"ShellyIntegration"
+	);
+	act(() => {
 		handlers.get(Messages.ASSETS)?.([asset]);
 	});
 	expect(screen.getByTestId("assets-loading").textContent).toBe("true");
@@ -190,6 +200,7 @@ test("Receives connection, user, asset, alarm, and shopping-list socket events",
 
 	expect(mockSocketOff).toHaveBeenCalledWith(Messages.CONNECT);
 	expect(mockSocketOff).toHaveBeenCalledWith(Messages.DISCONNECT);
+	expect(mockSocketOff).toHaveBeenCalledWith(Messages.FAILED_INTEGRATIONS);
 	expect(mockSocketOff).toHaveBeenCalledWith(Messages.USER);
 	expect(mockSocketOff).toHaveBeenCalledWith(Messages.ASSETS);
 	expect(mockSocketOff).toHaveBeenCalledWith(
@@ -227,4 +238,93 @@ test("Reports shopping-list socket acknowledgement success and failure", () => {
 	expect(screen.getByTestId("save-result").textContent).toBe(
 		"Failed to update shopping list"
 	);
+});
+
+function RestartConsumer() {
+	const { restarting, expectRestart } = useContext(AssetsContext);
+	const [accepted, setAccepted] = useState<(() => void) | null>(null);
+	return (
+		<div>
+			<RestartScreen />
+			<span data-testid="restarting">{String(restarting)}</span>
+			<button
+				onClick={() => {
+					const restart = expectRestart?.();
+					setAccepted(() => restart ?? null);
+				}}
+			>
+				Send
+			</button>
+			<button onClick={() => accepted?.()}>Accept</button>
+		</div>
+	);
+}
+
+function renderRestart() {
+	mockSocketOn.mockImplementation(
+		(event: string, callback: (...args: unknown[]) => void) => {
+			handlers.set(event, callback);
+		}
+	);
+	render(
+		<AppContextProvider>
+			<AssetsContextProvider>
+				<RestartConsumer />
+			</AssetsContextProvider>
+		</AppContextProvider>
+	);
+	const emit = (event: string, ...args: unknown[]) => {
+		act(() => {
+			handlers.get(event)?.(...args);
+		});
+	};
+	emit(Messages.CONNECT);
+	emit(Messages.ASSETS, [asset]);
+	return emit;
+}
+
+const restarting = () => screen.getByTestId("restarting").textContent;
+
+test("Shows the restart screen from an accepted save until the assets are received after reconnecting", () => {
+	const emit = renderRestart();
+
+	fireEvent.click(screen.getByRole("button", { name: "Send" }));
+	expect(restarting()).toBe("false");
+	fireEvent.click(screen.getByRole("button", { name: "Accept" }));
+	expect(restarting()).toBe("true");
+	expect(screen.getByRole("status").textContent).toBe(
+		"Tallennettu. Palvelin käynnistyy uudelleen."
+	);
+	// Assets received before the restart do not end it.
+	emit(Messages.ASSETS, [asset]);
+	expect(restarting()).toBe("true");
+	emit(Messages.DISCONNECT);
+	emit(Messages.CONNECT);
+	expect(restarting()).toBe("true");
+	emit(Messages.ASSETS, [asset]);
+	expect(restarting()).toBe("false");
+	expect(screen.queryByRole("status")).toBeNull();
+});
+
+test("A restart that disconnects before the save is accepted is still waited for", () => {
+	const emit = renderRestart();
+
+	fireEvent.click(screen.getByRole("button", { name: "Send" }));
+	emit(Messages.DISCONNECT);
+	fireEvent.click(screen.getByRole("button", { name: "Accept" }));
+	expect(restarting()).toBe("true");
+	emit(Messages.CONNECT);
+	emit(Messages.ASSETS, [asset]);
+	expect(restarting()).toBe("false");
+});
+
+test("No restart screen is shown when the server is back before the save is accepted", () => {
+	const emit = renderRestart();
+
+	fireEvent.click(screen.getByRole("button", { name: "Send" }));
+	emit(Messages.DISCONNECT);
+	emit(Messages.CONNECT);
+	emit(Messages.ASSETS, [asset]);
+	fireEvent.click(screen.getByRole("button", { name: "Accept" }));
+	expect(restarting()).toBe("false");
 });
