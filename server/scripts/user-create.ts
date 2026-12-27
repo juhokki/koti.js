@@ -1,6 +1,6 @@
 import crypto from "crypto";
-import type ServicesConfig from "../src/service/ServicesConfig.js";
-import { readConfigFile } from "../src/util/FileUtil.js";
+import type ServicesConfig from "../src/service/ServicesConfig.ts";
+import { readConfigFile } from "../src/util/FileUtil.ts";
 
 const username = process.argv[2];
 const password = process.argv[3];

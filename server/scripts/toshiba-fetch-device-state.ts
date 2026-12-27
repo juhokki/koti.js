@@ -1,8 +1,8 @@
-import ServiceLocator from "../src/service/ServiceLocator.js";
-import type IntegrationConfig from "../src/service/integration/IntegrationConfig.js";
-import ToshibaAcIntegration from "../src/service/integration/toshiba/ToshibaAcIntegration.js";
-import type ToshibaAcIntegrationSettings from "../src/service/integration/toshiba/ToshibaAcIntegrationConfig.js";
-import { readConfigFile } from "../src/util/FileUtil.js";
+import ServiceLocator from "../src/service/ServiceLocator.ts";
+import type IntegrationConfig from "../src/service/integration/IntegrationConfig.ts";
+import ToshibaAcIntegration from "../src/service/integration/toshiba/ToshibaAcIntegration.ts";
+import type ToshibaAcIntegrationSettings from "../src/service/integration/toshiba/ToshibaAcIntegrationConfig.ts";
+import { readConfigFile } from "../src/util/FileUtil.ts";
 
 try {
 	const config = readConfigFile<IntegrationConfig[]>(
