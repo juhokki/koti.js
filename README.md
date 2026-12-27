@@ -4,18 +4,21 @@ Koti.js is a home automation platform for monitoring sensors, controlling device
 
 It combines a Node.js backend, a React frontend, and multiple hardware bridges so Bluetooth, RF, and network-connected devices can be used through one interface.
 
+Project page: https://juhokki.github.io/koti.js/
+
 ## Features
 
-- [Matter devices](server/src/service/integration/matter/MatterIntegration.ts)
-- [OpenWeather integration](server/src/service/integration/openweather/OpenWeatherIntegration.ts)
-- [REST API](server/src/service/integration/rest/RestApiIntegration.ts)
+- [Matter devices](server/src/service/integration/matter/README.md)
+- [OpenWeather integration](server/src/service/integration/openweather/README.md)
+- [REST API](server/src/service/integration/rest/README.md)
 - RuuviTag sensors through [ruuvi-sensor](ruuvi-sensor/) or [python-ruuvi-sensor](python-ruuvi-sensor/)
 - 433 MHz communication through [rtl433-doorbell-relay](rtl433-doorbell-relay/) and [sonoff-rf-bridge-r2](sonoff-rf-bridge-r2/)
-- [Shelly devices](server/src/service/integration/shelly/ShellyIntegration.ts)
-- [Toshiba heat pump integration](server/src/service/integration/toshiba/ToshibaAcIntegration.ts)
+- [Shelly devices](server/src/service/integration/shelly/README.md)
+- [Toshiba heat pump integration](server/src/service/integration/toshiba/README.md) (not finished)
+- [Electricity price](server/src/service/integration/electricityprice/README.md)
+- [LibreLinkUp glucose readings](server/src/service/integration/librelinkup/README.md)
 - A shared multi-user shopping list with real-time WebSocket updates.
 - A recipe feature with integration to shopping list.
-- Electricity price.
 
 ## Quick Start
 
@@ -52,6 +55,7 @@ cd server && npm run start
 - `python-ruuvi-sensor/`: Python port of `ruuvi-sensor`
 - `rtl433-doorbell-relay/`: 433 MHz doorbell event relay
 - `sonoff-rf-bridge-r2/`: Sonoff RF Bridge configuration
+- `docs/`: project page, published with GitHub Pages
 
 ## Additional Insights
 

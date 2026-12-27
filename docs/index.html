@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="theme-color" content="#1e1e2f" />
+		<meta name="color-scheme" content="dark only" />
+		<meta
+			name="description"
+			content="Koti.js is a self-hosted home automation platform for sensors, devices, alarms and automations, with a shared shopping list and recipes."
+		/>
+		<meta property="og:title" content="Koti.js – self-hosted home automation" />
+		<meta
+			property="og:description"
+			content="Sensors, devices, alarms and automations for your home in one web app you run yourself."
+		/>
+		<meta property="og:type" content="website" />
+		<link rel="icon" href="icon.png" />
+		<link
+			href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap"
+			rel="stylesheet"
+		/>
+		<title>Koti.js – self-hosted home automation</title>
+		<style>
+			:root {
+				--background-color: #1e1e2f;
+				--box-background-color: #2e3149;
+				--sub-box-background-color: #292b40;
+				--font-color: #fff;
+				--muted-color: #b7bad3;
+				--highlight-color: #30bced;
+				--button-color: #13aade;
+				--danger-color: #df1c44;
+				--success-color: #1fa95b;
+				--radius: 8px;
+				--width: 1080px;
+			}
+
+			* {
+				box-sizing: border-box;
+			}
+
+			html {
+				scroll-behavior: smooth;
+			}
+
+			body {
+				margin: 0;
+				background: var(--background-color);
+				color: var(--font-color);
+				font-family: "Poppins", system-ui, sans-serif;
+				font-weight: 300;
+				line-height: 1.6;
+			}
+
+			a {
+				color: var(--highlight-color);
+			}
+
+			a:focus-visible {
+				outline: 2px solid var(--highlight-color);
+				outline-offset: 3px;
+			}
+
+			h1,
+			h2,
+			h3 {
+				font-weight: 600;
+				line-height: 1.2;
+				margin: 0 0 12px;
+			}
+
+			h2 {
+				font-size: clamp(1.6rem, 3vw, 2.1rem);
+			}
+
+			h3 {
+				font-size: 1.1rem;
+			}
+
+			p {
+				margin: 0 0 12px;
+			}
+
+			.container {
+				max-width: var(--width);
+				margin: 0 auto;
+				padding: 0 20px;
+			}
+
+			header {
+				padding: 20px 0;
+			}
+
+			nav {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 16px;
+			}
+
+			.brand {
+				display: flex;
+				align-items: center;
+				gap: 10px;
+				color: var(--font-color);
+				font-weight: 600;
+				font-size: 1.2rem;
+				text-decoration: none;
+			}
+
+			.nav-links {
+				display: flex;
+				gap: 20px;
+			}
+
+			.nav-links a {
+				color: var(--muted-color);
+				text-decoration: none;
+			}
+
+			.nav-links a:hover {
+				color: var(--font-color);
+			}
+
+			.hero {
+				display: grid;
+				grid-template-columns: 1.1fr 1fr;
+				gap: 48px;
+				align-items: center;
+				padding-top: 56px;
+				padding-bottom: 80px;
+			}
+
+			.hero h1 {
+				font-size: clamp(2.2rem, 5vw, 3.4rem);
+			}
+
+			.hero h1 span {
+				color: var(--highlight-color);
+			}
+
+			.lead {
+				font-size: 1.15rem;
+				color: var(--muted-color);
+				max-width: 34em;
+			}
+
+			.buttons {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 12px;
+				margin-top: 28px;
+			}
+
+			.button {
+				display: inline-block;
+				padding: 12px 22px;
+				border-radius: var(--radius);
+				font-weight: 400;
+				text-decoration: none;
+				color: var(--font-color);
+				background: var(--box-background-color);
+			}
+
+			.button.primary {
+				background: var(--button-color);
+			}
+
+			.button:hover {
+				filter: brightness(1.1);
+			}
+
+			/* An illustration of the app's home view. */
+			.preview {
+				background: var(--sub-box-background-color);
+				border-radius: 16px;
+				padding: 16px;
+				box-shadow: 0 24px 60px rgb(0 0 0 / 35%);
+			}
+
+			.preview-grid {
+				display: grid;
+				grid-template-columns: 1fr 1fr;
+				gap: 10px;
+			}
+
+			.tile {
+				background: var(--box-background-color);
+				border-radius: var(--radius);
+				padding: 14px;
+			}
+
+			.tile-title {
+				font-size: 0.8rem;
+				color: var(--muted-color);
+			}
+
+			.tile-value {
+				font-size: 1.6rem;
+				font-weight: 400;
+			}
+
+			.tile-value small {
+				font-size: 0.85rem;
+				color: var(--muted-color);
+			}
+
+			.tile.alarm .tile-title {
+				color: var(--danger-color);
+			}
+
+			.tile.wide {
+				grid-column: span 2;
+			}
+
+			.bars {
+				display: flex;
+				align-items: flex-end;
+				gap: 4px;
+				height: 54px;
+				margin-top: 8px;
+			}
+
+			.bars span {
+				flex: 1;
+				border-radius: 2px;
+				background: var(--highlight-color);
+				opacity: 0.85;
+			}
+
+			.bars span.now {
+				background: var(--success-color);
+			}
+
+			.switch {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				margin-top: 6px;
+			}
+
+			.toggle {
+				width: 40px;
+				height: 22px;
+				border-radius: 11px;
+				background: var(--button-color);
+				position: relative;
+			}
+
+			.toggle::after {
+				content: "";
+				position: absolute;
+				top: 3px;
+				right: 3px;
+				width: 16px;
+				height: 16px;
+				border-radius: 50%;
+				background: var(--font-color);
+			}
+
+			section {
+				padding: 64px 0;
+			}
+
+			section.alt {
+				background: var(--sub-box-background-color);
+			}
+
+			.section-intro {
+				color: var(--muted-color);
+				max-width: 42em;
+				margin-bottom: 32px;
+			}
+
+			.cards {
+				display: grid;
+				grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+				gap: 16px;
+			}
+
+			.card {
+				background: var(--box-background-color);
+				border-radius: var(--radius);
+				padding: 22px;
+			}
+
+			.card p {
+				color: var(--muted-color);
+				margin: 0;
+			}
+
+			.card .icon {
+				font-size: 1.6rem;
+				margin-bottom: 8px;
+			}
+
+			.chips {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 10px;
+			}
+
+			.chip {
+				background: var(--box-background-color);
+				border-radius: 999px;
+				padding: 8px 16px;
+			}
+
+			.flow {
+				display: grid;
+				grid-template-columns: repeat(3, 1fr);
+				gap: 16px;
+				align-items: stretch;
+			}
+
+			.flow .card h3 {
+				color: var(--highlight-color);
+			}
+
+			pre {
+				background: var(--background-color);
+				border-radius: var(--radius);
+				padding: 18px;
+				overflow-x: auto;
+				font-size: 0.9rem;
+				line-height: 1.5;
+				margin: 0;
+			}
+
+			code {
+				font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+			}
+
+			.steps {
+				display: grid;
+				grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+				gap: 16px;
+			}
+
+			.steps .card p {
+				margin-bottom: 12px;
+			}
+
+			footer {
+				padding: 32px 0;
+				color: var(--muted-color);
+				font-size: 0.9rem;
+			}
+
+			footer .container {
+				display: flex;
+				flex-wrap: wrap;
+				justify-content: space-between;
+				gap: 12px;
+			}
+
+			@media (max-width: 800px) {
+				.hero,
+				.flow {
+					grid-template-columns: 1fr;
+				}
+
+				.hero {
+					padding-top: 24px;
+				}
+
+				.nav-links {
+					display: none;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<header>
+			<div class="container">
+				<nav>
+					<a class="brand" href="#">
+						Koti.js
+					</a>
+					<div class="nav-links">
+						<a href="#features">Features</a>
+						<a href="#integrations">Integrations</a>
+						<a href="#get-started">Get started</a>
+						<a href="https://github.com/juhokki/koti.js">GitHub</a>
+					</div>
+				</nav>
+			</div>
+		</header>
+
+		<main>
+			<div class="container hero">
+				<div>
+					<h1>Your home, <span>in one place.</span></h1>
+					<p class="lead">
+						Koti.js is a self-hosted home automation platform. It
+						collects readings from your sensors, controls your
+						devices and runs your automations, all from one web app
+						that works on your phone and desktop.
+					</p>
+					<div class="buttons">
+						<a class="button primary" href="#get-started">Get started</a>
+						<a class="button" href="https://github.com/juhokki/koti.js"
+							>View on GitHub</a
+						>
+					</div>
+				</div>
+
+				<div class="preview" aria-hidden="true">
+					<div class="preview-grid">
+						<div class="tile">
+							<div class="tile-title">Living room</div>
+							<div class="tile-value">21.4 <small>°C</small></div>
+						</div>
+						<div class="tile">
+							<div class="tile-title">Outside</div>
+							<div class="tile-value">-3.2 <small>°C</small></div>
+						</div>
+						<div class="tile alarm">
+							<div class="tile-title">Freezer · alarm</div>
+							<div class="tile-value">-12.0 <small>°C</small></div>
+						</div>
+						<div class="tile">
+							<div class="tile-title">Heat pump</div>
+							<div class="switch">
+								<span>On</span>
+								<span class="toggle"></span>
+							</div>
+						</div>
+						<div class="tile wide">
+							<div class="tile-title">Electricity price today</div>
+							<div class="tile-value">7.85 <small>c/kWh</small></div>
+							<div class="bars">
+								<span style="height: 30%"></span>
+								<span style="height: 25%"></span>
+								<span style="height: 22%"></span>
+								<span style="height: 35%"></span>
+								<span style="height: 60%"></span>
+								<span style="height: 85%"></span>
+								<span class="now" style="height: 70%"></span>
+								<span style="height: 55%"></span>
+								<span style="height: 45%"></span>
+								<span style="height: 65%"></span>
+								<span style="height: 90%"></span>
+								<span style="height: 50%"></span>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+
+			<section id="features" class="alt">
+				<div class="container">
+					<h2>Everything the household needs</h2>
+					<p class="section-intro">
+						Group your devices into rooms and other assets, follow
+						their readings live, and let Koti.js react when something
+						changes.
+					</p>
+					<div class="cards">
+						<div class="card">
+							<div class="icon" aria-hidden="true">📈</div>
+							<h3>Live dashboard</h3>
+							<p>
+								Readings update in real time over WebSockets,
+								with history stored in TimescaleDB or InfluxDB.
+							</p>
+						</div>
+						<div class="card">
+							<div class="icon" aria-hidden="true">🚨</div>
+							<h3>Alarms</h3>
+							<p>
+								Get alerted when a value goes above or below a
+								limit, or when a sensor stops reporting.
+							</p>
+						</div>
+						<div class="card">
+							<div class="icon" aria-hidden="true">⚙️</div>
+							<h3>Automations</h3>
+							<p>
+								Run scripts when values change, and schedule
+								tasks with cron or by sunrise and sunset.
+							</p>
+						</div>
+						<div class="card">
+							<div class="icon" aria-hidden="true">🛠️</div>
+							<h3>Managed in the browser</h3>
+							<p>
+								Add and edit devices and assets in the app. Koti.js
+								validates the changes and restarts itself to apply
+								them.
+							</p>
+						</div>
+						<div class="card">
+							<div class="icon" aria-hidden="true">🛒</div>
+							<h3>Shopping list and recipes</h3>
+							<p>
+								A shared shopping list that updates for everyone
+								at once, and recipes that add their ingredients
+								to it.
+							</p>
+						</div>
+						<div class="card">
+							<div class="icon" aria-hidden="true">📱</div>
+							<h3>For the whole family</h3>
+							<p>
+								Multiple users, an installable web app and push
+								notifications.
+							</p>
+						</div>
+					</div>
+				</div>
+			</section>
+
+			<section id="integrations">
+				<div class="container">
+					<h2>Works with your devices</h2>
+					<p class="section-intro">
+						Built-in integrations connect to devices on your network
+						and to online services. Small bridge programs bring in
+						Bluetooth and radio devices.
+					</p>
+					<div class="chips">
+						<span class="chip">Matter</span>
+						<span class="chip">Shelly</span>
+						<span class="chip">Toshiba heat pumps</span>
+						<span class="chip">RuuviTag sensors</span>
+						<span class="chip">433 MHz devices</span>
+						<span class="chip">Sonoff RF Bridge</span>
+						<span class="chip">OpenWeather</span>
+						<span class="chip">Electricity spot price</span>
+						<span class="chip">LibreLinkUp glucose</span>
+						<span class="chip">REST API</span>
+					</div>
+				</div>
+			</section>
+
+			<section class="alt">
+				<div class="container">
+					<h2>How it fits together</h2>
+					<p class="section-intro">
+						Koti.js is modular. Each part runs where it makes sense:
+						the server on a home server, the bridges on a Raspberry
+						Pi next to the devices.
+					</p>
+					<div class="flow">
+						<div class="card">
+							<h3>Bridges</h3>
+							<p>
+								RuuviTag and 433 MHz bridges read nearby devices
+								and send their values to the server's REST API.
+							</p>
+						</div>
+						<div class="card">
+							<h3>Server</h3>
+							<p>
+								Node.js runs the integrations, alarms, automations
+								and schedules, and stores the history.
+							</p>
+						</div>
+						<div class="card">
+							<h3>Web app</h3>
+							<p>
+								A React app shows everything live and lets you
+								control devices from any browser.
+							</p>
+						</div>
+					</div>
+				</div>
+			</section>
+
+			<section id="get-started">
+				<div class="container">
+					<h2>Get started</h2>
+					<p class="section-intro">
+						You need Node.js 22.18 or newer and a TimescaleDB
+						(PostgreSQL) or InfluxDB database.
+					</p>
+					<div class="steps">
+						<div class="card">
+							<h3>1. Install</h3>
+							<p>Get the code and install the dependencies.</p>
+							<pre><code>git clone https://github.com/juhokki/koti.js.git
+cd koti.js/server &amp;&amp; npm install
+cd ../frontend &amp;&amp; npm install</code></pre>
+						</div>
+						<div class="card">
+							<h3>2. Configure</h3>
+							<p>
+								Copy the templates and fill in your database,
+								users and integrations.
+							</p>
+							<pre><code>cd ../server
+mkdir conf
+cp conf.templates/* conf/</code></pre>
+						</div>
+						<div class="card">
+							<h3>3. Run</h3>
+							<p>Build the web app and start the server.</p>
+							<pre><code>cd ../frontend &amp;&amp; npm run build
+cd ../server &amp;&amp; npm start</code></pre>
+						</div>
+					</div>
+					<p style="margin-top: 24px">
+						See the
+						<a href="https://github.com/juhokki/koti.js#readme">README</a>
+						for running it as a service and setting up the bridges.
+					</p>
+				</div>
+			</section>
+		</main>
+
+		<footer>
+			<div class="container">
+				<span>Koti.js – “koti” is Finnish for home.</span>
+				<a href="https://github.com/juhokki/koti.js">github.com/juhokki/koti.js</a>
+			</div>
+		</footer>
+	</body>
+</html>
