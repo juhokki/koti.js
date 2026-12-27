@@ -38,6 +38,7 @@ import DeviceLayout from "./devices/DeviceLayout";
 import DeviceView from "./devices/DeviceView";
 import DeviceHistory from "./devices/DeviceHistory";
 import DeviceAlarms from "./devices/DeviceAlarms";
+import DeviceAssets from "./devices/DeviceAssets";
 import DeviceSchedules from "./devices/DeviceSchedules";
 import DeviceActions from "./devices/DeviceActions";
 import DeviceActionScript from "./devices/DeviceActionScript";
@@ -205,6 +206,10 @@ export default function App() {
 											<Route
 												path="script"
 												element={<DeviceActionScript />}
+											/>
+											<Route
+												path="assets"
+												element={<DeviceAssets />}
 											/>
 										</Route>
 										<Route

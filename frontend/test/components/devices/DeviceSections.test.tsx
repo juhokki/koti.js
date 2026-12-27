@@ -11,6 +11,7 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import DeviceActions from "../../../src/components/devices/DeviceActions";
 import DeviceAlarms from "../../../src/components/devices/DeviceAlarms";
 import DeviceSchedules from "../../../src/components/devices/DeviceSchedules";
+import DeviceAssets from "../../../src/components/devices/DeviceAssets";
 import DeviceLayout from "../../../src/components/devices/DeviceLayout";
 import DeviceActionScript from "../../../src/components/devices/DeviceActionScript";
 import DeviceCard from "../../../src/components/devices/DeviceCard";
@@ -28,7 +29,7 @@ import {
 	MeasurementType,
 	ScheduleType
 } from "../../../src/interface/Asset";
-import type { Device, Measurement } from "../../../src/interface/Asset";
+import type { Asset, Device, Measurement } from "../../../src/interface/Asset";
 import { AlarmType, type Alarm } from "../../../src/interface/Alarm";
 
 const mockExecuteAction = vi.hoisted(() => vi.fn());
@@ -92,7 +93,8 @@ function renderDeviceRoute(
 	path: string,
 	component: ReactNode,
 	alarms: Alarm[] = [],
-	currentDevice: Device = device
+	currentDevice: Device = device,
+	assets: Asset[] = []
 ) {
 	const values = new ValueContextEmitter();
 	values.set("device-1-temperature", {
@@ -104,7 +106,7 @@ function renderDeviceRoute(
 	return render(
 		<ValuesContext.Provider value={{ values }}>
 			<AssetsContext.Provider
-				value={{ assets: [], devices: [currentDevice] }}
+				value={{ assets, devices: [currentDevice] }}
 			>
 				<AlarmsContext.Provider value={{ alarms }}>
 					<MemoryRouter initialEntries={[path]}>
@@ -293,4 +295,98 @@ test("Device sections show their empty messages when nothing is configured", () 
 	cleanup();
 	renderDeviceRoute("/devices/device-1/schedules", routes, [], emptyDevice);
 	expect(screen.getByText("Ei ajastuksia.")).toBeTruthy();
+});
+
+const assets: Asset[] = [
+	{ id: "root", name: "Koti", icon: "home", links: ["room"], deviceIds: [] },
+	{
+		id: "room",
+		name: "Olohuone",
+		icon: "weekend",
+		deviceIds: ["device-1"]
+	},
+	{
+		id: "summary",
+		name: "Yhteenveto",
+		icon: "dashboard",
+		deviceIds: [],
+		summary: {
+			devices: [
+				{
+					deviceId: "device-1",
+					displayName: "Living",
+					measurementIds: ["temperature"]
+				}
+			]
+		}
+	},
+	{ id: "other", name: "Sauna", icon: "hot_tub", deviceIds: ["device-2"] }
+];
+
+test("Device assets list the assets that show the device and open them", () => {
+	renderDeviceRoute(
+		"/devices/device-1/assets",
+		<Routes>
+			<Route
+				path="/devices/:deviceId/assets"
+				element={<DeviceAssets />}
+			/>
+			<Route path="/assets/*" element={<LocationView />} />
+		</Routes>,
+		[],
+		device,
+		assets
+	);
+
+	expect(screen.getByRole("heading", { name: "Kohteet" })).toBeTruthy();
+	expect(screen.getByText("Olohuone")).toBeTruthy();
+	expect(screen.getByText("Yhteenveto")).toBeTruthy();
+	expect(screen.queryByText("Koti")).toBeNull();
+	expect(screen.queryByText("Sauna")).toBeNull();
+	// The summary asset is not linked from the root, so it cannot be opened.
+	expect(
+		screen.queryByRole("button", { name: "Avaa kohde Yhteenveto" })
+	).toBeNull();
+
+	fireEvent.click(
+		screen.getByRole("button", { name: "Avaa kohde Olohuone" })
+	);
+	expect(screen.getByText("/assets/room")).toBeTruthy();
+});
+
+test("Device assets show an empty message when no asset has the device", () => {
+	renderDeviceRoute(
+		"/devices/device-1/assets",
+		<Routes>
+			<Route
+				path="/devices/:deviceId/assets"
+				element={<DeviceAssets />}
+			/>
+		</Routes>,
+		[],
+		device,
+		assets.filter((asset) => asset.id === "other")
+	);
+
+	expect(screen.getByText("Laite ei ole missään kohteessa.")).toBeTruthy();
+});
+
+test("Device card opens the device assets only when the device has assets", () => {
+	const routes = (
+		<Routes>
+			<Route path="/" element={<DeviceCard device={device} />} />
+			<Route
+				path="/devices/:deviceId/assets"
+				element={<LocationView />}
+			/>
+		</Routes>
+	);
+	renderDeviceRoute("/", routes);
+	expect(screen.queryByRole("row", { name: /Kohteet/ })).toBeNull();
+
+	cleanup();
+	renderDeviceRoute("/", routes, [], device, assets);
+	const assetsRow = screen.getByRole("row", { name: /Kohteet/ });
+	fireEvent.click(within(assetsRow).getByRole("button"));
+	expect(screen.getByText("/devices/device-1/assets")).toBeTruthy();
 });

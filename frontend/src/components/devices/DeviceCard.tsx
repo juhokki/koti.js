@@ -1,3 +1,4 @@
+import { useContext } from "react";
 import { useNavigate } from "react-router-dom";
 import Icon from "@mui/material/Icon";
 import MeasurementRow from "./rows/MeasurementRow";
@@ -6,6 +7,9 @@ import ActionsRow from "./rows/ActionsRow";
 import HistoryRow from "./rows/HistoryRow";
 import AlarmsRow from "./rows/AlarmsRow";
 import SchedulesRow from "./rows/SchedulesRow";
+import AssetsRow from "./rows/AssetsRow";
+import { getDeviceAssets } from "./DeviceAssets";
+import { AssetsContext } from "../../context/AssetsContext";
 import { Device, DeviceOnlineStatus, Measurement } from "../../interface/Asset";
 import useDeviceNavigation from "../../hooks/useDeviceNavigation";
 
@@ -17,6 +21,7 @@ interface DeviceCardProps {
 
 export default function DeviceCard(props: DeviceCardProps) {
 	const navigate = useNavigate();
+	const { assets } = useContext(AssetsContext);
 	const device = props.device;
 	const { devicePath, search } = useDeviceNavigation(device.id);
 	const displayName = props.displayName ?? device.name;
@@ -39,6 +44,8 @@ export default function DeviceCard(props: DeviceCardProps) {
 		(measurement) => measurement.schedules.length > 0
 	);
 
+	const hasAssets = getDeviceAssets(assets, device.id).length > 0;
+
 	return (
 		<div className="grid-item">
 			<h3
@@ -58,6 +65,7 @@ export default function DeviceCard(props: DeviceCardProps) {
 						/>
 					))}
 					<DeviceLastUpdatedRow device={viewDevice} />
+					{hasAssets && <AssetsRow device={viewDevice} />}
 					<HistoryRow device={viewDevice} />
 					{hasActions && <ActionsRow device={viewDevice} />}
 					{hasAlarms && <AlarmsRow device={viewDevice} />}
