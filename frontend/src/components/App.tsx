@@ -16,6 +16,7 @@ import { AssetsContextProvider } from "../context/AssetsContext";
 import { ValuesContextProvider } from "../context/ValuesContext";
 import { ShoppingListContextProvider } from "../context/ShoppingListContext";
 import { AlarmsContextProvider } from "../context/AlarmsContext";
+import RequireAdmin from "./common/RequireAdmin";
 import RestartScreen from "./common/RestartScreen";
 import Home from "./home/Home";
 import User from "./user/User";
@@ -213,48 +214,6 @@ export default function App() {
 											/>
 										</Route>
 										<Route
-											path="system/assets"
-											element={<AssetManagement />}
-										/>
-										<Route
-											path="system/assets/new"
-											element={<AssetManagement create />}
-										>
-											{assetDraftRoutes}
-										</Route>
-										<Route
-											path="system/assets/:assetId"
-											element={<AssetManagement />}
-										>
-											{assetDraftRoutes}
-											<Route
-												path="delete"
-												element={<AssetDelete />}
-											/>
-										</Route>
-										<Route
-											path="system/devices"
-											element={<DeviceManagement />}
-										/>
-										<Route
-											path="system/devices/new"
-											element={
-												<DeviceManagement create />
-											}
-										>
-											{deviceDraftRoutes}
-										</Route>
-										<Route
-											path="system/devices/:deviceId"
-											element={<DeviceManagement />}
-										>
-											{deviceDraftRoutes}
-											<Route
-												path="delete"
-												element={<DeviceDelete />}
-											/>
-										</Route>
-										<Route
 											path="/login"
 											element={<Login />}
 										/>
@@ -298,22 +257,68 @@ export default function App() {
 											path="alarms"
 											element={<Alarms />}
 										/>
-										<Route
-											path="system"
-											element={<System />}
-										/>
-										<Route
-											path="system/logs"
-											element={<Logs />}
-										/>
-										<Route
-											path="system/integrations/:name"
-											element={<Integration />}
-										/>
-										<Route
-											path="system/services/:name"
-											element={<Service />}
-										/>
+										<Route element={<RequireAdmin />}>
+											<Route
+												path="system/assets"
+												element={<AssetManagement />}
+											/>
+											<Route
+												path="system/assets/new"
+												element={
+													<AssetManagement create />
+												}
+											>
+												{assetDraftRoutes}
+											</Route>
+											<Route
+												path="system/assets/:assetId"
+												element={<AssetManagement />}
+											>
+												{assetDraftRoutes}
+												<Route
+													path="delete"
+													element={<AssetDelete />}
+												/>
+											</Route>
+											<Route
+												path="system/devices"
+												element={<DeviceManagement />}
+											/>
+											<Route
+												path="system/devices/new"
+												element={
+													<DeviceManagement create />
+												}
+											>
+												{deviceDraftRoutes}
+											</Route>
+											<Route
+												path="system/devices/:deviceId"
+												element={<DeviceManagement />}
+											>
+												{deviceDraftRoutes}
+												<Route
+													path="delete"
+													element={<DeviceDelete />}
+												/>
+											</Route>
+											<Route
+												path="system"
+												element={<System />}
+											/>
+											<Route
+												path="system/logs"
+												element={<Logs />}
+											/>
+											<Route
+												path="system/integrations/:name"
+												element={<Integration />}
+											/>
+											<Route
+												path="system/services/:name"
+												element={<Service />}
+											/>
+										</Route>
 									</Routes>
 									<Outlet />
 								</AlarmsContextProvider>

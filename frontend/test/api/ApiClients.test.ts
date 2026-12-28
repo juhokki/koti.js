@@ -64,7 +64,7 @@ test("LogsApi serializes filters and parses the log page", async () => {
 		page
 	);
 	expect(mockFetch).toHaveBeenCalledWith(
-		"/api/logs?start=10&end=20&level=error&level=warn",
+		"/api/system/logs?start=10&end=20&level=error&level=warn",
 		expect.objectContaining({
 			method: "GET",
 			headers: { Authorization: "Bearer test-token" }

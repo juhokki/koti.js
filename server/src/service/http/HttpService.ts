@@ -4,6 +4,7 @@ import { authorize, UnauthorizedError } from "@thream/socketio-jwt";
 import http, { Server } from "http";
 import ServiceBase from "../ServiceBase.ts";
 import * as Messages from "../../constants/Messages.ts";
+import UserRole from "../../constants/UserRole.ts";
 import getRouter from "./routes/index.ts";
 import type ServiceLocator from "../ServiceLocator.ts";
 import type HttpServiceSettings from "./HttpServiceSettings.ts";
@@ -90,7 +91,7 @@ export default class HttpService extends ServiceBase {
 			.use(
 				authorize({
 					secret: this.services.getUserService().getSecret(),
-					onAuthentication: (decodedToken: UserPayload) =>
+					onAuthentication: (decodedToken: { username: string }) =>
 						this.onSocketAuthentication(decodedToken)
 				})
 			)
@@ -142,26 +143,33 @@ export default class HttpService extends ServiceBase {
 		return sockets;
 	}
 
-	onSocketAuthentication(decodedToken: UserPayload) {
+	// Returns the user, with the current role, for onSocketConnected.
+	onSocketAuthentication(decodedToken: { username: string }): UserPayload {
 		const user = this.services
 			.getUserService()
 			.getUser(decodedToken.username);
 
-		if (!user) {
+		if (!user || user.role === UserRole.Api) {
 			logger.warn(
 				{ username: decodedToken.username },
-				"Socket authentication rejected, user does not exist."
+				"Socket authentication rejected, user does not exist or has the api role."
 			);
 			throw new UnauthorizedError("invalid_token", {
-				message: `Decoded user ${decodedToken.username} does not exist.`
+				message: `Decoded user ${decodedToken.username} does not exist or has the api role.`
 			});
 		}
 
-		return decodedToken;
+		return {
+			username: user.username,
+			locale: user.locale,
+			role: user.role
+		};
 	}
 
 	onSocketConnected(socket: Socket) {
-		socket.emit(Messages.USER, socket.decodedToken as UserPayload);
+		const user = socket.user as UserPayload;
+
+		socket.emit(Messages.USER, user);
 		socket.emit(
 			Messages.DEVICES,
 			this.services.getAssetService().getDevices()
@@ -182,10 +190,12 @@ export default class HttpService extends ServiceBase {
 			Messages.SHOPPINGLIST,
 			this.services.getShoppingListService().getShoppingList()
 		);
-		socket.emit(
-			Messages.FAILED_INTEGRATIONS,
-			this.services.getIntegrationService().getFailedIntegrations()
-		);
+		if (user.role === UserRole.Admin) {
+			socket.emit(
+				Messages.FAILED_INTEGRATIONS,
+				this.services.getIntegrationService().getFailedIntegrations()
+			);
+		}
 		socket.on(
 			Messages.SHOPPINGLIST,
 			(

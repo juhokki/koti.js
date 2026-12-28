@@ -1,5 +1,6 @@
 import { vi, it, expect, afterEach, beforeEach } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { UserRole } from "../../../src/interface/User";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import RecipeList from "../../../src/components/recipes/RecipeList";
 import RecipeDetails from "../../../src/components/recipes/RecipeDetails";
@@ -63,7 +64,7 @@ it("Shows recipe edit and delete buttons to the owner", async () => {
 	render(
 		<UserContext.Provider
 			value={{
-				user: { username: "alice", locale: "fi" },
+				user: { username: "alice", locale: "fi", role: UserRole.User },
 				setUser: vi.fn()
 			}}
 		>
@@ -139,7 +140,7 @@ it("Hides recipe edit and delete buttons from other users", async () => {
 	render(
 		<UserContext.Provider
 			value={{
-				user: { username: "bob", locale: "fi" },
+				user: { username: "bob", locale: "fi", role: UserRole.User },
 				setUser: vi.fn()
 			}}
 		>

@@ -6,10 +6,14 @@ import getLogsRouter from "./logs.ts";
 import getRecipesRouter from "./recipes.ts";
 import getShoppingListRouter from "./shoppinglist.ts";
 import getActionsRouter from "./actions.ts";
+import { requireAdmin, restrictApiRole } from "../../middleware/role.ts";
 import type ServiceLocator from "../../../ServiceLocator.ts";
 
 export default function (services: ServiceLocator) {
 	const router = Router();
+
+	router.use(restrictApiRole);
+	router.use("/system", requireAdmin);
 
 	router.use(getUserRouter(services));
 	router.use(getValuesRouter(services));

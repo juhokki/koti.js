@@ -1,7 +1,13 @@
+import { useContext } from "react";
 import { useLocation } from "react-router-dom";
+import { UserContext } from "../context/UserContext";
+import { UserRole } from "../interface/User";
 
 export default function useDeviceNavigation(deviceId: string) {
 	const location = useLocation();
+	const { user } = useContext(UserContext);
+	const listPath =
+		user?.role === UserRole.Admin ? "/system/devices" : "/assets";
 	const params = new URLSearchParams(location.search);
 	const isAssetPath = (path: string) =>
 		path === "/assets" ||
@@ -19,6 +25,6 @@ export default function useDeviceNavigation(deviceId: string) {
 		returnPath,
 		mainBackPath:
 			returnPath ??
-			(params.get("from") === "alarms" ? "/alarms" : "/system/devices")
+			(params.get("from") === "alarms" ? "/alarms" : listPath)
 	};
 }

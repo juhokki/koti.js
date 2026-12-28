@@ -1,4 +1,8 @@
-import express from "express";
+import express, {
+	type NextFunction,
+	type Request,
+	type Response
+} from "express";
 import request from "supertest";
 import type TestAgent from "supertest/lib/agent.js";
 import { expect, test, vi } from "vitest";
@@ -65,12 +69,18 @@ const services = new ServiceLocator(
 	] as [string, ServiceBase][])
 );
 
+// The API is behind authentication, which sets the user.
+function asAdmin(req: Request, res: Response, next: NextFunction) {
+	Object.assign(req, { user: { username: "test", role: "admin" } });
+	next();
+}
+
 test("Gets system info", async () => {
 	const disk = new Disk(1000, 50);
 	const app = express();
 
 	app.use(express.json());
-	app.use(getApiRouter(services));
+	app.use(asAdmin, getApiRouter(services));
 
 	mockGetDisk.mockReturnValueOnce(Promise.resolve(disk));
 	mockGetEnabledIntegrations.mockReturnValueOnce(["RestApiIntegration"]);
@@ -94,7 +104,7 @@ test("Gets system info", async () => {
 test("Gets service parameters", async () => {
 	const app = express();
 
-	app.use(getApiRouter(services));
+	app.use(asAdmin, getApiRouter(services));
 
 	mockGetServiceParameters.mockReturnValueOnce([{ name: "Count", value: 1 }]);
 
@@ -113,7 +123,7 @@ test("Gets service parameters", async () => {
 test("Service info requires name and registered service", async () => {
 	const app = express();
 
-	app.use(getApiRouter(services));
+	app.use(asAdmin, getApiRouter(services));
 
 	// eslint-disable-next-line
 	const missing = await (request(app) as TestAgent).get("/system/service");
@@ -129,7 +139,7 @@ test("Service info requires name and registered service", async () => {
 test("Gets integration parameters", async () => {
 	const app = express();
 
-	app.use(getApiRouter(services));
+	app.use(asAdmin, getApiRouter(services));
 
 	mockGetEnabledIntegrations.mockReturnValue(["RestApiIntegration"]);
 	mockGetIntegrationParameters.mockReturnValueOnce([
@@ -151,7 +161,7 @@ test("Gets integration parameters", async () => {
 test("Integration info requires name and enabled integration", async () => {
 	const app = express();
 
-	app.use(getApiRouter(services));
+	app.use(asAdmin, getApiRouter(services));
 
 	mockGetEnabledIntegrations.mockReturnValue(["RestApiIntegration"]);
 
@@ -171,7 +181,7 @@ test("Integration info requires name and enabled integration", async () => {
 test("Returns device types for all or one integration", async () => {
 	const app = express();
 
-	app.use(getApiRouter(services));
+	app.use(asAdmin, getApiRouter(services));
 
 	// eslint-disable-next-line
 	const all = await (request(app) as TestAgent).get("/system/device-types");
@@ -214,7 +224,7 @@ test("Writes new value", async () => {
 	const app = express();
 
 	app.use(express.json());
-	app.use(getApiRouter(services));
+	app.use(asAdmin, getApiRouter(services));
 
 	// eslint-disable-next-line
 	const response = await (request(app) as TestAgent)
@@ -232,7 +242,7 @@ test("Writes values without time using the current time", async () => {
 	const app = express();
 
 	app.use(express.json());
-	app.use(getApiRouter(services));
+	app.use(asAdmin, getApiRouter(services));
 
 	// eslint-disable-next-line
 	const response = await (request(app) as TestAgent).post("/values").send([
@@ -257,7 +267,7 @@ test("Returns a device value range", async () => {
 	const values = [new Value("device-1", "meas-1", 10, Date.now())];
 	const app = express();
 
-	app.use(getApiRouter(services));
+	app.use(asAdmin, getApiRouter(services));
 	mockReadDeviceValues.mockResolvedValueOnce(values);
 
 	// eslint-disable-next-line
@@ -279,7 +289,7 @@ test("Returns a device value range", async () => {
 
 test("Returns an error when reading a device value range fails", async () => {
 	const app = express();
-	app.use(getApiRouter(services));
+	app.use(asAdmin, getApiRouter(services));
 	mockReadDeviceValues.mockRejectedValueOnce(
 		new Error("Database unavailable")
 	);
@@ -296,7 +306,7 @@ test("Returns an error when reading a device value range fails", async () => {
 test("Returns an error when writing values fails", async () => {
 	const app = express();
 	app.use(express.json());
-	app.use(getApiRouter(services));
+	app.use(asAdmin, getApiRouter(services));
 	mockWrite.mockRejectedValueOnce(new Error("Integration unavailable"));
 
 	// eslint-disable-next-line
@@ -311,7 +321,7 @@ test("Controls value", async () => {
 	const app = express();
 
 	app.use(express.json());
-	app.use(getApiRouter(services));
+	app.use(asAdmin, getApiRouter(services));
 
 	// eslint-disable-next-line
 	const response = await (request(app) as TestAgent)
@@ -332,7 +342,7 @@ test("Controls value", async () => {
 test("Returns an error when controlling a value fails", async () => {
 	const app = express();
 	app.use(express.json());
-	app.use(getApiRouter(services));
+	app.use(asAdmin, getApiRouter(services));
 	mockControl.mockRejectedValueOnce(new Error("Device unavailable"));
 
 	// eslint-disable-next-line
@@ -348,7 +358,7 @@ test("Saves devices and assets", async () => {
 	const app = express();
 
 	app.use(express.json());
-	app.use(getApiRouter(services));
+	app.use(asAdmin, getApiRouter(services));
 
 	const devices = [{ id: "lamp" }];
 	const assets = [{ id: "room" }];

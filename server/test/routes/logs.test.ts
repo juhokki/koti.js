@@ -27,7 +27,7 @@ function createApp() {
 test("Passes start, end and default level", async () => {
 	// eslint-disable-next-line
 	const response = await (request(createApp()) as TestAgent).get(
-		"/logs?start=5&end=10"
+		"/system/logs?start=5&end=10"
 	);
 
 	expect(response.status).toBe(200);
@@ -42,7 +42,7 @@ test("Passes start, end and default level", async () => {
 test("Passes multiple levels", async () => {
 	// eslint-disable-next-line
 	const response = await (request(createApp()) as TestAgent).get(
-		"/logs?start=5&end=10&level=info&level=warn&level=error"
+		"/system/logs?start=5&end=10&level=info&level=warn&level=error"
 	);
 
 	expect(response.status).toBe(200);
@@ -65,7 +65,7 @@ test.each([
 ])("Responds with 400 for invalid query %s", async (query) => {
 	// eslint-disable-next-line
 	const response = await (request(createApp()) as TestAgent).get(
-		`/logs?${query}`
+		`/system/logs?${query}`
 	);
 
 	expect(response.status).toBe(400);
@@ -79,7 +79,7 @@ test("Responds with 500 when reading fails", async () => {
 
 	// eslint-disable-next-line
 	const response = await (request(createApp()) as TestAgent).get(
-		"/logs?start=1&end=2"
+		"/system/logs?start=1&end=2"
 	);
 
 	expect(response.status).toBe(500);

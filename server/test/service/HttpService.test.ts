@@ -26,7 +26,15 @@ const onListener = (event: string, listener: (...args: unknown[]) => void) => {
 const mockSocketsOn = vi.hoisted(() => vi.fn());
 const mockAuthorize = vi.hoisted(() => vi.fn());
 const mockGetUser = vi.hoisted(() =>
-	vi.fn((username: string): { username: string } | null => ({ username }))
+	vi.fn(
+		(
+			username: string
+		): { username: string; locale: string; role: string } | null => ({
+			username,
+			locale: "fi",
+			role: "admin"
+		})
+	)
 );
 const mockSetShoppingList = vi.hoisted(() => vi.fn());
 const mockAppSet = vi.hoisted(() => vi.fn());
@@ -208,12 +216,9 @@ test("Start rejects when the server fails to listen", async () => {
 test("Verifies user on socket authentication", () => {
 	const service = new HttpService(services, settings);
 
-	const user = service.onSocketAuthentication({
-		username: "test",
-		locale: "fi"
-	});
+	const user = service.onSocketAuthentication({ username: "test" });
 
-	expect(user.username).toBe("test");
+	expect(user).toEqual({ username: "test", locale: "fi", role: "admin" });
 });
 
 test("Rejects socket authentication for an unknown user", () => {
@@ -221,8 +226,42 @@ test("Rejects socket authentication for an unknown user", () => {
 	mockGetUser.mockReturnValueOnce(null);
 
 	expect(() =>
-		service.onSocketAuthentication({ username: "missing", locale: "fi" })
+		service.onSocketAuthentication({ username: "missing" })
 	).toThrow();
+});
+
+test("Rejects socket authentication for the api role", () => {
+	const service = new HttpService(services, settings);
+	mockGetUser.mockReturnValueOnce({
+		username: "sensor",
+		locale: "fi",
+		role: "api"
+	});
+
+	expect(() =>
+		service.onSocketAuthentication({ username: "sensor" })
+	).toThrow();
+});
+
+test("Sends failed integrations only to admins", () => {
+	const service = new HttpService(services, settings);
+	const mockEmit = vi.fn();
+
+	service.onSocketConnected({
+		emit: mockEmit,
+		on: vi.fn(),
+		user: { username: "test", locale: "fi", role: "user" }
+	} as unknown as Socket);
+
+	expect(mockEmit).toHaveBeenCalledWith(Messages.USER, {
+		username: "test",
+		locale: "fi",
+		role: "user"
+	});
+	expect(mockEmit).not.toHaveBeenCalledWith(
+		Messages.FAILED_INTEGRATIONS,
+		expect.anything()
+	);
 });
 
 test("Emits initial state on socket connection", () => {
@@ -233,16 +272,15 @@ test("Emits initial state on socket connection", () => {
 	const mockSocket = {
 		emit: mockEmit,
 		on: mockOn,
-		decodedToken: {
-			username: "test"
-		}
+		user: { username: "test", role: "admin" }
 	} as unknown as Socket;
 
 	service.onSocketConnected(mockSocket);
 
 	expect(mockEmit).toHaveBeenCalledTimes(7);
 	expect(mockEmit).toHaveBeenNthCalledWith(1, Messages.USER, {
-		username: "test"
+		username: "test",
+		role: "admin"
 	});
 	expect(mockEmit).toHaveBeenNthCalledWith(2, Messages.DEVICES, [
 		{ id: "unassigned-device" }
@@ -292,7 +330,7 @@ test.each([
 		const mockSocket = {
 			emit: vi.fn(),
 			on: mockOn,
-			decodedToken: { username: "test" }
+			user: { username: "test", role: "user" }
 		} as unknown as Socket;
 		const shoppingList = {
 			items: [{ id: "item-2" }]

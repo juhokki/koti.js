@@ -7,12 +7,15 @@ import RestaurantMenuIcon from "@mui/icons-material/RestaurantMenu";
 import SettingsIcon from "@mui/icons-material/Settings";
 import { AlarmsContext } from "../../context/AlarmsContext";
 import { AppContext } from "../../context/AppContext";
+import { UserContext } from "../../context/UserContext";
+import { UserRole } from "../../interface/User";
 
 export default function Home() {
 	const navigate = useNavigate();
 	const context = useContext(AlarmsContext);
 	const alarms = context.alarms;
 	const { failedIntegrations } = useContext(AppContext);
+	const { user } = useContext(UserContext);
 	const goToAssets = () => {
 		Promise.resolve(navigate("/assets/")).catch(console.log);
 	};
@@ -62,19 +65,21 @@ export default function Home() {
 					<span>Reseptit</span>
 				</h3>
 			</div>
-			<div className="grid-item">
-				<h3
-					onClick={goToSystem}
-					className={
-						failedIntegrations && failedIntegrations.length > 0
-							? "danger centered clickable"
-							: "centered clickable"
-					}
-				>
-					<SettingsIcon />
-					<span>Järjestelmä</span>
-				</h3>
-			</div>
+			{user?.role === UserRole.Admin && (
+				<div className="grid-item">
+					<h3
+						onClick={goToSystem}
+						className={
+							failedIntegrations && failedIntegrations.length > 0
+								? "danger centered clickable"
+								: "centered clickable"
+						}
+					>
+						<SettingsIcon />
+						<span>Järjestelmä</span>
+					</h3>
+				</div>
+			)}
 		</div>
 	);
 }

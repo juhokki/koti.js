@@ -14,7 +14,7 @@ class LogsApi {
 		levels.forEach((level) => {
 			params.append("level", level);
 		});
-		const url = `/api/logs?${params.toString()}`;
+		const url = `/api/system/logs?${params.toString()}`;
 		const options = {
 			method: "GET",
 			headers: {

@@ -10,7 +10,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import UserDetails from "../../../src/components/user/UserDetails";
 import { UserContext } from "../../../src/context/UserContext";
 import { PUBLIC_KEY } from "../../../src/constants/Vapid";
-import type { User } from "../../../src/interface/User";
+import { UserRole, type User } from "../../../src/interface/User";
 
 const mockCheckSubscription = vi.hoisted(() => vi.fn());
 const mockSubscribe = vi.hoisted(() => vi.fn());
@@ -30,7 +30,7 @@ vi.mock("../../../src/socket", () => ({
 	default: { disconnect: mockDisconnect }
 }));
 
-const user: User = { username: "alice", locale: "fi" };
+const user: User = { username: "alice", locale: "fi", role: UserRole.User };
 const subscription = {
 	endpoint: "https://push.example/endpoint",
 	toJSON: () => ({ endpoint: "https://push.example/endpoint" }),

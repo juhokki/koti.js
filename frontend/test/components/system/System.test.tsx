@@ -42,6 +42,8 @@ import DeviceActions from "../../../src/components/devices/DeviceActions";
 import DeviceSchedules from "../../../src/components/devices/DeviceSchedules";
 import AssetView from "../../../src/components/assets/AssetView";
 import { AssetsContext } from "../../../src/context/AssetsContext";
+import { UserContext } from "../../../src/context/UserContext";
+import { UserRole, type User } from "../../../src/interface/User";
 import { AppContext } from "../../../src/context/AppContext";
 import { AlarmsContext } from "../../../src/context/AlarmsContext";
 import {
@@ -244,6 +246,8 @@ const deviceDraftRoutes = (
 	</>
 );
 
+const admin: User = { username: "admin", locale: "fi", role: UserRole.Admin };
+
 function renderManagement(
 	path: string,
 	assets: Asset[] = managementAssets,
@@ -258,80 +262,88 @@ function renderManagement(
 		time: Date.now()
 	});
 	return render(
-		<ValuesContext.Provider value={{ values }}>
-			<AssetsContext.Provider value={{ assets, devices, loading }}>
-				<AlarmsContext.Provider value={{ alarms: [] }}>
-					<MemoryRouter initialEntries={[path]}>
-						<Routes>
-							<Route path="/assets/*" element={<AssetView />} />
-							<Route
-								path="/system/assets"
-								element={<AssetManagement />}
-							/>
-							<Route
-								path="/system/assets/new"
-								element={<AssetManagement create />}
-							>
-								{assetDraftRoutes}
-							</Route>
-							<Route
-								path="/system/assets/:assetId"
-								element={<AssetManagement />}
-							>
-								{assetDraftRoutes}
+		<UserContext.Provider value={{ user: admin, setUser: vi.fn() }}>
+			<ValuesContext.Provider value={{ values }}>
+				<AssetsContext.Provider value={{ assets, devices, loading }}>
+					<AlarmsContext.Provider value={{ alarms: [] }}>
+						<MemoryRouter initialEntries={[path]}>
+							<Routes>
 								<Route
-									path="delete"
-									element={<AssetDelete />}
-								/>
-							</Route>
-							<Route
-								path="/system/devices"
-								element={<DeviceManagement />}
-							/>
-							<Route
-								path="/system/devices/new"
-								element={<DeviceManagement create />}
-							>
-								{deviceDraftRoutes}
-							</Route>
-							<Route
-								path="/system/devices/:deviceId"
-								element={<DeviceManagement />}
-							>
-								{deviceDraftRoutes}
-								<Route
-									path="delete"
-									element={<DeviceDelete />}
-								/>
-							</Route>
-							<Route
-								path="/devices/:deviceId"
-								element={<DeviceLayout />}
-							>
-								<Route index element={<DeviceView />} />
-								<Route
-									path="alarms"
-									element={<DeviceAlarms />}
+									path="/assets/*"
+									element={<AssetView />}
 								/>
 								<Route
-									path="actions"
-									element={<DeviceActions />}
+									path="/system/assets"
+									element={<AssetManagement />}
 								/>
 								<Route
-									path="schedules"
-									element={<DeviceSchedules />}
+									path="/system/assets/new"
+									element={<AssetManagement create />}
+								>
+									{assetDraftRoutes}
+								</Route>
+								<Route
+									path="/system/assets/:assetId"
+									element={<AssetManagement />}
+								>
+									{assetDraftRoutes}
+									<Route
+										path="delete"
+										element={<AssetDelete />}
+									/>
+								</Route>
+								<Route
+									path="/system/devices"
+									element={<DeviceManagement />}
 								/>
-							</Route>
-							<Route path="/alarms" element={<p>Alarm list</p>} />
-							<Route
-								path="/system"
-								element={<p>System overview</p>}
-							/>
-						</Routes>
-					</MemoryRouter>
-				</AlarmsContext.Provider>
-			</AssetsContext.Provider>
-		</ValuesContext.Provider>
+								<Route
+									path="/system/devices/new"
+									element={<DeviceManagement create />}
+								>
+									{deviceDraftRoutes}
+								</Route>
+								<Route
+									path="/system/devices/:deviceId"
+									element={<DeviceManagement />}
+								>
+									{deviceDraftRoutes}
+									<Route
+										path="delete"
+										element={<DeviceDelete />}
+									/>
+								</Route>
+								<Route
+									path="/devices/:deviceId"
+									element={<DeviceLayout />}
+								>
+									<Route index element={<DeviceView />} />
+									<Route
+										path="alarms"
+										element={<DeviceAlarms />}
+									/>
+									<Route
+										path="actions"
+										element={<DeviceActions />}
+									/>
+									<Route
+										path="schedules"
+										element={<DeviceSchedules />}
+									/>
+								</Route>
+								<Route
+									path="/alarms"
+									element={<p>Alarm list</p>}
+								/>
+								<Route
+									path="/system"
+									element={<p>System overview</p>}
+								/>
+							</Routes>
+						</MemoryRouter>
+					</AlarmsContext.Provider>
+				</AssetsContext.Provider>
+			</ValuesContext.Provider>
+		</UserContext.Provider>
 	);
 }
 

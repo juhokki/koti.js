@@ -65,7 +65,11 @@ test("Responds with 200 when using basic authentication", async () => {
 	app.use(getRouter(services, settings));
 
 	mockWrite.mockReturnValue(Promise.resolve());
-	mockVerifyBasic.mockReturnValue({ username, locale } satisfies UserPayload);
+	mockVerifyBasic.mockReturnValue({
+		username,
+		locale,
+		role: "api"
+	} satisfies UserPayload);
 
 	const auth = `Basic ${Buffer.from(username + ":" + password).toString("base64")}`;
 
@@ -75,7 +79,11 @@ test("Responds with 200 when using basic authentication", async () => {
 		.set("Authorization", auth)
 		.send([]);
 
-	expect(mockVerifyBasic).toHaveBeenCalledWith(username, password);
+	expect(mockVerifyBasic).toHaveBeenCalledWith(
+		username,
+		password,
+		expect.any(String)
+	);
 	expect(response.status).toBe(200);
 });
 
@@ -88,9 +96,11 @@ test("Responds with 200 when using bearer authentication", async () => {
 	app.use(getRouter(services, settings));
 
 	mockWrite.mockReturnValue(Promise.resolve());
-	mockVerifyJwt.mockReturnValue(
-		Promise.resolve({ username, locale } satisfies UserPayload)
-	);
+	mockVerifyJwt.mockReturnValue({
+		username,
+		locale,
+		role: "api"
+	} satisfies UserPayload);
 
 	const auth = `Bearer ${token}`;
 
@@ -102,3 +112,41 @@ test("Responds with 200 when using bearer authentication", async () => {
 
 	expect(response.status).toBe(200);
 });
+
+test.each([
+	{ role: "api", method: "get", path: "/api/values/device-1", status: 403 },
+	{ role: "api", method: "put", path: "/api/values", status: 403 },
+	{ role: "api", method: "get", path: "/api/recipes", status: 403 },
+	{ role: "api", method: "get", path: "/api/system", status: 403 },
+	{ role: "user", method: "get", path: "/api/system", status: 403 },
+	{ role: "user", method: "get", path: "/API/System/logs", status: 403 },
+	{
+		role: "user",
+		method: "put",
+		path: "/api/system/assets-config",
+		status: 403
+	},
+	{ role: "user", method: "post", path: "/api/values", status: 200 },
+	{
+		role: "admin",
+		method: "get",
+		path: "/api/system/device-types",
+		status: 200
+	}
+] as const)(
+	"Responds with $status to $role: $method $path",
+	async ({ role, method, path, status }) => {
+		const app = express();
+		app.use(getRouter(services, settings));
+		mockWrite.mockResolvedValue(undefined);
+		mockVerifyJwt.mockReturnValue({ username: "test", locale: "fi", role });
+
+		// eslint-disable-next-line
+		const response = await (request(app) as TestAgent)
+			[method](path)
+			.set("Authorization", "Bearer token")
+			.send([]);
+
+		expect(response.status).toBe(status);
+	}
+);

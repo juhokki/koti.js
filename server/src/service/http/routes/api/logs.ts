@@ -31,7 +31,7 @@ function parseLevels(value: unknown): number[] | undefined {
 export default function () {
 	const router = Router();
 
-	router.get("/logs", (req: Request, res: Response) => {
+	router.get("/system/logs", (req: Request, res: Response) => {
 		const start = parseInteger(req.query.start);
 		const end = parseInteger(req.query.end);
 		const levels = parseLevels(req.query.level ?? "trace");

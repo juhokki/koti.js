@@ -1,11 +1,15 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import Alarms from "../../src/components/alarms/Alarms";
 import AssetView from "../../src/components/assets/AssetView";
+import DeviceLayout from "../../src/components/devices/DeviceLayout";
 import Home from "../../src/components/home/Home";
 import { AlarmsContext } from "../../src/context/AlarmsContext";
 import { AssetsContext } from "../../src/context/AssetsContext";
+import { UserContext } from "../../src/context/UserContext";
+import { UserRole, type User } from "../../src/interface/User";
+import RequireAdmin from "../../src/components/common/RequireAdmin";
 import { AppContext } from "../../src/context/AppContext";
 import {
 	ValuesContext,
@@ -67,6 +71,8 @@ const alarm: Alarm = {
 	time: Date.now() - 60_000,
 	type: AlarmType.Stale
 };
+
+const admin: User = { username: "admin", locale: "fi", role: UserRole.Admin };
 
 afterEach(cleanup);
 
@@ -135,21 +141,26 @@ test("Alarms link directly to device details without an owning asset", async () 
 
 test("Home navigation exposes app sections and active alarm styling", () => {
 	render(
-		<AlarmsContext.Provider value={{ alarms: [alarm] }}>
-			<MemoryRouter initialEntries={["/"]}>
-				<Routes>
-					<Route path="/" element={<Home />} />
-					<Route path="/assets/*" element={<p>Assets route</p>} />
-					<Route
-						path="/shoppinglist/*"
-						element={<p>Shopping route</p>}
-					/>
-					<Route path="/recipes/*" element={<p>Recipes route</p>} />
-					<Route path="/alarms/*" element={<p>Alarms route</p>} />
-					<Route path="/system/*" element={<p>System route</p>} />
-				</Routes>
-			</MemoryRouter>
-		</AlarmsContext.Provider>
+		<UserContext.Provider value={{ user: admin, setUser: vi.fn() }}>
+			<AlarmsContext.Provider value={{ alarms: [alarm] }}>
+				<MemoryRouter initialEntries={["/"]}>
+					<Routes>
+						<Route path="/" element={<Home />} />
+						<Route path="/assets/*" element={<p>Assets route</p>} />
+						<Route
+							path="/shoppinglist/*"
+							element={<p>Shopping route</p>}
+						/>
+						<Route
+							path="/recipes/*"
+							element={<p>Recipes route</p>}
+						/>
+						<Route path="/alarms/*" element={<p>Alarms route</p>} />
+						<Route path="/system/*" element={<p>System route</p>} />
+					</Routes>
+				</MemoryRouter>
+			</AlarmsContext.Provider>
+		</UserContext.Provider>
 	);
 
 	expect(screen.getByText("Hälytykset").closest("h3")?.className).toContain(
@@ -164,21 +175,26 @@ test("Home navigation exposes app sections and active alarm styling", () => {
 
 test("Home marks the system when an integration has failed to start", () => {
 	render(
-		<AppContext.Provider
-			value={{
-				connected: true,
-				failedIntegrations: ["ShellyIntegration"]
-			}}
-		>
-			<AlarmsContext.Provider value={{ alarms: [] }}>
-				<MemoryRouter initialEntries={["/"]}>
-					<Routes>
-						<Route path="/" element={<Home />} />
-						<Route path="/system/*" element={<p>System route</p>} />
-					</Routes>
-				</MemoryRouter>
-			</AlarmsContext.Provider>
-		</AppContext.Provider>
+		<UserContext.Provider value={{ user: admin, setUser: vi.fn() }}>
+			<AppContext.Provider
+				value={{
+					connected: true,
+					failedIntegrations: ["ShellyIntegration"]
+				}}
+			>
+				<AlarmsContext.Provider value={{ alarms: [] }}>
+					<MemoryRouter initialEntries={["/"]}>
+						<Routes>
+							<Route path="/" element={<Home />} />
+							<Route
+								path="/system/*"
+								element={<p>System route</p>}
+							/>
+						</Routes>
+					</MemoryRouter>
+				</AlarmsContext.Provider>
+			</AppContext.Provider>
+		</UserContext.Provider>
 	);
 
 	expect(screen.getByText("Järjestelmä").closest("h3")?.className).toContain(
@@ -436,4 +452,66 @@ test("Asset details renders linked assets as navigation boxes", async () => {
 	expect(
 		screen.queryByText("Child asset", { selector: "h3 span" })
 	).toBeNull();
+});
+
+test("Only admins can open the system UI", () => {
+	const renderSystem = (path: string, user: User | null) => {
+		cleanup();
+		render(
+			<UserContext.Provider value={{ user, setUser: vi.fn() }}>
+				<AlarmsContext.Provider value={{ alarms: [] }}>
+					<MemoryRouter initialEntries={[path]}>
+						<Routes>
+							<Route path="/" element={<Home />} />
+							<Route element={<RequireAdmin />}>
+								<Route
+									path="/system/logs"
+									element={<p>Logs route</p>}
+								/>
+							</Route>
+						</Routes>
+					</MemoryRouter>
+				</AlarmsContext.Provider>
+			</UserContext.Provider>
+		);
+	};
+
+	renderSystem("/system/logs", { ...admin, role: UserRole.User });
+	expect(screen.queryByText("Logs route")).toBeNull();
+	expect(screen.getByText("Kodinohjaus")).toBeTruthy();
+	expect(screen.queryByText("Järjestelmä")).toBeNull();
+
+	// The user is not known until the socket has connected.
+	renderSystem("/system/logs", null);
+	expect(document.querySelector(".loader")).toBeTruthy();
+	expect(screen.queryByText("Logs route")).toBeNull();
+
+	renderSystem("/system/logs", admin);
+	expect(screen.getByText("Logs route")).toBeTruthy();
+});
+
+test("A device opened directly goes back to the assets for other users", () => {
+	render(
+		<UserContext.Provider
+			value={{
+				user: { ...admin, role: UserRole.User },
+				setUser: vi.fn()
+			}}
+		>
+			<AssetsContext.Provider value={{ assets: [], devices: [] }}>
+				<MemoryRouter initialEntries={["/devices/missing"]}>
+					<Routes>
+						<Route
+							path="/devices/:deviceId"
+							element={<DeviceLayout />}
+						/>
+						<Route path="/assets" element={<p>Assets route</p>} />
+					</Routes>
+				</MemoryRouter>
+			</AssetsContext.Provider>
+		</UserContext.Provider>
+	);
+
+	fireEvent.click(screen.getByRole("button", { name: "Takaisin" }));
+	expect(screen.getByText("Assets route")).toBeTruthy();
 });

@@ -3,6 +3,9 @@ import { type PushSubscription } from "web-push";
 import crypto from "crypto";
 import ServiceBase from "../ServiceBase.ts";
 import User from "../../model/User.ts";
+import UserRole from "../../constants/UserRole.ts";
+import FailedLogins from "./FailedLogins.ts";
+import TooManyLoginsError from "./TooManyLoginsError.ts";
 import type UserServiceSettings from "./UserServiceSettings.ts";
 import type ServiceLocator from "../ServiceLocator.ts";
 import type UserPayload from "./UserPayload.ts";
@@ -14,6 +17,7 @@ import type ServiceParameter from "../ServiceParameter.ts";
 export default class UserService extends ServiceBase {
 	options: UserServiceSettings;
 	users: User[];
+	private readonly failedLogins = new FailedLogins();
 
 	constructor(services: ServiceLocator, options: UserServiceSettings) {
 		super(services);
@@ -30,11 +34,18 @@ export default class UserService extends ServiceBase {
 		const config = readConfigFile<UserConfig[]>(this.options.file);
 
 		return config.map((userConfig) => {
+			if (!Object.values(UserRole).includes(userConfig.role)) {
+				throw new Error(
+					`Invalid configuration for user "${userConfig.username}": "role" must be one of ${Object.values(UserRole).join(", ")}.`
+				);
+			}
+
 			return new User(
 				userConfig.username,
 				userConfig.hash,
 				userConfig.locale,
-				userConfig.subscriptions
+				userConfig.role,
+				userConfig.subscriptions ?? []
 			);
 		});
 	}
@@ -43,39 +54,71 @@ export default class UserService extends ServiceBase {
 		return this.users;
 	}
 
-	authenticate(username: string, password: string): string {
-		if (!username || !password) {
+	/** Logs in to the UI, returns a token. */
+	authenticate(username: string, password: string, address: string): string {
+		const user = this.verifyPassword(username, password, address);
+
+		if (user.role === UserRole.Api) {
+			throw new Error(
+				`User ${user.username} has the api role and cannot log in.`
+			);
+		}
+
+		// The role is not included, it is always read from the users file.
+		const token = jwt.sign(
+			{ username: user.username, locale: user.locale },
+			this.getSecret(),
+			{
+				expiresIn: this.options.tokenExpiration
+			} satisfies jwt.SignOptions
+		);
+
+		logger.debug({ username: user.username }, "User authenticated.");
+
+		return token;
+	}
+
+	// Failures are counted per user and client address. After too many, also
+	// the right password is rejected for a while.
+	private verifyPassword(
+		username: string,
+		password: string,
+		address: string
+	): User {
+		if (
+			typeof username !== "string" ||
+			typeof password !== "string" ||
+			!username ||
+			!password
+		) {
 			throw new Error("Missing credentials.");
 		}
 
 		const user = this.getUser(username);
+		const key = `${address}:${user?.username ?? username}`;
 
-		if (user) {
-			const passwordHash = this.createPasswordHash(
-				password,
-				this.getSecret()
-			);
-
-			if (user.hash === passwordHash) {
-				const payload = {
-					username: user.username,
-					locale: user.locale
-				} satisfies UserPayload;
-
-				const token = jwt.sign(payload, this.getSecret(), {
-					expiresIn: this.options.tokenExpiration
-				} satisfies jwt.SignOptions);
-
-				logger.debug(
-					{ username: user.username },
-					"User authenticated."
-				);
-
-				return token;
-			}
+		if (this.failedLogins.isBlocked(key)) {
+			throw new TooManyLoginsError(username);
 		}
 
-		throw new Error("Authentication failed.");
+		if (
+			user?.hash !== this.createPasswordHash(password, this.getSecret())
+		) {
+			this.failedLogins.add(key);
+			throw new Error(`Authentication of user ${username} failed.`);
+		}
+
+		this.failedLogins.clear(key);
+
+		return user;
+	}
+
+	private toPayload(user: User): UserPayload {
+		return {
+			username: user.username,
+			locale: user.locale,
+			role: user.role
+		};
 	}
 
 	createPasswordHash(password: string, secret: string): string {
@@ -85,39 +128,26 @@ export default class UserService extends ServiceBase {
 	}
 
 	verifyJWT(token: string): UserPayload {
-		const decoded = jwt.verify(token, this.getSecret()) as UserPayload;
+		const decoded = jwt.verify(token, this.getSecret()) as {
+			username: string;
+		};
 		const user = this.getUser(decoded.username);
 
-		if (user) {
-			return {
-				username: user.username,
-				locale: user.locale
-			} satisfies UserPayload;
-		} else {
+		if (!user) {
 			throw new Error(
 				`Token was verified, but user ${decoded.username} does not exist.`
 			);
 		}
+
+		return this.toPayload(user);
 	}
 
-	verifyBasic(username: string, password: string): UserPayload {
-		const user = this.getUser(username);
-
-		if (user) {
-			const passwordHash = this.createPasswordHash(
-				password,
-				this.getSecret()
-			);
-
-			if (user.hash === passwordHash) {
-				return {
-					username: user.username,
-					locale: user.locale
-				} satisfies UserPayload;
-			}
-		}
-
-		throw new Error(`Not able to verify user ${username}`);
+	verifyBasic(
+		username: string,
+		password: string,
+		address: string
+	): UserPayload {
+		return this.toPayload(this.verifyPassword(username, password, address));
 	}
 
 	getSecret(): string {

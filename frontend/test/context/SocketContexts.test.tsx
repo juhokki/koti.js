@@ -35,7 +35,7 @@ import {
 	type Device
 } from "../../src/interface/Asset";
 import type { ShoppingList } from "../../src/interface/ShoppingList";
-import type { User } from "../../src/interface/User";
+import { UserRole, type User } from "../../src/interface/User";
 import RestartScreen from "../../src/components/common/RestartScreen";
 
 const mockSocketOn = vi.hoisted(() => vi.fn());
@@ -51,7 +51,7 @@ vi.mock("../../src/socket", () => ({
 }));
 
 const handlers = new Map<string, (...args: unknown[]) => void>();
-const user: User = { username: "alice", locale: "fi" };
+const user: User = { username: "alice", locale: "fi", role: UserRole.User };
 const device: Device = {
 	id: "unassigned",
 	name: "Unassigned",

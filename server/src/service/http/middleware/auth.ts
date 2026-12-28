@@ -1,6 +1,10 @@
 import type { NextFunction, Response } from "express";
 import type ServiceLocator from "../../ServiceLocator.ts";
-import { HTTP_UNAUTHORIZED } from "../../../constants/Http.ts";
+import {
+	HTTP_TOO_MANY_REQUESTS,
+	HTTP_UNAUTHORIZED
+} from "../../../constants/Http.ts";
+import TooManyLoginsError from "../../user/TooManyLoginsError.ts";
 import type { AuthenticatedRequest } from "../requests/AuthenticatedRequest.ts";
 import logger from "../../../util/logger.ts";
 
@@ -49,11 +53,19 @@ export default function createAuthMiddleware(services: ServiceLocator) {
 					throw new Error("Missing credentials");
 				}
 
-				req.user = userService.verifyBasic(username, password);
+				req.user = userService.verifyBasic(
+					username,
+					password,
+					req.ip ?? ""
+				);
 				next();
 			} catch (error) {
 				logger.error(error, "Basic authentication failed");
-				res.sendStatus(HTTP_UNAUTHORIZED);
+				res.sendStatus(
+					error instanceof TooManyLoginsError
+						? HTTP_TOO_MANY_REQUESTS
+						: HTTP_UNAUTHORIZED
+				);
 			}
 		} else if (scheme === AUTH_SCHEME_BEARER) {
 			try {

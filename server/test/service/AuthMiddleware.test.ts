@@ -3,6 +3,7 @@ import { expect, test, vi } from "vitest";
 import type ServiceBase from "../../src/service/ServiceBase.js";
 import ServiceLocator from "../../src/service/ServiceLocator.js";
 import createAuthMiddleware from "../../src/service/http/middleware/auth.js";
+import TooManyLoginsError from "../../src/service/user/TooManyLoginsError.js";
 import type UserService from "../../src/service/user/UserService.js";
 
 const mockVerifyBasic = vi.fn();
@@ -22,7 +23,8 @@ type AuthRequest = Parameters<ReturnType<typeof createAuthMiddleware>>[0];
 
 function executeMiddleware(authorization?: string) {
 	const req = {
-		headers: authorization ? { authorization } : {}
+		headers: authorization ? { authorization } : {},
+		ip: "10.0.0.1"
 	} as unknown as AuthRequest;
 	const status = vi.fn().mockReturnThis();
 	const send = vi.fn().mockReturnThis();
@@ -53,7 +55,11 @@ test("Accepts valid Basic credentials", () => {
 	const credentials = Buffer.from("test:password").toString("base64");
 	const { req, next } = executeMiddleware(`Basic ${credentials}`);
 
-	expect(mockVerifyBasic).toHaveBeenCalledWith("test", "password");
+	expect(mockVerifyBasic).toHaveBeenCalledWith(
+		"test",
+		"password",
+		"10.0.0.1"
+	);
 	expect(req.user).toBe(user);
 	expect(next).toHaveBeenCalledOnce();
 });
@@ -74,6 +80,17 @@ test("Rejects Basic credentials rejected by the user service", () => {
 	const { sendStatus, next } = executeMiddleware(`Basic ${credentials}`);
 
 	expect(sendStatus).toHaveBeenCalledWith(401);
+	expect(next).not.toHaveBeenCalled();
+});
+
+test("Responds with 429 to Basic credentials after too many failures", () => {
+	mockVerifyBasic.mockImplementationOnce(() => {
+		throw new TooManyLoginsError("test");
+	});
+	const credentials = Buffer.from("test:wrong").toString("base64");
+	const { sendStatus, next } = executeMiddleware(`Basic ${credentials}`);
+
+	expect(sendStatus).toHaveBeenCalledWith(429);
 	expect(next).not.toHaveBeenCalled();
 });
 
@@ -114,7 +131,11 @@ test("Accepts Basic credentials with colons in the password", () => {
 	const credentials = Buffer.from("test:pa:ss:word").toString("base64");
 	const { next } = executeMiddleware(`Basic ${credentials}`);
 
-	expect(mockVerifyBasic).toHaveBeenCalledWith("test", "pa:ss:word");
+	expect(mockVerifyBasic).toHaveBeenCalledWith(
+		"test",
+		"pa:ss:word",
+		"10.0.0.1"
+	);
 	expect(next).toHaveBeenCalledOnce();
 });
 
