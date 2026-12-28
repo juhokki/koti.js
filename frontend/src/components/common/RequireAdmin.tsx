@@ -1,7 +1,7 @@
 import { useContext } from "react";
 import { Navigate, Outlet } from "react-router-dom";
 import { UserContext } from "../../context/UserContext";
-import { UserRole } from "../../interface/User";
+import { UserRole } from "../../../../shared/constants";
 
 // Shows its routes only to admins, others are taken to the home screen.
 export default function RequireAdmin() {

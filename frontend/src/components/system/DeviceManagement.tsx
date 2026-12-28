@@ -10,8 +10,8 @@ import AddIcon from "@mui/icons-material/Add";
 import EditIcon from "@mui/icons-material/Edit";
 import DevicesIcon from "@mui/icons-material/Devices";
 import Icon from "@mui/material/Icon";
+import { DeviceOnlineStatus } from "../../../../shared/constants";
 import {
-	DeviceOnlineStatus,
 	type Asset,
 	type Device,
 	type IntegrationDeviceTypes

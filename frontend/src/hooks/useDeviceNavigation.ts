@@ -1,7 +1,7 @@
 import { useContext } from "react";
 import { useLocation } from "react-router-dom";
 import { UserContext } from "../context/UserContext";
-import { UserRole } from "../interface/User";
+import { UserRole } from "../../../shared/constants";
 
 export default function useDeviceNavigation(deviceId: string) {
 	const location = useLocation();

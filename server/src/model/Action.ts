@@ -1,4 +1,4 @@
-import type ActionTrigger from "../constants/ActionTrigger.ts";
+import type { ActionTrigger } from "../../../shared/constants.ts";
 
 export default class Action {
 	name: string;

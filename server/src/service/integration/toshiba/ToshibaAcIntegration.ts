@@ -4,8 +4,10 @@ import Value from "../../../model/Value.ts";
 import type ToshibaAcIntegrationSettings from "./ToshibaAcIntegrationConfig.ts";
 import type ServiceLocator from "../../ServiceLocator.ts";
 import logger from "../../../util/logger.ts";
-import DeviceType from "../../../constants/DeviceType.ts";
-import MeasurementType from "../../../constants/MeasurementType.ts";
+import {
+	DeviceType,
+	MeasurementType
+} from "../../../../../shared/constants.ts";
 import type DeviceTypeDefinition from "../DeviceTypeDefinition.ts";
 
 export interface DeviceState {

@@ -11,7 +11,7 @@ import Value from "../../src/model/Value.js";
 import type AlarmService from "../../src/service/alarm/AlarmService.js";
 import type DataService from "../../src/service/data/DataService.js";
 import getApiRouter from "../../src/service/http/routes/api/index.js";
-import IntegrationType from "../../src/constants/IntegrationType.js";
+import { IntegrationType } from "../../../shared/constants.ts";
 import ConfigChangedError from "../../src/service/asset/ConfigChangedError.js";
 import IntegrationService from "../../src/service/integration/IntegrationService.js";
 import type ServiceBase from "../../src/service/ServiceBase.js";

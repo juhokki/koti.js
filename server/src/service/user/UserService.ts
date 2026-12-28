@@ -3,7 +3,7 @@ import { type PushSubscription } from "web-push";
 import crypto from "crypto";
 import ServiceBase from "../ServiceBase.ts";
 import User from "../../model/User.ts";
-import UserRole from "../../constants/UserRole.ts";
+import { UserRole } from "../../../../shared/constants.ts";
 import FailedLogins from "./FailedLogins.ts";
 import TooManyLoginsError from "./TooManyLoginsError.ts";
 import type UserServiceSettings from "./UserServiceSettings.ts";

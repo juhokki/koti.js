@@ -3,15 +3,17 @@ import ServiceBase from "../ServiceBase.ts";
 import Asset from "../../model/Asset.ts";
 import Device from "../../model/Device.ts";
 import Measurement from "../../model/Measurement.ts";
-import DeviceOnlineStatus from "../../constants/DeviceOnlineStatus.ts";
+import {
+	DeviceOnlineStatus,
+	type IntegrationType,
+	isIntegrationType
+} from "../../../../shared/constants.ts";
 import * as Messages from "../../constants/Messages.ts";
 import type ServiceLocator from "../ServiceLocator.ts";
 import type AssetServiceSettings from "./AssetServiceSettings.ts";
 import type DeviceConfig from "./DeviceConfig.ts";
 import IntegrationService from "../integration/IntegrationService.ts";
 import type AssetConfig from "./AssetConfig.ts";
-import type IntegrationType from "../../constants/IntegrationType.ts";
-import { isIntegrationType } from "../../constants/IntegrationType.ts";
 import {
 	backupConfigFile,
 	readConfigFile,

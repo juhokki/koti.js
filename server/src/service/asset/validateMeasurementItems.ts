@@ -1,8 +1,10 @@
 import cron from "node-cron";
 import { getTimes } from "suncalc";
-import ActionTrigger from "../../constants/ActionTrigger.ts";
-import AlarmType from "../../constants/AlarmType.ts";
-import ScheduleType from "../../constants/ScheduleType.ts";
+import {
+	ActionTrigger,
+	AlarmType,
+	ScheduleType
+} from "../../../../shared/constants.ts";
 import type Action from "../../model/Action.ts";
 import type Alarm from "../../model/Alarm.ts";
 import type Schedule from "../../model/Schedule.ts";

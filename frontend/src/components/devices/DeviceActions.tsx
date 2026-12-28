@@ -4,7 +4,7 @@ import IconAction from "../common/IconAction";
 import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
 import Icon from "@mui/material/Icon";
 import useDevice from "../../hooks/useDevice";
-import { ActionTrigger } from "../../interface/Asset";
+import { ActionTrigger } from "../../../../shared/constants";
 
 export const triggerLabels: Record<ActionTrigger, string> = {
 	[ActionTrigger.OnChange]: "Arvon muuttuessa",

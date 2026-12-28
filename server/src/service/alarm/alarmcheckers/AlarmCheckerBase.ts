@@ -1,5 +1,5 @@
 import * as Messages from "../../../constants/Messages.ts";
-import type AlarmType from "../../../constants/AlarmType.ts";
+import type { AlarmType } from "../../../../../shared/constants.ts";
 import TriggeredAlarm from "../../../model/TriggeredAlarm.ts";
 import type Alarm from "../../../model/Alarm.ts";
 import type Measurement from "../../../model/Measurement.ts";

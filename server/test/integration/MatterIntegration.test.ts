@@ -1,9 +1,11 @@
 import type { MatterNode, NodesChangedDetail } from "@matter-server/ws-client";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import DeviceOnlineStatus from "../../src/constants/DeviceOnlineStatus.ts";
-import IntegrationType from "../../src/constants/IntegrationType.ts";
-import DeviceType from "../../src/constants/DeviceType.ts";
-import MeasurementType from "../../src/constants/MeasurementType.ts";
+import {
+	DeviceOnlineStatus,
+	IntegrationType,
+	DeviceType,
+	MeasurementType
+} from "../../../shared/constants.ts";
 import Device from "../../src/model/Device.js";
 import Measurement from "../../src/model/Measurement.js";
 import Value from "../../src/model/Value.js";

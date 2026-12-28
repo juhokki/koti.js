@@ -5,7 +5,7 @@ import ValueLowerLimitAlarmChecker from "./alarmcheckers/ValueLowerLimitAlarmChe
 import ValueUpperLimitAlarmChecker from "./alarmcheckers/ValueUpperLimitAlarmChecker.ts";
 import type AlarmServiceSettings from "./AlarmServiceSettings.ts";
 import type ServiceLocator from "../ServiceLocator.ts";
-import AlarmType from "../../constants/AlarmType.ts";
+import { AlarmType } from "../../../../shared/constants.ts";
 import type TriggeredAlarm from "../../model/TriggeredAlarm.ts";
 import type AlarmCheckerBase from "./alarmcheckers/AlarmCheckerBase.ts";
 import type Measurement from "../../model/Measurement.ts";

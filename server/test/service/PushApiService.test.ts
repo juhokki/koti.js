@@ -1,6 +1,6 @@
 import { expect, test, vi } from "vitest";
 import { WebPushError, type PushSubscription } from "web-push";
-import AlarmType from "../../src/constants/AlarmType.ts";
+import { AlarmType } from "../../../shared/constants.ts";
 import TriggeredAlarm from "../../src/model/TriggeredAlarm.js";
 import type AlarmService from "../../src/service/alarm/AlarmService.js";
 import PushApiService from "../../src/service/pushapi/PushApiService.js";

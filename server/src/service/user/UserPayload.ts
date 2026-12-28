@@ -1,4 +1,4 @@
-import type UserRole from "../../constants/UserRole.ts";
+import type { UserRole } from "../../../../shared/constants.ts";
 
 export default interface UserPayload {
 	username: string;

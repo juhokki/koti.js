@@ -4,7 +4,7 @@ import { authorize, UnauthorizedError } from "@thream/socketio-jwt";
 import http, { Server } from "http";
 import ServiceBase from "../ServiceBase.ts";
 import * as Messages from "../../constants/Messages.ts";
-import UserRole from "../../constants/UserRole.ts";
+import { UserRole } from "../../../../shared/constants.ts";
 import getRouter from "./routes/index.ts";
 import type ServiceLocator from "../ServiceLocator.ts";
 import type HttpServiceSettings from "./HttpServiceSettings.ts";

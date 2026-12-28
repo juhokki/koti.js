@@ -14,9 +14,9 @@ import {
 	DeviceOnlineStatus,
 	DeviceType,
 	IntegrationType,
-	MeasurementType,
-	type Measurement
-} from "../../../src/interface/Asset";
+	MeasurementType
+} from "../../../../shared/constants";
+import { type Measurement } from "../../../src/interface/Asset";
 
 const mockSaveAssetsConfig = vi.hoisted(() => vi.fn());
 

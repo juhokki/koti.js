@@ -1,6 +1,6 @@
 import ServiceBase from "../ServiceBase.ts";
 import Value from "../../model/Value.ts";
-import ScheduleType from "../../constants/ScheduleType.ts";
+import { ScheduleType } from "../../../../shared/constants.ts";
 import CronSchedule from "./schedules/CronSchedule.ts";
 import SuncalcSchedule from "./schedules/SuncalcSchedule.ts";
 import type ScheduledTask from "./schedules/ScheduledTask.ts";

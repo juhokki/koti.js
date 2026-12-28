@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import IntegrationType from "../../src/constants/IntegrationType.ts";
-import MeasurementType from "../../src/constants/MeasurementType.ts";
+import { IntegrationType, MeasurementType } from "../../../shared/constants.ts";
 import Value from "../../src/model/Value.ts";
 import type AssetService from "../../src/service/asset/AssetService.ts";
 import type DataService from "../../src/service/data/DataService.ts";

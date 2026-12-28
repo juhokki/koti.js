@@ -5,11 +5,10 @@ import ValuesApi from "../../api/ValuesApi";
 import { ValuesContext } from "../../context/ValuesContext";
 import ValueUtil from "../../util/ValueUtil";
 import {
-	Device,
 	DeviceOnlineStatus,
-	Measurement,
 	MeasurementType
-} from "../../interface/Asset";
+} from "../../../../shared/constants";
+import { Device, Measurement } from "../../interface/Asset";
 import { Value, ValueType } from "../../interface/Value";
 
 interface ValueViewProps {

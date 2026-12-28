@@ -1,4 +1,12 @@
-import { AlarmType } from "./Alarm";
+import type {
+	ActionTrigger,
+	AlarmType,
+	DeviceOnlineStatus,
+	DeviceType,
+	IntegrationType,
+	MeasurementType,
+	ScheduleType
+} from "../../../shared/constants";
 import { ValueType } from "./Value";
 
 export interface Asset {
@@ -61,30 +69,6 @@ export interface DeviceConfig {
 	}[];
 }
 
-export enum IntegrationType {
-	MatterIntegration = "MatterIntegration",
-	ShellyIntegration = "ShellyIntegration",
-	ToshibaAcIntegration = "ToshibaAcIntegration",
-	RestApiIntegration = "RestApiIntegration",
-	ElectricityPriceIntegration = "ElectricityPriceIntegration",
-	OpenWeatherIntegration = "OpenWeatherIntegration",
-	LibreLinkUpIntegration = "LibreLinkUpIntegration"
-}
-
-export enum DeviceType {
-	RuuviTag = "RuuviTag",
-	RuuviAir = "RuuviAir",
-	Doorbell = "Doorbell",
-	SonoffRfBridge = "SonoffRfBridge",
-	ShellyPlugS = "SHPLG-S",
-	ShellyButton2 = "SHBTN-2",
-	MatterLight = "MatterLight",
-	ElectricityPrice = "ElectricityPrice",
-	OpenWeather = "OpenWeather",
-	ToshibaAc = "ToshibaAc",
-	LibreLinkUp = "LibreLinkUp"
-}
-
 export interface Measurement {
 	deviceId: string;
 	id: string;
@@ -127,39 +111,16 @@ export interface IntegrationDeviceTypes {
 	deviceTypes: DeviceTypeDefinition[];
 }
 
-export enum DeviceOnlineStatus {
-	ONLINE = "online",
-	OFFLINE = "offline",
-	UNKNOWN = "unknown"
-}
-
-export enum MeasurementType {
-	Number = "number",
-	String = "string",
-	Boolean = "boolean",
-	Counter = "counter"
-}
-
 export interface ActionConfig {
 	name: string;
 	trigger: ActionTrigger;
 	script: string;
 }
 
-export enum ActionTrigger {
-	OnChange = "onChange",
-	OnInitialValue = "onInitialValue"
-}
-
 export interface AlarmConfig {
 	name: string;
 	type: AlarmType;
 	limit: number;
-}
-
-export enum ScheduleType {
-	Cron = "cron",
-	Suncalc = "suncalc"
 }
 
 export interface CronScheduleOptions {

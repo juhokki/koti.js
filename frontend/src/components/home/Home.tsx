@@ -8,7 +8,7 @@ import SettingsIcon from "@mui/icons-material/Settings";
 import { AlarmsContext } from "../../context/AlarmsContext";
 import { AppContext } from "../../context/AppContext";
 import { UserContext } from "../../context/UserContext";
-import { UserRole } from "../../interface/User";
+import { UserRole } from "../../../../shared/constants";
 
 export default function Home() {
 	const navigate = useNavigate();

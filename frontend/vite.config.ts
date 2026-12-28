@@ -34,6 +34,10 @@ export default defineConfig(({ mode }) => {
 		plugins: [react()],
 		server: {
 			port: 3001,
+			fs: {
+				// The shared folder is outside the project.
+				allow: [".", "../shared"]
+			},
 			proxy: {
 				"/user/login": {
 					target: env.VITE_API_BASE_URL,

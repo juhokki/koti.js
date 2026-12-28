@@ -5,9 +5,12 @@ import {
 	type WebSocketLike
 } from "@matter-server/ws-client";
 import WebSocket from "ws";
-import DeviceOnlineStatus from "../../../constants/DeviceOnlineStatus.ts";
-import DeviceType from "../../../constants/DeviceType.ts";
-import IntegrationType from "../../../constants/IntegrationType.ts";
+import {
+	DeviceOnlineStatus,
+	DeviceType,
+	IntegrationType,
+	MeasurementType
+} from "../../../../../shared/constants.ts";
 import Value from "../../../model/Value.ts";
 import type ServiceLocator from "../../ServiceLocator.ts";
 import IntegrationBase from "../IntegrationBase.ts";
@@ -20,7 +23,6 @@ import MatterCluster, {
 import OnOffCluster from "./cluster/OnOffCluster.ts";
 import LevelControlCluster from "./cluster/LevelControlCluster.ts";
 import ColorControlCluster from "./cluster/ColorControlCluster.ts";
-import MeasurementType from "../../../constants/MeasurementType.ts";
 import type DeviceTypeDefinition from "../DeviceTypeDefinition.ts";
 
 const RECONNECT_MAX_DELAY_MS = 30_000;

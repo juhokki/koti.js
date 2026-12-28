@@ -1,4 +1,4 @@
-import type AlarmType from "../constants/AlarmType.ts";
+import type { AlarmType } from "../../../shared/constants.ts";
 
 export default class TriggeredAlarm {
 	deviceId: string;

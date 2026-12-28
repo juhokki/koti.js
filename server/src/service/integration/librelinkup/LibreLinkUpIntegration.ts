@@ -1,13 +1,15 @@
 import IntegrationBase from "../IntegrationBase.ts";
 import Value from "../../../model/Value.ts";
-import DeviceType from "../../../constants/DeviceType.ts";
-import IntegrationType from "../../../constants/IntegrationType.ts";
+import {
+	DeviceType,
+	IntegrationType,
+	MeasurementType
+} from "../../../../../shared/constants.ts";
 import type LibreLinkUpIntegrationConfig from "./LibreLinkUpIntegrationConfig.ts";
 import type ServiceLocator from "../../ServiceLocator.ts";
 import logger from "../../../util/logger.ts";
 import type IntegrationParameter from "../IntegrationParameter.ts";
 import LibreLinkUpClient from "./LibreLinkUpClient.ts";
-import MeasurementType from "../../../constants/MeasurementType.ts";
 import type DeviceTypeDefinition from "../DeviceTypeDefinition.ts";
 
 export default class LibreLinkUpIntegration extends IntegrationBase {

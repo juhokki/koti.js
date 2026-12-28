@@ -26,16 +26,17 @@ import {
 	UserContext,
 	UserContextProvider
 } from "../../src/context/UserContext";
-import { AlarmType, type Alarm } from "../../src/interface/Alarm";
 import {
+	AlarmType,
 	IntegrationType,
 	DeviceType,
 	DeviceOnlineStatus,
-	type Asset,
-	type Device
-} from "../../src/interface/Asset";
+	UserRole
+} from "../../../shared/constants";
+import { type Alarm } from "../../src/interface/Alarm";
+import { type Asset, type Device } from "../../src/interface/Asset";
 import type { ShoppingList } from "../../src/interface/ShoppingList";
-import { UserRole, type User } from "../../src/interface/User";
+import { type User } from "../../src/interface/User";
 import RestartScreen from "../../src/components/common/RestartScreen";
 
 const mockSocketOn = vi.hoisted(() => vi.fn());

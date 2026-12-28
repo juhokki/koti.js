@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import { HTTP_FORBIDDEN } from "../../../constants/Http.ts";
-import UserRole from "../../../constants/UserRole.ts";
+import { UserRole } from "../../../../../shared/constants.ts";
 import type UserPayload from "../../user/UserPayload.ts";
 
 function getRole(req: Request) {

@@ -1,5 +1,5 @@
 import type ValueType from "../types/ValueType.ts";
-import type ScheduleType from "../constants/ScheduleType.ts";
+import type { ScheduleType } from "../../../shared/constants.ts";
 import type { SunTimeName } from "suncalc";
 
 export type SuncalcProperty = SunTimeName | "solarNoon" | "nadir";

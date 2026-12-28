@@ -8,9 +8,10 @@ import {
 	HTTP_NO_CONTENT
 } from "../../../../constants/Http.ts";
 import logger from "../../../../util/logger.ts";
-import IntegrationType, {
+import {
+	IntegrationType,
 	isIntegrationType
-} from "../../../../constants/IntegrationType.ts";
+} from "../../../../../../shared/constants.ts";
 import IntegrationService from "../../../integration/IntegrationService.ts";
 import ConfigChangedError from "../../../asset/ConfigChangedError.ts";
 import type DeviceConfig from "../../../asset/DeviceConfig.ts";

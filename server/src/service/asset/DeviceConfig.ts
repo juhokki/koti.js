@@ -1,5 +1,7 @@
-import type DeviceType from "../../constants/DeviceType.ts";
-import type IntegrationType from "../../constants/IntegrationType.ts";
+import type {
+	DeviceType,
+	IntegrationType
+} from "../../../../shared/constants.ts";
 import type MeasurementConfig from "./MeasurementConfig.ts";
 
 export default interface DeviceConfig {

@@ -20,7 +20,7 @@ import ToshibaAcIntegration from "./toshiba/ToshibaAcIntegration.ts";
 import type ToshibaAcIntegrationConfig from "./toshiba/ToshibaAcIntegrationConfig.ts";
 import logger from "../../util/logger.ts";
 import type ServiceParameter from "../ServiceParameter.ts";
-import type IntegrationType from "../../constants/IntegrationType.ts";
+import type { IntegrationType } from "../../../../shared/constants.ts";
 import type DeviceTypeDefinition from "./DeviceTypeDefinition.ts";
 
 // Integrations by name, for asking their device types also when they are not

@@ -12,8 +12,9 @@
 		"build": "npx tsc",
 		"test": "npx vitest run",
 		"test:coverage": "npx vitest run --coverage",
-		"lint": "npx eslint",
-		"prettier": "prettier --write ."
+		"lint": "npx eslint && npm run lint:shared",
+		"lint:shared": "cd ../shared && ../server/node_modules/.bin/eslint -c ../server/eslint.config.js .",
+		"prettier": "prettier --write . ../shared"
 	},
 	"dependencies": {
 		"@matter-server/ws-client": "^1.6.2",

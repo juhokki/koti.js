@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import UserRole from "../src/constants/UserRole.ts";
+import { UserRole } from "../../shared/constants.ts";
 import type ServicesConfig from "../src/service/ServicesConfig.ts";
 import { readConfigFile } from "../src/util/FileUtil.ts";
 

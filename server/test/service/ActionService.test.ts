@@ -1,5 +1,10 @@
 import { expect, test, vi } from "vitest";
-import ActionTrigger from "../../src/constants/ActionTrigger.ts";
+import {
+	ActionTrigger,
+	MeasurementType,
+	IntegrationType,
+	DeviceType
+} from "../../../shared/constants.ts";
 import * as Messages from "../../src/constants/Messages.ts";
 import Action from "../../src/model/Action.js";
 import Device from "../../src/model/Device.js";
@@ -10,9 +15,6 @@ import ActionService from "../../src/service/action/ActionService.js";
 import type ServiceBase from "../../src/service/ServiceBase.js";
 import type AssetService from "../../src/service/asset/AssetService.js";
 import type ActionServiceSettings from "../../src/service/action/ActionServiceSettings.js";
-import MeasurementType from "../../src/constants/MeasurementType.ts";
-import IntegrationType from "../../src/constants/IntegrationType.ts";
-import DeviceType from "../../src/constants/DeviceType.ts";
 import type DataService from "../../src/service/data/DataService.js";
 import logger from "../../src/util/logger.js";
 

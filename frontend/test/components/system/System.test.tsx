@@ -44,7 +44,17 @@ import DeviceSchedules from "../../../src/components/devices/DeviceSchedules";
 import AssetView from "../../../src/components/assets/AssetView";
 import { AssetsContext } from "../../../src/context/AssetsContext";
 import { UserContext } from "../../../src/context/UserContext";
-import { UserRole, type User } from "../../../src/interface/User";
+import {
+	UserRole,
+	IntegrationType,
+	DeviceType,
+	DeviceOnlineStatus,
+	MeasurementType,
+	ActionTrigger,
+	ScheduleType,
+	AlarmType
+} from "../../../../shared/constants";
+import { type User } from "../../../src/interface/User";
 import { AppContext } from "../../../src/context/AppContext";
 import { AlarmsContext } from "../../../src/context/AlarmsContext";
 import {
@@ -52,17 +62,10 @@ import {
 	ValueContextEmitter
 } from "../../../src/context/ValuesContext";
 import {
-	IntegrationType,
-	DeviceType,
-	DeviceOnlineStatus,
-	MeasurementType,
-	ActionTrigger,
-	ScheduleType,
 	type Asset,
 	type Device,
 	type IntegrationDeviceTypes
 } from "../../../src/interface/Asset";
-import { AlarmType } from "../../../src/interface/Alarm";
 
 const mockGetSystemStats = vi.hoisted(() => vi.fn());
 const mockGetIntegration = vi.hoisted(() => vi.fn());

@@ -3,7 +3,7 @@ import type ServiceLocator from "../../ServiceLocator.ts";
 import type ScriptContext from "../ScriptContext.ts";
 import type ActionHandler from "./ActionHandler.ts";
 import logger from "../../../util/logger.ts";
-import type ActionTrigger from "../../../constants/ActionTrigger.ts";
+import type { ActionTrigger } from "../../../../../shared/constants.ts";
 
 export default class OnInitialValueActionHandler implements ActionHandler {
 	services: ServiceLocator;

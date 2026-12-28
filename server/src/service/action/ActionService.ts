@@ -7,7 +7,7 @@ import type Device from "../../model/Device.ts";
 import type ActionHandler from "./actionhandler/ActionHandler.ts";
 import type Value from "../../model/Value.ts";
 import ScriptContext from "./ScriptContext.ts";
-import ActionTrigger from "../../constants/ActionTrigger.ts";
+import { ActionTrigger } from "../../../../shared/constants.ts";
 import logger from "../../util/logger.ts";
 import OnInitialValueActionHandler from "./actionhandler/OnInitialValueActionHandler.ts";
 import type Action from "../../model/Action.ts";

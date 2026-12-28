@@ -1,9 +1,8 @@
+import type { DeviceType, IntegrationType } from "../../../../shared/constants";
 import type {
 	Device,
-	DeviceType,
 	DeviceTypeDefinition,
 	IntegrationDeviceTypes,
-	IntegrationType,
 	Measurement,
 	MeasurementDefinition
 } from "../../interface/Asset";

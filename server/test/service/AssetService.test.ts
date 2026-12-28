@@ -1,9 +1,11 @@
 import { expect, test, vi } from "vitest";
 import * as Messages from "../../src/constants/Messages.js";
-import DeviceOnlineStatus from "../../src/constants/DeviceOnlineStatus.ts";
-import IntegrationType from "../../src/constants/IntegrationType.ts";
-import DeviceType from "../../src/constants/DeviceType.ts";
-import MeasurementType from "../../src/constants/MeasurementType.ts";
+import {
+	DeviceOnlineStatus,
+	IntegrationType,
+	DeviceType,
+	MeasurementType
+} from "../../../shared/constants.ts";
 import type DeviceConfig from "../../src/service/asset/DeviceConfig.ts";
 import IntegrationService from "../../src/service/integration/IntegrationService.ts";
 import ConfigChangedError from "../../src/service/asset/ConfigChangedError.js";

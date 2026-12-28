@@ -1,0 +1,5 @@
+{
+	"name": "@koti/shared",
+	"private": true,
+	"type": "module"
+}

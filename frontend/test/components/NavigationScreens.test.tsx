@@ -8,21 +8,23 @@ import Home from "../../src/components/home/Home";
 import { AlarmsContext } from "../../src/context/AlarmsContext";
 import { AssetsContext } from "../../src/context/AssetsContext";
 import { UserContext } from "../../src/context/UserContext";
-import { UserRole, type User } from "../../src/interface/User";
+import {
+	UserRole,
+	DeviceOnlineStatus,
+	IntegrationType,
+	DeviceType,
+	MeasurementType,
+	AlarmType
+} from "../../../shared/constants";
+import { type User } from "../../src/interface/User";
 import RequireAdmin from "../../src/components/common/RequireAdmin";
 import { AppContext } from "../../src/context/AppContext";
 import {
 	ValuesContext,
 	ValueContextEmitter
 } from "../../src/context/ValuesContext";
-import {
-	DeviceOnlineStatus,
-	IntegrationType,
-	DeviceType,
-	MeasurementType
-} from "../../src/interface/Asset";
 import type { Asset, Device, Measurement } from "../../src/interface/Asset";
-import { AlarmType, type Alarm } from "../../src/interface/Alarm";
+import { type Alarm } from "../../src/interface/Alarm";
 
 const measurement: Measurement = {
 	deviceId: "device-1",

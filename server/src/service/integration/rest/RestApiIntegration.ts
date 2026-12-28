@@ -2,8 +2,10 @@ import type Value from "../../../model/Value.ts";
 import type ServiceLocator from "../../ServiceLocator.ts";
 import IntegrationBase from "../IntegrationBase.ts";
 import type IntegrationConfig from "../IntegrationConfig.ts";
-import DeviceType from "../../../constants/DeviceType.ts";
-import MeasurementType from "../../../constants/MeasurementType.ts";
+import {
+	DeviceType,
+	MeasurementType
+} from "../../../../../shared/constants.ts";
 import type DeviceTypeDefinition from "../DeviceTypeDefinition.ts";
 
 export default class RestApiIntegration extends IntegrationBase {

@@ -6,10 +6,8 @@ import EditIcon from "@mui/icons-material/Edit";
 import SpeedIcon from "@mui/icons-material/Speed";
 import Select from "@mui/material/Select";
 import MenuItem from "@mui/material/MenuItem";
-import type {
-	DeviceTypeDefinition,
-	IntegrationType
-} from "../../interface/Asset";
+import type { IntegrationType } from "../../../../shared/constants";
+import type { DeviceTypeDefinition } from "../../interface/Asset";
 import { AssetsContext } from "../../context/AssetsContext";
 import { idError, idFromName } from "./ids";
 import {

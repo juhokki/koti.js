@@ -8,6 +8,9 @@ import {
 	ActionTrigger,
 	MeasurementType,
 	ScheduleType,
+	AlarmType
+} from "../../../../shared/constants";
+import {
 	type ActionConfig,
 	type AlarmConfig,
 	type CronScheduleOptions,
@@ -15,7 +18,6 @@ import {
 	type ScheduleConfig,
 	type SuncalcScheduleOptions
 } from "../../interface/Asset";
-import { AlarmType } from "../../interface/Alarm";
 import type { ValueType } from "../../interface/Value";
 import type { MeasurementDraftContext } from "./MeasurementEdit";
 import { triggerLabels } from "../devices/DeviceActions";

@@ -1,13 +1,15 @@
 import fetch from "node-fetch";
 import IntegrationBase from "../IntegrationBase.ts";
 import Value from "../../../model/Value.ts";
-import DeviceType from "../../../constants/DeviceType.ts";
-import IntegrationType from "../../../constants/IntegrationType.ts";
+import {
+	DeviceType,
+	IntegrationType,
+	MeasurementType
+} from "../../../../../shared/constants.ts";
 import type OpenWeatherIntegrationSettings from "./OpenWeatherIntegrationConfig.ts";
 import type ServiceLocator from "../../ServiceLocator.ts";
 import logger from "../../../util/logger.ts";
 import type IntegrationParameter from "../IntegrationParameter.ts";
-import MeasurementType from "../../../constants/MeasurementType.ts";
 import type DeviceTypeDefinition from "../DeviceTypeDefinition.ts";
 
 export interface OpenWeatherMainResponse {

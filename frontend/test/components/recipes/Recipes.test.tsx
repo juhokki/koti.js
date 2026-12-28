@@ -1,6 +1,6 @@
 import { vi, it, expect, afterEach, beforeEach } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { UserRole } from "../../../src/interface/User";
+import { UserRole } from "../../../../shared/constants";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import RecipeList from "../../../src/components/recipes/RecipeList";
 import RecipeDetails from "../../../src/components/recipes/RecipeDetails";

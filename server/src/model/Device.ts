@@ -1,7 +1,9 @@
 import Measurement from "./Measurement.ts";
-import DeviceOnlineStatus from "../constants/DeviceOnlineStatus.ts";
-import type IntegrationType from "../constants/IntegrationType.ts";
-import type DeviceType from "../constants/DeviceType.ts";
+import {
+	DeviceOnlineStatus,
+	type IntegrationType,
+	type DeviceType
+} from "../../../shared/constants.ts";
 
 export default class Device {
 	id: string;

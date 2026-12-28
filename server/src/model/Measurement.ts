@@ -1,5 +1,5 @@
 import Schedule from "./Schedule.ts";
-import MeasurementType from "../constants/MeasurementType.ts";
+import { MeasurementType } from "../../../shared/constants.ts";
 import type Action from "./Action.ts";
 import type Alarm from "./Alarm.ts";
 

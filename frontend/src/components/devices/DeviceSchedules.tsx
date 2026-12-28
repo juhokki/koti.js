@@ -9,7 +9,7 @@ import type {
 	ScheduleConfig,
 	SuncalcScheduleOptions
 } from "../../interface/Asset";
-import { ScheduleType } from "../../interface/Asset";
+import { ScheduleType } from "../../../../shared/constants";
 
 export const getScheduleTime = (schedule: ScheduleConfig) =>
 	schedule.type === ScheduleType.Cron

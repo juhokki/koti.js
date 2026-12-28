@@ -13,8 +13,10 @@ import ShellyPlugSHandler from "./devices/ShellyPlugSHandler.ts";
 import type ShellyDeviceHandler from "./devices/ShellyDeviceHandler.ts";
 import logger from "../../../util/logger.ts";
 import type IntegrationParameter from "../IntegrationParameter.ts";
-import DeviceType from "../../../constants/DeviceType.ts";
-import MeasurementType from "../../../constants/MeasurementType.ts";
+import {
+	DeviceType,
+	MeasurementType
+} from "../../../../../shared/constants.ts";
 import type DeviceTypeDefinition from "../DeviceTypeDefinition.ts";
 import {
 	BATTERY,

@@ -19,7 +19,7 @@ import {
 	IntegrationType,
 	DeviceType,
 	MeasurementType
-} from "../../../src/interface/Asset";
+} from "../../../../shared/constants";
 import type { Device, Measurement } from "../../../src/interface/Asset";
 import type { Value } from "../../../src/interface/Value";
 
@@ -94,7 +94,7 @@ function createValue(
 function renderValue(
 	measurement: Measurement,
 	currentValue?: Value,
-	status = DeviceOnlineStatus.ONLINE
+	status: DeviceOnlineStatus = DeviceOnlineStatus.ONLINE
 ) {
 	const values = new ValueContextEmitter();
 	if (currentValue) {

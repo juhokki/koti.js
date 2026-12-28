@@ -1,3 +1,5 @@
+import type { AlarmType } from "../../../shared/constants";
+
 export interface Alarm {
 	deviceId: string;
 	deviceName: string;
@@ -6,10 +8,4 @@ export interface Alarm {
 	name: string;
 	time: number;
 	type: AlarmType;
-}
-
-export enum AlarmType {
-	Stale = "stale",
-	ValueUpperLimit = "value.upper-limit",
-	ValueLowerLimit = "value.lower-limit"
 }

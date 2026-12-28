@@ -10,7 +10,8 @@ import SchedulesRow from "./rows/SchedulesRow";
 import AssetsRow from "./rows/AssetsRow";
 import { getDeviceAssets } from "./DeviceAssets";
 import { AssetsContext } from "../../context/AssetsContext";
-import { Device, DeviceOnlineStatus, Measurement } from "../../interface/Asset";
+import { DeviceOnlineStatus } from "../../../../shared/constants";
+import { Device, Measurement } from "../../interface/Asset";
 import useDeviceNavigation from "../../hooks/useDeviceNavigation";
 
 interface DeviceCardProps {

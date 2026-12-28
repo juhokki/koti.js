@@ -1,4 +1,4 @@
-import type MeasurementType from "../../constants/MeasurementType.ts";
+import type { MeasurementType } from "../../../../shared/constants.ts";
 
 // A measurement a device type can have. Everything but the name is fixed by
 // the integration.
