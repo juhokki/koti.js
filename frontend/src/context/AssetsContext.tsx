@@ -8,7 +8,7 @@ import React, {
 } from "react";
 import socket from "../socket";
 import * as Messages from "../constants/Messages";
-import { Asset, Device } from "../interface/Asset";
+import { Asset, Device } from "../../../shared/model";
 import { AppContext } from "./AppContext";
 
 interface AssetsContextType {

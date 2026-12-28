@@ -16,7 +16,7 @@ import {
 	IntegrationType,
 	MeasurementType
 } from "../../../../shared/constants";
-import { type Measurement } from "../../../src/interface/Asset";
+import type { Measurement } from "../../../../shared/model";
 
 const mockSaveAssetsConfig = vi.hoisted(() => vi.fn());
 
@@ -100,6 +100,7 @@ test("toAssetConfig maps device IDs and the summary to the config names", () => 
 			id: "house",
 			name: "House",
 			icon: "home",
+			links: [],
 			deviceIds: ["plug"],
 			summary: {
 				devices: [

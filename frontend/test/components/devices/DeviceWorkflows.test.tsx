@@ -20,8 +20,7 @@ import {
 	DeviceType,
 	MeasurementType
 } from "../../../../shared/constants";
-import type { Device, Measurement } from "../../../src/interface/Asset";
-import type { Value } from "../../../src/interface/Value";
+import type { Device, Measurement, Value } from "../../../../shared/model";
 
 const mockGetDeviceValues = vi.hoisted(() => vi.fn());
 const mockControl = vi.hoisted(() => vi.fn());

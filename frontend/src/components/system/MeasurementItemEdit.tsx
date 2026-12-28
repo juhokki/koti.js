@@ -10,15 +10,14 @@ import {
 	ScheduleType,
 	AlarmType
 } from "../../../../shared/constants";
-import {
-	type ActionConfig,
-	type AlarmConfig,
-	type CronScheduleOptions,
-	type Measurement,
-	type ScheduleConfig,
-	type SuncalcScheduleOptions
-} from "../../interface/Asset";
-import type { ValueType } from "../../interface/Value";
+import type {
+	ActionConfig,
+	AlarmConfig,
+	CronScheduleOptions,
+	ScheduleConfig,
+	SuncalcScheduleOptions
+} from "../../../../shared/config";
+import type { Measurement, ValueType } from "../../../../shared/model";
 import type { MeasurementDraftContext } from "./MeasurementEdit";
 import { triggerLabels } from "../devices/DeviceActions";
 import DeleteButton from "../common/DeleteButton";

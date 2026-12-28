@@ -1,3 +1,4 @@
+import type { Device as SharedDevice } from "../../../shared/model.ts";
 import Measurement from "./Measurement.ts";
 import {
 	DeviceOnlineStatus,
@@ -5,7 +6,7 @@ import {
 	type DeviceType
 } from "../../../shared/constants.ts";
 
-export default class Device {
+export default class Device implements SharedDevice {
 	id: string;
 	integration: IntegrationType;
 	type: DeviceType;

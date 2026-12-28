@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import Icon from "@mui/material/Icon";
 import Value from "../ValueView";
-import { Device, Measurement } from "../../../interface/Asset";
+import { Device, Measurement } from "../../../../../shared/model";
 import useDeviceNavigation from "../../../hooks/useDeviceNavigation";
 
 interface MeasurementRowProps {

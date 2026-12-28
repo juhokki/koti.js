@@ -1,5 +1,5 @@
 import { useOutletContext } from "react-router-dom";
-import { Device } from "../../interface/Asset";
+import { Device } from "../../../../shared/model";
 import useDeviceNavigation from "../../hooks/useDeviceNavigation";
 import ManagementHeader from "../common/ManagementHeader";
 import DeviceCard from "./DeviceCard";

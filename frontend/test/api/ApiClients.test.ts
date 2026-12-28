@@ -7,7 +7,7 @@ import ConflictError from "../../src/api/ConflictError";
 import SystemApi from "../../src/api/SystemApi";
 import ValuesApi from "../../src/api/ValuesApi";
 import WebPushApi from "../../src/api/WebPushApi";
-import type { RecipeInput } from "../../src/interface/Recipe";
+import type { RecipeInput } from "../../../shared/model";
 
 const mockFetch = vi.fn();
 

@@ -23,7 +23,7 @@ import MatterCluster, {
 import OnOffCluster from "./cluster/OnOffCluster.ts";
 import LevelControlCluster from "./cluster/LevelControlCluster.ts";
 import ColorControlCluster from "./cluster/ColorControlCluster.ts";
-import type DeviceTypeDefinition from "../DeviceTypeDefinition.ts";
+import type { DeviceTypeDefinition } from "../../../../../shared/model.ts";
 
 const RECONNECT_MAX_DELAY_MS = 30_000;
 

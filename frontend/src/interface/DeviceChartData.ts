@@ -1,4 +1,4 @@
-import { ValueType } from "./Value";
+import { ValueType } from "../../../shared/model";
 
 export interface DeviceChartData {
 	measurementId: string;

@@ -8,7 +8,7 @@ import {
 } from "@testing-library/react";
 import ShoppingListView from "../../../src/components/shoppinglist/ShoppingListView";
 import { ShoppingListContext } from "../../../src/context/ShoppingListContext";
-import type { ShoppingList } from "../../../src/interface/ShoppingList";
+import type { ShoppingList } from "../../../../shared/model";
 
 afterEach(cleanup);
 

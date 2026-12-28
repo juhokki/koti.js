@@ -10,7 +10,7 @@ import AddIcon from "@mui/icons-material/Add";
 import EditIcon from "@mui/icons-material/Edit";
 import Icon from "@mui/material/Icon";
 import { AssetsContext } from "../../context/AssetsContext";
-import type { Asset } from "../../interface/Asset";
+import type { Asset } from "../../../../shared/model";
 import ManagementHeader from "../common/ManagementHeader";
 
 export interface AssetDraftContext {
@@ -28,7 +28,8 @@ const newAsset: Asset = {
 	name: "",
 	icon: "",
 	links: [],
-	deviceIds: []
+	deviceIds: [],
+	summary: null
 };
 
 // Assets in tree order starting from root, followed by assets that are not
@@ -41,7 +42,7 @@ export function orderAssets(assets: Asset[]): Asset[] {
 			return;
 		}
 		ordered.push(asset);
-		(asset.links ?? []).forEach(visit);
+		asset.links.forEach(visit);
 	};
 	visit("root");
 	assets.forEach((asset) => {
@@ -62,7 +63,7 @@ export function deleteBlocker(id: string, assets: Asset[]) {
 	if (id === "root") {
 		return "Juurikohdetta ei voi poistaa.";
 	}
-	const parents = assets.filter((asset) => asset.links?.includes(id));
+	const parents = assets.filter((asset) => asset.links.includes(id));
 	if (parents.length > 0) {
 		return `Kohdetta ei voi poistaa, koska se on alikohteena kohteissa: ${names(
 			parents.map((parent) => parent.id),
@@ -119,7 +120,7 @@ function AssetList({ assets }: { assets: Asset[] }) {
 								</div>
 							</th>
 							<td className="hide-on-small-screen">
-								{names(asset.links ?? [], assets) || "-"}
+								{names(asset.links, assets) || "-"}
 							</td>
 							<td className="narrow-cell">
 								<button

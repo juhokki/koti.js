@@ -5,14 +5,14 @@ import {
 	AlarmType,
 	ScheduleType
 } from "../../../../shared/constants.ts";
-import type Action from "../../model/Action.ts";
-import type Alarm from "../../model/Alarm.ts";
-import type Schedule from "../../model/Schedule.ts";
 import type {
 	CronScheduleOptions,
-	SuncalcScheduleOptions
-} from "../../model/Schedule.ts";
-import type DeviceConfig from "./DeviceConfig.ts";
+	SuncalcScheduleOptions,
+	DeviceConfig,
+	ActionConfig,
+	AlarmConfig,
+	ScheduleConfig
+} from "../../../../shared/config.ts";
 
 const sunTimes = Object.keys(getTimes(new Date(), 0, 0));
 
@@ -24,7 +24,7 @@ function isBetween(value: unknown, min: number, max: number): boolean {
 	return typeof value === "number" && value >= min && value <= max;
 }
 
-function validateAction(action: Action, place: string) {
+function validateAction(action: ActionConfig, place: string) {
 	const fail = (message: string, cause?: unknown) =>
 		new Error(
 			`Invalid ${message} in action "${action.name}" of "${place}".`,
@@ -46,7 +46,7 @@ function validateAction(action: Action, place: string) {
 	}
 }
 
-function validateAlarm(alarm: Alarm, place: string) {
+function validateAlarm(alarm: AlarmConfig, place: string) {
 	const fail = (message: string) =>
 		new Error(`Invalid ${message} in alarm "${alarm.name}" of "${place}".`);
 
@@ -59,7 +59,7 @@ function validateAlarm(alarm: Alarm, place: string) {
 	}
 }
 
-function validateSchedule(schedule: Schedule, place: string) {
+function validateSchedule(schedule: ScheduleConfig, place: string) {
 	const fail = (message: string) =>
 		new Error(
 			`Invalid ${message} in schedule "${schedule.name}" of "${place}".`

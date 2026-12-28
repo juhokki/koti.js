@@ -4,7 +4,7 @@ import type Database from "../Database.ts";
 import Value from "../../../../model/Value.ts";
 import type TimescaleDatabaseSettings from "./TimescaleDatabaseSettings.ts";
 import type TimescaleValueRow from "./TimescaleValueRow.ts";
-import type ValueType from "../../../../types/ValueType.ts";
+import type { ValueType } from "../../../../../../shared/model.ts";
 import logger from "../../../../util/logger.ts";
 import isNetworkError from "../../../../util/isNetworkError.ts";
 

@@ -8,7 +8,7 @@ import FailedLogins from "./FailedLogins.ts";
 import TooManyLoginsError from "./TooManyLoginsError.ts";
 import type UserServiceSettings from "./UserServiceSettings.ts";
 import type ServiceLocator from "../ServiceLocator.ts";
-import type UserPayload from "./UserPayload.ts";
+import type { User as UserPayload } from "../../../../shared/model.ts";
 import type UserConfig from "./UserConfig.ts";
 import { readConfigFile, writeConfigFile } from "../../util/FileUtil.ts";
 import logger from "../../util/logger.ts";

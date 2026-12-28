@@ -7,7 +7,7 @@ import {
 	ValuesContextProvider,
 	ValueContextEmitter
 } from "../../src/context/ValuesContext";
-import type { Value } from "../../src/interface/Value";
+import type { Value } from "../../../shared/model";
 
 const mockSocketOn = vi.hoisted(() => vi.fn());
 const mockSocketOff = vi.hoisted(() => vi.fn());

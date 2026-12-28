@@ -17,7 +17,7 @@ import {
 	DeviceType,
 	MeasurementType
 } from "../../../../../shared/constants.ts";
-import type DeviceTypeDefinition from "../DeviceTypeDefinition.ts";
+import type { DeviceTypeDefinition } from "../../../../../shared/model.ts";
 import {
 	BATTERY,
 	INPUT_EVENT_COUNTER_0

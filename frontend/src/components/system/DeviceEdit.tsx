@@ -7,7 +7,7 @@ import SpeedIcon from "@mui/icons-material/Speed";
 import Select from "@mui/material/Select";
 import MenuItem from "@mui/material/MenuItem";
 import type { IntegrationType } from "../../../../shared/constants";
-import type { DeviceTypeDefinition } from "../../interface/Asset";
+import type { DeviceTypeDefinition } from "../../../../shared/model";
 import { AssetsContext } from "../../context/AssetsContext";
 import { idError, idFromName } from "./ids";
 import {

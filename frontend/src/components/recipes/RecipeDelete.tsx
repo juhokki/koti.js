@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import RecipesApi from "../../api/RecipesApi";
-import { Recipe } from "../../interface/Recipe";
+import { Recipe } from "../../../../shared/model";
 import DeleteConfirmation from "../common/DeleteConfirmation";
 
 export default function RecipeDelete() {

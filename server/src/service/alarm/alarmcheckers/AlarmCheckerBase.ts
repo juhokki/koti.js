@@ -1,7 +1,7 @@
 import * as Messages from "../../../constants/Messages.ts";
 import type { AlarmType } from "../../../../../shared/constants.ts";
 import TriggeredAlarm from "../../../model/TriggeredAlarm.ts";
-import type Alarm from "../../../model/Alarm.ts";
+import type { AlarmConfig } from "../../../../../shared/config.ts";
 import type Measurement from "../../../model/Measurement.ts";
 import type Value from "../../../model/Value.ts";
 import type ServiceLocator from "../../ServiceLocator.ts";
@@ -53,12 +53,12 @@ export default class AlarmCheckerBase {
 		// Override in a subclass.
 	}
 
-	check(measurement: Measurement, alarm: Alarm, value: Value) {
+	check(measurement: Measurement, alarm: AlarmConfig, value: Value) {
 		// Override in a subclass.
 	}
 
 	// Checks the latest value from before the start.
-	checkOnStart(measurement: Measurement, alarm: Alarm, value: Value) {
+	checkOnStart(measurement: Measurement, alarm: AlarmConfig, value: Value) {
 		this.check(measurement, alarm, value);
 	}
 
@@ -75,11 +75,11 @@ export default class AlarmCheckerBase {
 	}
 
 	// A measurement can have several alarms of the same type.
-	getAlarmConfigs(measurement: Measurement): Alarm[] {
+	getAlarmConfigs(measurement: Measurement): AlarmConfig[] {
 		return measurement.alarms.filter((alarm) => alarm.type === this.type);
 	}
 
-	trigger(measurement: Measurement, alarmConfig: Alarm, time: number) {
+	trigger(measurement: Measurement, alarmConfig: AlarmConfig, time: number) {
 		const key = this.getAlarmKey(measurement, alarmConfig);
 
 		if (!this.alarms.has(key)) {
@@ -120,7 +120,7 @@ export default class AlarmCheckerBase {
 		return Array.from(this.alarms.values());
 	}
 
-	getAlarmKey(measurement: Measurement, alarm: Alarm) {
+	getAlarmKey(measurement: Measurement, alarm: AlarmConfig) {
 		const index = measurement.alarms.indexOf(alarm);
 
 		return `${measurement.deviceId}-${measurement.id}-${String(index)}`;

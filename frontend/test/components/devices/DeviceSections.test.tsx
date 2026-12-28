@@ -30,8 +30,12 @@ import {
 	ScheduleType,
 	AlarmType
 } from "../../../../shared/constants";
-import type { Asset, Device, Measurement } from "../../../src/interface/Asset";
-import { type Alarm } from "../../../src/interface/Alarm";
+import type {
+	Asset,
+	Device,
+	Measurement,
+	Alarm
+} from "../../../../shared/model";
 
 const mockExecuteAction = vi.hoisted(() => vi.fn());
 
@@ -338,17 +342,27 @@ test("Device sections show their empty messages when nothing is configured", () 
 });
 
 const assets: Asset[] = [
-	{ id: "root", name: "Koti", icon: "home", links: ["room"], deviceIds: [] },
+	{
+		id: "root",
+		name: "Koti",
+		icon: "home",
+		links: ["room"],
+		deviceIds: [],
+		summary: null
+	},
 	{
 		id: "room",
 		name: "Olohuone",
 		icon: "weekend",
-		deviceIds: ["device-1"]
+		links: [],
+		deviceIds: ["device-1"],
+		summary: null
 	},
 	{
 		id: "summary",
 		name: "Yhteenveto",
 		icon: "dashboard",
+		links: [],
 		deviceIds: [],
 		summary: {
 			devices: [
@@ -360,7 +374,14 @@ const assets: Asset[] = [
 			]
 		}
 	},
-	{ id: "other", name: "Sauna", icon: "hot_tub", deviceIds: ["device-2"] }
+	{
+		id: "other",
+		name: "Sauna",
+		icon: "hot_tub",
+		links: [],
+		deviceIds: ["device-2"],
+		summary: null
+	}
 ];
 
 test("Device assets list the assets that show the device and open them", () => {

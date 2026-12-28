@@ -1,4 +1,4 @@
-import { Asset } from "../interface/Asset";
+import { Asset } from "../../../shared/model";
 
 export interface ResolvedAssetPath {
 	asset?: Asset;
@@ -16,7 +16,7 @@ export function resolveAssetPath(
 	let asset = assets.find((candidate) => candidate.id === "root");
 
 	for (const segment of segments) {
-		const next = asset?.links?.includes(segment)
+		const next = asset?.links.includes(segment)
 			? assets.find((candidate) => candidate.id === segment)
 			: undefined;
 
@@ -45,7 +45,7 @@ export function findAssetPath(
 			return path;
 		}
 
-		for (const linkedAssetId of asset.links ?? []) {
+		for (const linkedAssetId of asset.links) {
 			if (visited.has(linkedAssetId)) {
 				continue;
 			}

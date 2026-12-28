@@ -5,7 +5,7 @@ import IconAction from "../common/IconAction";
 import RestaurantMenuIcon from "@mui/icons-material/RestaurantMenu";
 import AddIcon from "@mui/icons-material/Add";
 import RecipesApi from "../../api/RecipesApi";
-import { Recipe } from "../../interface/Recipe";
+import { Recipe } from "../../../../shared/model";
 
 export default function RecipeList() {
 	const navigate = useNavigate();

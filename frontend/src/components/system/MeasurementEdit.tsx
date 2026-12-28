@@ -19,7 +19,7 @@ import InfoIcon from "@mui/icons-material/Info";
 import NotificationsIcon from "@mui/icons-material/Notifications";
 import ScheduleIcon from "@mui/icons-material/Schedule";
 import Switch from "@mui/material/Switch";
-import type { Measurement } from "../../interface/Asset";
+import type { Measurement } from "../../../../shared/model";
 import type { DeviceDraftContext } from "./DeviceManagement";
 import { findDeviceType } from "./deviceTypes";
 import { alarmTypeLabels } from "./MeasurementItemEdit";

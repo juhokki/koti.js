@@ -11,9 +11,8 @@ import {
 import * as Messages from "../../constants/Messages.ts";
 import type ServiceLocator from "../ServiceLocator.ts";
 import type AssetServiceSettings from "./AssetServiceSettings.ts";
-import type DeviceConfig from "./DeviceConfig.ts";
+import type { DeviceConfig, AssetConfig } from "../../../../shared/config.ts";
 import IntegrationService from "../integration/IntegrationService.ts";
-import type AssetConfig from "./AssetConfig.ts";
 import {
 	backupConfigFile,
 	readConfigFile,

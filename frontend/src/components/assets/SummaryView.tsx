@@ -1,5 +1,5 @@
 import MeasurementRow from "../devices/rows/MeasurementRow";
-import { Device, Measurement } from "../../interface/Asset";
+import { Device, Measurement } from "../../../../shared/model";
 
 interface SummaryDevice {
 	device: Device;

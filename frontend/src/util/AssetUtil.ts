@@ -1,4 +1,4 @@
-import { Asset } from "../interface/Asset";
+import { Asset } from "../../../shared/model";
 
 export function findDeviceAsset(
 	deviceId: string,

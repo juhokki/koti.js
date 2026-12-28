@@ -6,7 +6,7 @@ import Icon from "@mui/material/Icon";
 import IconAction from "../common/IconAction";
 import useDevice from "../../hooks/useDevice";
 import { AssetsContext } from "../../context/AssetsContext";
-import type { Asset } from "../../interface/Asset";
+import type { Asset } from "../../../../shared/model";
 import { findAssetPath } from "../../util/AssetPathUtil";
 
 /** Assets that show the device, in their devices or in their summary. */

@@ -8,7 +8,7 @@ import {
 	DeviceType,
 	MeasurementType
 } from "../../../../../shared/constants.ts";
-import type DeviceTypeDefinition from "../DeviceTypeDefinition.ts";
+import type { DeviceTypeDefinition } from "../../../../../shared/model.ts";
 
 export interface DeviceState {
 	ac_status: number;

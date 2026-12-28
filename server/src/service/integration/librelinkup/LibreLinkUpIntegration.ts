@@ -10,7 +10,7 @@ import type ServiceLocator from "../../ServiceLocator.ts";
 import logger from "../../../util/logger.ts";
 import type IntegrationParameter from "../IntegrationParameter.ts";
 import LibreLinkUpClient from "./LibreLinkUpClient.ts";
-import type DeviceTypeDefinition from "../DeviceTypeDefinition.ts";
+import type { DeviceTypeDefinition } from "../../../../../shared/model.ts";
 
 export default class LibreLinkUpIntegration extends IntegrationBase {
 	static override getDeviceTypes(): DeviceTypeDefinition[] {

@@ -1,7 +1,7 @@
 import React, { createContext, useEffect, useState } from "react";
 import socket from "../socket";
 import * as Messages from "../constants/Messages";
-import { Value } from "../interface/Value";
+import { Value } from "../../../shared/model";
 import ValueUtil from "../util/ValueUtil";
 
 interface ValuesContextType {

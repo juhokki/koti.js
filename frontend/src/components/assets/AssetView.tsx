@@ -36,7 +36,7 @@ export default function AssetView() {
 		return <section className="content">Kohdetta ei löytynyt.</section>;
 	}
 
-	const links = (asset.links ?? [])
+	const links = asset.links
 		.map((linkedAssetId) => assets.find((a) => a.id === linkedAssetId))
 		.filter((linkedAsset) => linkedAsset !== undefined);
 

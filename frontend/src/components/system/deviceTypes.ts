@@ -2,10 +2,10 @@ import type { DeviceType, IntegrationType } from "../../../../shared/constants";
 import type {
 	Device,
 	DeviceTypeDefinition,
-	IntegrationDeviceTypes,
 	Measurement,
 	MeasurementDefinition
-} from "../../interface/Asset";
+} from "../../../../shared/model";
+import type { IntegrationDeviceTypes } from "../../interface/Asset";
 
 export function findDeviceType(
 	deviceTypes: IntegrationDeviceTypes[],

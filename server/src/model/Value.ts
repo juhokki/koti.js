@@ -1,6 +1,7 @@
-import type ValueType from "../types/ValueType.ts";
+import type { Value as SharedValue } from "../../../shared/model.ts";
+import type { ValueType } from "../../../shared/model.ts";
 
-export default class Value {
+export default class Value implements SharedValue {
 	deviceId: string;
 	measurementId: string;
 	value: ValueType;

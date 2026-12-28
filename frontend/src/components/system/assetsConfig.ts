@@ -2,12 +2,8 @@ import { useContext, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import SystemApi from "../../api/SystemApi";
 import { AssetsContext } from "../../context/AssetsContext";
-import type {
-	Asset,
-	AssetConfig,
-	Device,
-	DeviceConfig
-} from "../../interface/Asset";
+import type { Asset, Device } from "../../../../shared/model";
+import type { AssetConfig, DeviceConfig } from "../../../../shared/config";
 
 export function toDeviceConfig(device: Device): DeviceConfig {
 	return {
@@ -34,7 +30,7 @@ export function toAssetConfig(asset: Asset): AssetConfig {
 		id: asset.id,
 		name: asset.name,
 		icon: asset.icon,
-		links: asset.links ?? [],
+		links: asset.links,
 		devices: asset.deviceIds,
 		...(asset.summary && {
 			summary: {

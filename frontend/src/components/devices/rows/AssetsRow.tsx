@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import useDeviceNavigation from "../../../hooks/useDeviceNavigation";
 import AccountTreeIcon from "@mui/icons-material/AccountTree";
-import { Device } from "../../../interface/Asset";
+import { Device } from "../../../../../shared/model";
 
 interface AssetsRowProps {
 	device: Device;

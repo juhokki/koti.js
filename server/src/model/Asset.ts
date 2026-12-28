@@ -1,14 +1,7 @@
-export interface AssetSummaryDevice {
-	deviceId: string;
-	displayName: string;
-	measurementIds: string[];
-}
+import type { Asset as SharedAsset } from "../../../shared/model.ts";
+import type { AssetSummary } from "../../../shared/model.ts";
 
-export interface AssetSummary {
-	devices: AssetSummaryDevice[];
-}
-
-export default class Asset {
+export default class Asset implements SharedAsset {
 	id: string;
 	name: string;
 	icon: string;

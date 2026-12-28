@@ -8,7 +8,7 @@ import type IntegrationService from "../../src/service/integration/IntegrationSe
 import type UserService from "../../src/service/user/UserService.js";
 import type HttpServiceSettings from "../../src/service/http/HttpServiceSettings.js";
 import type TestAgent from "supertest/lib/agent.js";
-import type UserPayload from "../../src/service/user/UserPayload.js";
+import type { User as UserPayload } from "../../../shared/model.ts";
 import type DataService from "../../src/service/data/DataService.js";
 
 const mockVerifyBasic = vi.hoisted(() => vi.fn());

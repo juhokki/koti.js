@@ -6,7 +6,7 @@ import {
 	DeviceType,
 	MeasurementType
 } from "../../../shared/constants.ts";
-import type DeviceConfig from "../../src/service/asset/DeviceConfig.ts";
+import type { DeviceConfig } from "../../../shared/config.ts";
 import IntegrationService from "../../src/service/integration/IntegrationService.ts";
 import ConfigChangedError from "../../src/service/asset/ConfigChangedError.js";
 import AssetService from "../../src/service/asset/AssetService.js";

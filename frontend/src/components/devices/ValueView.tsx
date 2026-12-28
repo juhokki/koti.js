@@ -8,8 +8,12 @@ import {
 	DeviceOnlineStatus,
 	MeasurementType
 } from "../../../../shared/constants";
-import { Device, Measurement } from "../../interface/Asset";
-import { Value, ValueType } from "../../interface/Value";
+import {
+	Device,
+	Measurement,
+	Value,
+	ValueType
+} from "../../../../shared/model";
 
 interface ValueViewProps {
 	device: Device;

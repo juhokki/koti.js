@@ -9,13 +9,13 @@ import {
 import Device from "../../src/model/Device.js";
 import Measurement from "../../src/model/Measurement.js";
 import Value from "../../src/model/Value.js";
+import type { AlarmConfig } from "../../../shared/config.ts";
 import type ServiceBase from "../../src/service/ServiceBase.js";
 import ServiceLocator from "../../src/service/ServiceLocator.js";
 import AlarmService from "../../src/service/alarm/AlarmService.js";
 import type AlarmServiceSettings from "../../src/service/alarm/AlarmServiceSettings.js";
 import type StaleValueAlarmChecker from "../../src/service/alarm/alarmcheckers/StaleValueAlarmChecker.js";
 import ValueUpperLimitAlarmChecker from "../../src/service/alarm/alarmcheckers/ValueUpperLimitAlarmChecker.js";
-import Alarm from "../../src/model/Alarm.js";
 import type AssetService from "../../src/service/asset/AssetService.js";
 import type DataService from "../../src/service/data/DataService.js";
 
@@ -91,8 +91,8 @@ describe("AlarmService", () => {
 				undefined,
 				undefined,
 				[
-					new Alarm("test", AlarmType.Stale, 86400000),
-					new Alarm("test", AlarmType.ValueUpperLimit, 10)
+					{ name: "test", type: AlarmType.Stale, limit: 86400000 },
+					{ name: "test", type: AlarmType.ValueUpperLimit, limit: 10 }
 				]
 			);
 			const service = new AlarmService(services, settings);
@@ -153,8 +153,8 @@ describe("AlarmService", () => {
 				undefined,
 				[],
 				[
-					new Alarm("test", AlarmType.Stale, 86400000),
-					new Alarm("test", AlarmType.ValueUpperLimit, 10)
+					{ name: "test", type: AlarmType.Stale, limit: 86400000 },
+					{ name: "test", type: AlarmType.ValueUpperLimit, limit: 10 }
 				]
 			);
 			const service = new AlarmService(services, settings);
@@ -243,7 +243,13 @@ describe("AlarmService", () => {
 					undefined,
 					undefined,
 					[],
-					[new Alarm("test", AlarmType.ValueUpperLimit, 30)]
+					[
+						{
+							name: "test",
+							type: AlarmType.ValueUpperLimit,
+							limit: 30
+						}
+					]
 				),
 				new Measurement(
 					"device-2",
@@ -256,7 +262,13 @@ describe("AlarmService", () => {
 					undefined,
 					undefined,
 					[],
-					[new Alarm("test", AlarmType.ValueUpperLimit, 30)]
+					[
+						{
+							name: "test",
+							type: AlarmType.ValueUpperLimit,
+							limit: 30
+						}
+					]
 				)
 			]);
 
@@ -273,7 +285,13 @@ describe("AlarmService", () => {
 						undefined,
 						undefined,
 						[],
-						[new Alarm("test", AlarmType.ValueUpperLimit, 30)]
+						[
+							{
+								name: "test",
+								type: AlarmType.ValueUpperLimit,
+								limit: 30
+							}
+						]
 					);
 				} else if (measurementId === "2") {
 					return new Measurement(
@@ -287,7 +305,13 @@ describe("AlarmService", () => {
 						undefined,
 						undefined,
 						[],
-						[new Alarm("test", AlarmType.ValueUpperLimit, 30)]
+						[
+							{
+								name: "test",
+								type: AlarmType.ValueUpperLimit,
+								limit: 30
+							}
+						]
 					);
 				}
 			});
@@ -373,7 +397,13 @@ describe("AlarmService", () => {
 						undefined,
 						undefined,
 						[],
-						[new Alarm("test", AlarmType.Stale, 86400000)]
+						[
+							{
+								name: "test",
+								type: AlarmType.Stale,
+								limit: 86400000
+							}
+						]
 					)
 				]);
 
@@ -437,7 +467,13 @@ describe("AlarmService", () => {
 						undefined,
 						undefined,
 						[],
-						[new Alarm("test", AlarmType.Stale, 86400000)]
+						[
+							{
+								name: "test",
+								type: AlarmType.Stale,
+								limit: 86400000
+							}
+						]
 					)
 				]);
 
@@ -491,7 +527,13 @@ describe("AlarmService", () => {
 						undefined,
 						undefined,
 						[],
-						[new Alarm("test", AlarmType.Stale, 86400000)]
+						[
+							{
+								name: "test",
+								type: AlarmType.Stale,
+								limit: 86400000
+							}
+						]
 					)
 				]);
 
@@ -543,7 +585,7 @@ describe("AlarmService", () => {
 					undefined,
 					undefined,
 					[],
-					[new Alarm("test", AlarmType.Stale, 86400000)]
+					[{ name: "test", type: AlarmType.Stale, limit: 86400000 }]
 				);
 
 				const service = new AlarmService(services, settings);
@@ -618,7 +660,7 @@ describe("AlarmService", () => {
 					undefined,
 					undefined,
 					[],
-					[new Alarm("test", AlarmType.Stale, 86400000)]
+					[{ name: "test", type: AlarmType.Stale, limit: 86400000 }]
 				);
 
 				const service = new AlarmService(services, settings);
@@ -681,7 +723,7 @@ describe("AlarmService", () => {
 					undefined,
 					undefined,
 					[],
-					[new Alarm("test", AlarmType.Stale, 86400000)]
+					[{ name: "test", type: AlarmType.Stale, limit: 86400000 }]
 				);
 
 				const service = new AlarmService(services, settings);
@@ -728,7 +770,10 @@ describe("AlarmService", () => {
 
 		// Starts a service with the alarms on one measurement, and returns it
 		// with a function that sends an event of the data service.
-		const startWithAlarms = async (alarms: Alarm[], value: number) => {
+		const startWithAlarms = async (
+			alarms: AlarmConfig[],
+			value: number
+		) => {
 			const measurement = new Measurement(
 				"device-1",
 				"1",
@@ -784,8 +829,16 @@ describe("AlarmService", () => {
 		test("Alarms of the same type trigger and clear separately", async () => {
 			const { service, names, send } = await startWithAlarms(
 				[
-					new Alarm("Thawing", AlarmType.ValueUpperLimit, -5),
-					new Alarm("Warm", AlarmType.ValueUpperLimit, -15)
+					{
+						name: "Thawing",
+						type: AlarmType.ValueUpperLimit,
+						limit: -5
+					},
+					{
+						name: "Warm",
+						type: AlarmType.ValueUpperLimit,
+						limit: -15
+					}
 				],
 				-20
 			);
@@ -803,7 +856,7 @@ describe("AlarmService", () => {
 
 		test("A repeated value keeps a stale alarm away and clears it", async () => {
 			const { service, names, send } = await startWithAlarms(
-				[new Alarm("Old", AlarmType.Stale, 1000)],
+				[{ name: "Old", type: AlarmType.Stale, limit: 1000 }],
 				20
 			);
 
@@ -824,7 +877,7 @@ describe("AlarmService", () => {
 		test("A stale limit longer than the longest timer is respected", async () => {
 			const day = 86400000;
 			const { service, names } = await startWithAlarms(
-				[new Alarm("Old", AlarmType.Stale, 60 * day)],
+				[{ name: "Old", type: AlarmType.Stale, limit: 60 * day }],
 				20
 			);
 
@@ -849,7 +902,13 @@ describe("AlarmService", () => {
 					undefined,
 					undefined,
 					undefined,
-					[new Alarm("test", AlarmType.ValueUpperLimit, 50)]
+					[
+						{
+							name: "test",
+							type: AlarmType.ValueUpperLimit,
+							limit: 50
+						}
+					]
 				);
 
 				const service = new AlarmService(services, settings);
@@ -901,7 +960,13 @@ describe("AlarmService", () => {
 					undefined,
 					undefined,
 					undefined,
-					[new Alarm("test", AlarmType.ValueUpperLimit, 50)]
+					[
+						{
+							name: "test",
+							type: AlarmType.ValueUpperLimit,
+							limit: 50
+						}
+					]
 				);
 
 				const service = new AlarmService(services, settings);
@@ -953,7 +1018,13 @@ describe("AlarmService", () => {
 					undefined,
 					undefined,
 					undefined,
-					[new Alarm("test", AlarmType.ValueUpperLimit, 50)]
+					[
+						{
+							name: "test",
+							type: AlarmType.ValueUpperLimit,
+							limit: 50
+						}
+					]
 				);
 
 				const service = new AlarmService(services, settings);
@@ -1018,7 +1089,13 @@ describe("AlarmService", () => {
 					undefined,
 					undefined,
 					undefined,
-					[new Alarm("test", AlarmType.ValueLowerLimit, 0)]
+					[
+						{
+							name: "test",
+							type: AlarmType.ValueLowerLimit,
+							limit: 0
+						}
+					]
 				);
 
 				const service = new AlarmService(services, settings);

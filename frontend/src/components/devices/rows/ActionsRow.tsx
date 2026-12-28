@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import useDeviceNavigation from "../../../hooks/useDeviceNavigation";
 import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
-import { Device } from "../../../interface/Asset";
+import { Device } from "../../../../../shared/model";
 
 interface ActionsRowProps {
 	device: Device;

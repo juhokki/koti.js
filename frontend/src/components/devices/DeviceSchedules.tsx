@@ -8,7 +8,7 @@ import type {
 	CronScheduleOptions,
 	ScheduleConfig,
 	SuncalcScheduleOptions
-} from "../../interface/Asset";
+} from "../../../../shared/config";
 import { ScheduleType } from "../../../../shared/constants";
 
 export const getScheduleTime = (schedule: ScheduleConfig) =>

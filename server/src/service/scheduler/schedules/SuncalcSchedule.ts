@@ -1,6 +1,8 @@
-import { getTimes } from "suncalc";
+import { getTimes, type SunTimeName } from "suncalc";
 import type Schedule from "./ScheduledTask.ts";
-import type { SuncalcScheduleOptions } from "../../../model/Schedule.ts";
+import type { SuncalcScheduleOptions } from "../../../../../shared/config.ts";
+
+type SuncalcProperty = SunTimeName | "solarNoon" | "nadir";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -51,7 +53,7 @@ export default class SuncalcSchedule implements Schedule {
 				new Date(now + i * DAY_MS),
 				this.options.lat,
 				this.options.lng
-			)[this.options.property];
+			)[this.options.property as SuncalcProperty];
 
 			if (time instanceof Date && time.getTime() > now) {
 				return time.getTime();

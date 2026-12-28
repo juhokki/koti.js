@@ -1,6 +1,7 @@
+import type { Alarm } from "../../../shared/model.ts";
 import type { AlarmType } from "../../../shared/constants.ts";
 
-export default class TriggeredAlarm {
+export default class TriggeredAlarm implements Alarm {
 	deviceId: string;
 	deviceName: string;
 	measurementId: string;

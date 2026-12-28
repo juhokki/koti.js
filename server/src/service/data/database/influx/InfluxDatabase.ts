@@ -3,7 +3,7 @@ import type Database from "../Database.ts";
 import Value from "../../../../model/Value.ts";
 import type InfluxDatabaseSettings from "./InfluxDatabaseSettings.ts";
 import type InfluxValueRow from "./InfluxValueRow.ts";
-import type ValueType from "../../../../types/ValueType.ts";
+import type { ValueType } from "../../../../../../shared/model.ts";
 import isNetworkError from "../../../../util/isNetworkError.ts";
 
 export const TABLE_VALUES = "valuedata";

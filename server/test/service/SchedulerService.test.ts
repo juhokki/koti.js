@@ -1,8 +1,8 @@
 import { vi, expect, test, beforeEach } from "vitest";
 import ServiceLocator from "../../src/service/ServiceLocator.js";
 import Measurement from "../../src/model/Measurement.js";
-import Schedule from "../../src/model/Schedule.js";
 import SchedulerService from "../../src/service/scheduler/SchedulerService.js";
+import type { ScheduleConfig } from "../../../shared/config.ts";
 import type ServiceBase from "../../src/service/ServiceBase.js";
 import type DataService from "../../src/service/data/DataService.js";
 import type AssetService from "../../src/service/asset/AssetService.js";
@@ -19,7 +19,7 @@ beforeEach(() => {
 	mockControl.mockClear();
 });
 
-function createServices(schedules: Schedule[]) {
+function createServices(schedules: ScheduleConfig[]) {
 	return new ServiceLocator(
 		new Map([
 			[
@@ -54,12 +54,12 @@ function createServices(schedules: Schedule[]) {
 }
 
 const services = createServices([
-	new Schedule(
-		"Schedule 1",
-		ScheduleType.Cron,
-		{ expression: "0 1 * * *" },
-		true
-	)
+	{
+		name: "Schedule 1",
+		type: ScheduleType.Cron,
+		options: { expression: "0 1 * * *" },
+		value: true
+	}
 ]);
 
 const helsinki = { lat: 60.17, lng: 24.94 };
@@ -75,12 +75,12 @@ test("Suncalc schedule is called at sunset and rescheduled", async () => {
 	vi.setSystemTime(new Date("2026-06-21T12:00:00Z"));
 	const service = new SchedulerService(
 		createServices([
-			new Schedule(
-				"Sunset",
-				ScheduleType.Suncalc,
-				{ ...helsinki, property: "sunset" },
-				false
-			)
+			{
+				name: "Sunset",
+				type: ScheduleType.Suncalc,
+				options: { ...helsinki, property: "sunset" },
+				value: false
+			}
 		]),
 		settings
 	);
@@ -112,12 +112,12 @@ test("Suncalc schedule without an event is retried the next day", async () => {
 	vi.setSystemTime(new Date("2026-06-21T12:00:00Z"));
 	const service = new SchedulerService(
 		createServices([
-			new Schedule(
-				"Polar sunset",
-				ScheduleType.Suncalc,
-				{ lat: 80, lng: 0, property: "sunset" },
-				true
-			)
+			{
+				name: "Polar sunset",
+				type: ScheduleType.Suncalc,
+				options: { lat: 80, lng: 0, property: "sunset" },
+				value: true
+			}
 		]),
 		settings
 	);

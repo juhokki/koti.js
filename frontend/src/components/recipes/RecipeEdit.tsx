@@ -10,7 +10,7 @@ import SaveIcon from "@mui/icons-material/Save";
 import MenuItem from "@mui/material/MenuItem";
 import Select from "@mui/material/Select";
 import RecipesApi from "../../api/RecipesApi";
-import { RecipeIngredient } from "../../interface/Recipe";
+import { RecipeIngredient } from "../../../../shared/model";
 
 export const UNITS = [
 	"g",

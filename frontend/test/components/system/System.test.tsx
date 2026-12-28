@@ -54,18 +54,14 @@ import {
 	ScheduleType,
 	AlarmType
 } from "../../../../shared/constants";
-import { type User } from "../../../src/interface/User";
+import type { User, Asset, Device } from "../../../../shared/model";
 import { AppContext } from "../../../src/context/AppContext";
 import { AlarmsContext } from "../../../src/context/AlarmsContext";
 import {
 	ValuesContext,
 	ValueContextEmitter
 } from "../../../src/context/ValuesContext";
-import {
-	type Asset,
-	type Device,
-	type IntegrationDeviceTypes
-} from "../../../src/interface/Asset";
+import { type IntegrationDeviceTypes } from "../../../src/interface/Asset";
 
 const mockGetSystemStats = vi.hoisted(() => vi.fn());
 const mockGetIntegration = vi.hoisted(() => vi.fn());
@@ -203,7 +199,8 @@ const managementAsset = (id: string, links: string[] = []): Asset => ({
 	name: id,
 	icon: "home",
 	links,
-	deviceIds: []
+	deviceIds: [],
+	summary: null
 });
 const managementAssets = [
 	managementAsset("root", ["house", "cabin"]),

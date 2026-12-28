@@ -6,11 +6,11 @@ import SuncalcSchedule from "./schedules/SuncalcSchedule.ts";
 import type ScheduledTask from "./schedules/ScheduledTask.ts";
 import type ServiceLocator from "../ServiceLocator.ts";
 import type SchedulerServiceSettings from "./SchedulerServiceSettings.ts";
-import type Schedule from "../../model/Schedule.ts";
 import type {
 	CronScheduleOptions,
-	SuncalcScheduleOptions
-} from "../../model/Schedule.ts";
+	SuncalcScheduleOptions,
+	ScheduleConfig
+} from "../../../../shared/config.ts";
 import logger from "../../util/logger.ts";
 import type ServiceParameter from "../ServiceParameter.ts";
 
@@ -46,7 +46,7 @@ export default class SchedulerService extends ServiceBase {
 		const assetService = this.services.getAssetService();
 
 		assetService.getMeasurements().forEach((measurement) => {
-			measurement.schedules.forEach((schedule: Schedule) => {
+			measurement.schedules.forEach((schedule: ScheduleConfig) => {
 				const run = () => {
 					this.executeSchedule(
 						measurement.deviceId,
@@ -89,7 +89,7 @@ export default class SchedulerService extends ServiceBase {
 	async executeSchedule(
 		deviceId: string,
 		measurementId: string,
-		schedule: Schedule
+		schedule: ScheduleConfig
 	) {
 		logger.info(`Executing schedule "${schedule.name}".`);
 

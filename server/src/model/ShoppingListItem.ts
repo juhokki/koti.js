@@ -1,4 +1,6 @@
-export default class ShoppingListItem {
+import type { ShoppingListItem as SharedShoppingListItem } from "../../../shared/model.ts";
+
+export default class ShoppingListItem implements SharedShoppingListItem {
 	id: string;
 	text: string;
 	crossed: boolean;

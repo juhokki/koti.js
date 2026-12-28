@@ -10,7 +10,7 @@ import type OpenWeatherIntegrationSettings from "./OpenWeatherIntegrationConfig.
 import type ServiceLocator from "../../ServiceLocator.ts";
 import logger from "../../../util/logger.ts";
 import type IntegrationParameter from "../IntegrationParameter.ts";
-import type DeviceTypeDefinition from "../DeviceTypeDefinition.ts";
+import type { DeviceTypeDefinition } from "../../../../../shared/model.ts";
 
 export interface OpenWeatherMainResponse {
 	temp: number;

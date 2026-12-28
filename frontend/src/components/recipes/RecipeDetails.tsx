@@ -7,7 +7,7 @@ import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
 import AddShoppingCartIcon from "@mui/icons-material/AddShoppingCart";
 import RecipesApi from "../../api/RecipesApi";
-import { Recipe } from "../../interface/Recipe";
+import { Recipe } from "../../../../shared/model";
 import { UserContext } from "../../context/UserContext";
 
 export default function RecipeDetails() {

@@ -1,6 +1,7 @@
+import type { ShoppingList as SharedShoppingList } from "../../../shared/model.ts";
 import type ShoppingListItem from "./ShoppingListItem.ts";
 
-export default class ShoppingList {
+export default class ShoppingList implements SharedShoppingList {
 	update: string;
 	items: ShoppingListItem[];
 

@@ -6,7 +6,7 @@ import {
 	DeviceType,
 	MeasurementType
 } from "../../../../../shared/constants.ts";
-import type DeviceTypeDefinition from "../DeviceTypeDefinition.ts";
+import type { DeviceTypeDefinition } from "../../../../../shared/model.ts";
 
 export default class RestApiIntegration extends IntegrationBase {
 	// Devices that post their values to the REST API, e.g. ruuvi-sensor and

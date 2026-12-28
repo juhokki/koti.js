@@ -1,7 +1,7 @@
 import React, { createContext, useState, useEffect } from "react";
 import socket from "../socket";
 import * as Messages from "../constants/Messages";
-import { User } from "../interface/User";
+import { User } from "../../../shared/model";
 
 interface UserContextType {
 	user: User | null;

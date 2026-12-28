@@ -8,7 +8,7 @@ import MenuItem from "@mui/material/MenuItem";
 import Select from "@mui/material/Select";
 import RecipesApi from "../../api/RecipesApi";
 import ShoppingListApi from "../../api/ShoppingListApi";
-import { Recipe, RecipeIngredient } from "../../interface/Recipe";
+import { Recipe, RecipeIngredient } from "../../../../shared/model";
 import { UNITS } from "./RecipeEdit";
 
 export default function RecipeShoppingList() {

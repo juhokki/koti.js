@@ -1,11 +1,8 @@
 import { SystemState } from "../interface/SystemState";
 import { IntegrationInfo } from "../interface/IntegrationInfo";
 import { ServiceInfo } from "../interface/ServiceInfo";
-import type {
-	AssetConfig,
-	DeviceConfig,
-	IntegrationDeviceTypes
-} from "../interface/Asset";
+import type { AssetConfig, DeviceConfig } from "../../../shared/config";
+import type { IntegrationDeviceTypes } from "../interface/Asset";
 import ConflictError from "./ConflictError";
 import AuthUtil from "../util/AuthUtil";
 

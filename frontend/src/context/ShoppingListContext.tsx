@@ -2,7 +2,7 @@ import React, { createContext, useState, useEffect } from "react";
 import socket from "../socket";
 import * as Messages from "../constants/Messages";
 import { STATUS_OK } from "../constants/HTTPStatus";
-import { ShoppingList } from "../interface/ShoppingList";
+import { ShoppingList } from "../../../shared/model";
 import { HttpStatus } from "../interface/HttpStatus";
 
 interface ShoppingListContextType {

@@ -6,7 +6,6 @@ import {
 	DeviceType
 } from "../../../shared/constants.ts";
 import * as Messages from "../../src/constants/Messages.ts";
-import Action from "../../src/model/Action.js";
 import Device from "../../src/model/Device.js";
 import Measurement from "../../src/model/Measurement.js";
 import Value from "../../src/model/Value.js";
@@ -97,7 +96,13 @@ test("Parses actions on start", async () => {
 					false,
 					undefined,
 					undefined,
-					[new Action("test", ActionTrigger.OnChange, "")]
+					[
+						{
+							name: "test",
+							trigger: ActionTrigger.OnChange,
+							script: ""
+						}
+					]
 				)
 			]
 		)
@@ -138,8 +143,16 @@ test("Skips actions with a syntax error in the script", async () => {
 					undefined,
 					undefined,
 					[
-						new Action("broken", ActionTrigger.OnChange, "this.("),
-						new Action("valid", ActionTrigger.OnChange, "return;")
+						{
+							name: "broken",
+							trigger: ActionTrigger.OnChange,
+							script: "this.("
+						},
+						{
+							name: "valid",
+							trigger: ActionTrigger.OnChange,
+							script: "return;"
+						}
 					]
 				)
 			]
@@ -182,11 +195,11 @@ test("Executes script that gets and controls a value", async () => {
 					undefined,
 					undefined,
 					[
-						new Action(
-							"test",
-							ActionTrigger.OnChange,
-							"const value = this.getValue('device-1', 'id'); this.controlValue('device-1', 'id', value + 1);"
-						)
+						{
+							name: "test",
+							trigger: ActionTrigger.OnChange,
+							script: "const value = this.getValue('device-1', 'id'); this.controlValue('device-1', 'id', value + 1);"
+						}
 					]
 				)
 			]
@@ -232,7 +245,7 @@ function deviceWithScript(script: string) {
 					false,
 					undefined,
 					undefined,
-					[new Action("test", ActionTrigger.OnChange, script)]
+					[{ name: "test", trigger: ActionTrigger.OnChange, script }]
 				)
 			]
 		)
@@ -358,8 +371,16 @@ test("Runs initial value actions and held value changes after start", async () =
 					undefined,
 					undefined,
 					[
-						new Action("initial", ActionTrigger.OnInitialValue, ""),
-						new Action("change", ActionTrigger.OnChange, "")
+						{
+							name: "initial",
+							trigger: ActionTrigger.OnInitialValue,
+							script: ""
+						},
+						{
+							name: "change",
+							trigger: ActionTrigger.OnChange,
+							script: ""
+						}
 					]
 				)
 			]

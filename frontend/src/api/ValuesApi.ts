@@ -1,6 +1,6 @@
 import AuthUtil from "../util/AuthUtil";
 import { MeasurementValue } from "../interface/MeasurementValue";
-import { ValueType } from "../interface/Value";
+import { ValueType } from "../../../shared/model";
 
 class ValuesApi {
 	async control(deviceId: string, measurementId: string, value: ValueType) {

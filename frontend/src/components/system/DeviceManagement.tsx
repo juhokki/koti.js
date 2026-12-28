@@ -11,11 +11,8 @@ import EditIcon from "@mui/icons-material/Edit";
 import DevicesIcon from "@mui/icons-material/Devices";
 import Icon from "@mui/material/Icon";
 import { DeviceOnlineStatus } from "../../../../shared/constants";
-import {
-	type Asset,
-	type Device,
-	type IntegrationDeviceTypes
-} from "../../interface/Asset";
+import type { Asset, Device } from "../../../../shared/model";
+import { type IntegrationDeviceTypes } from "../../interface/Asset";
 import { AssetsContext } from "../../context/AssetsContext";
 import SystemApi from "../../api/SystemApi";
 import { integrationName } from "./deviceTypes";

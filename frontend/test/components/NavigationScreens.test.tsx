@@ -16,15 +16,19 @@ import {
 	MeasurementType,
 	AlarmType
 } from "../../../shared/constants";
-import { type User } from "../../src/interface/User";
+import type {
+	User,
+	Asset,
+	Device,
+	Measurement,
+	Alarm
+} from "../../../shared/model";
 import RequireAdmin from "../../src/components/common/RequireAdmin";
 import { AppContext } from "../../src/context/AppContext";
 import {
 	ValuesContext,
 	ValueContextEmitter
 } from "../../src/context/ValuesContext";
-import type { Asset, Device, Measurement } from "../../src/interface/Asset";
-import { type Alarm } from "../../src/interface/Alarm";
 
 const measurement: Measurement = {
 	deviceId: "device-1",
@@ -55,14 +59,16 @@ const asset: Asset = {
 	name: "Home",
 	icon: "home",
 	links: [],
-	deviceIds: [device.id]
+	deviceIds: [device.id],
+	summary: null
 };
 const emptyAsset: Asset = {
 	id: "empty-asset",
 	name: "Empty asset",
 	icon: "home",
 	links: [],
-	deviceIds: []
+	deviceIds: [],
+	summary: null
 };
 const alarm: Alarm = {
 	deviceId: device.id,

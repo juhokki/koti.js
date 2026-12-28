@@ -13,7 +13,7 @@ import "chartjs-adapter-luxon";
 import { UserContext } from "../../context/UserContext";
 import CssUtil from "../../util/CssUtil";
 import { MeasurementType } from "../../../../shared/constants";
-import { Measurement } from "../../interface/Asset";
+import { Measurement } from "../../../../shared/model";
 import {
 	DeviceChartDataObject,
 	DeviceChartDataPoint

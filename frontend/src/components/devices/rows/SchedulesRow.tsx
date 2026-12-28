@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import useDeviceNavigation from "../../../hooks/useDeviceNavigation";
 import ScheduleIcon from "@mui/icons-material/Schedule";
-import { Device } from "../../../interface/Asset";
+import { Device } from "../../../../../shared/model";
 
 interface SchedulesRowProps {
 	device: Device;

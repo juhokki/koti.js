@@ -1,7 +1,7 @@
 import React, { createContext, useState, useEffect } from "react";
 import socket from "../socket";
 import * as Messages from "../constants/Messages";
-import { Alarm } from "../interface/Alarm";
+import { Alarm } from "../../../shared/model";
 
 interface AlarmsContextType {
 	alarms: Alarm[] | null;

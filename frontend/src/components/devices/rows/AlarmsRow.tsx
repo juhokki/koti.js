@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import useDeviceNavigation from "../../../hooks/useDeviceNavigation";
 import NotificationsIcon from "@mui/icons-material/Notifications";
-import { Device } from "../../../interface/Asset";
+import { Device } from "../../../../../shared/model";
 
 interface AlarmsRowProps {
 	device: Device;

@@ -11,7 +11,7 @@ import AssetsRow from "./rows/AssetsRow";
 import { getDeviceAssets } from "./DeviceAssets";
 import { AssetsContext } from "../../context/AssetsContext";
 import { DeviceOnlineStatus } from "../../../../shared/constants";
-import { Device, Measurement } from "../../interface/Asset";
+import { Device, Measurement } from "../../../../shared/model";
 import useDeviceNavigation from "../../hooks/useDeviceNavigation";
 
 interface DeviceCardProps {

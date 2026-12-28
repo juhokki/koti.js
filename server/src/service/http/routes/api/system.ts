@@ -14,8 +14,10 @@ import {
 } from "../../../../../../shared/constants.ts";
 import IntegrationService from "../../../integration/IntegrationService.ts";
 import ConfigChangedError from "../../../asset/ConfigChangedError.ts";
-import type DeviceConfig from "../../../asset/DeviceConfig.ts";
-import type AssetConfig from "../../../asset/AssetConfig.ts";
+import type {
+	DeviceConfig,
+	AssetConfig
+} from "../../../../../../shared/config.ts";
 
 interface AssetsConfigRequest extends Request {
 	body:

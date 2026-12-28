@@ -33,10 +33,13 @@ import {
 	DeviceOnlineStatus,
 	UserRole
 } from "../../../shared/constants";
-import { type Alarm } from "../../src/interface/Alarm";
-import { type Asset, type Device } from "../../src/interface/Asset";
-import type { ShoppingList } from "../../src/interface/ShoppingList";
-import { type User } from "../../src/interface/User";
+import type {
+	Alarm,
+	Asset,
+	Device,
+	ShoppingList,
+	User
+} from "../../../shared/model";
 import RestartScreen from "../../src/components/common/RestartScreen";
 
 const mockSocketOn = vi.hoisted(() => vi.fn());
@@ -67,7 +70,8 @@ const asset: Asset = {
 	name: "Home",
 	icon: "home",
 	links: [],
-	deviceIds: []
+	deviceIds: [],
+	summary: null
 };
 const alarm: Alarm = {
 	deviceId: "heater",

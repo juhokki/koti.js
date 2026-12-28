@@ -2,7 +2,7 @@ import * as Messages from "../../../constants/Messages.ts";
 import AlarmCheckerBase from "./AlarmCheckerBase.ts";
 import type ServiceLocator from "../../ServiceLocator.ts";
 import type AlarmCheckerOptions from "./AlarmCheckerOptions.ts";
-import type Alarm from "../../../model/Alarm.ts";
+import type { AlarmConfig } from "../../../../../shared/config.ts";
 import type Value from "../../../model/Value.ts";
 import type Measurement from "../../../model/Measurement.ts";
 
@@ -39,11 +39,11 @@ export default class StaleValueAlarmChecker extends AlarmCheckerBase {
 	// The time of the latest value is its last change, as repeated values are
 	// not written to the database. Give the measurement the whole limit to
 	// report again.
-	override checkOnStart(measurement: Measurement, alarm: Alarm) {
+	override checkOnStart(measurement: Measurement, alarm: AlarmConfig) {
 		this.queue(measurement, alarm, Date.now() + alarm.limit);
 	}
 
-	override check(measurement: Measurement, alarm: Alarm, value: Value) {
+	override check(measurement: Measurement, alarm: AlarmConfig, value: Value) {
 		const deadline = value.time + alarm.limit;
 
 		if (Date.now() > deadline) {
@@ -56,7 +56,7 @@ export default class StaleValueAlarmChecker extends AlarmCheckerBase {
 		}
 	}
 
-	queue(measurement: Measurement, alarm: Alarm, deadline: number) {
+	queue(measurement: Measurement, alarm: AlarmConfig, deadline: number) {
 		const key = this.getAlarmKey(measurement, alarm);
 		const left = deadline - Date.now();
 

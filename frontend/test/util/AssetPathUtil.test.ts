@@ -1,13 +1,14 @@
 import { expect, test } from "vitest";
 import { findAssetPath, resolveAssetPath } from "../../src/util/AssetPathUtil";
-import { Asset } from "../../src/interface/Asset";
+import { Asset } from "../../../shared/model";
 
 const create = (id: string, links: string[] = []): Asset => ({
 	id,
 	name: id,
 	icon: "home",
 	links,
-	deviceIds: []
+	deviceIds: [],
+	summary: null
 });
 
 const assets = [

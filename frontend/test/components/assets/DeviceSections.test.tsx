@@ -23,8 +23,7 @@ import {
 	ScheduleType,
 	AlarmType
 } from "../../../../shared/constants";
-import type { Device, Measurement } from "../../../src/interface/Asset";
-import { type Alarm } from "../../../src/interface/Alarm";
+import type { Device, Measurement, Alarm } from "../../../../shared/model";
 
 const mockExecuteAction = vi.hoisted(() => vi.fn());
 

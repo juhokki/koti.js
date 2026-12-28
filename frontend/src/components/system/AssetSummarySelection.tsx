@@ -6,7 +6,7 @@ import DeleteIcon from "@mui/icons-material/Delete";
 import MenuItem from "@mui/material/MenuItem";
 import Select from "@mui/material/Select";
 import { AssetsContext } from "../../context/AssetsContext";
-import type { Asset } from "../../interface/Asset";
+import type { Asset } from "../../../../shared/model";
 import type { AssetDraftContext } from "./AssetManagement";
 import ManagementHeader from "../common/ManagementHeader";
 

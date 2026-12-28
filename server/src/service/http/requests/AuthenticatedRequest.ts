@@ -1,5 +1,5 @@
 import type { Request } from "express";
-import type UserPayload from "../../user/UserPayload.ts";
+import type { User as UserPayload } from "../../../../../shared/model.ts";
 
 export interface AuthenticatedRequest<
 	T1,

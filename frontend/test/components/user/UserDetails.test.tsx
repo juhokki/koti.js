@@ -11,7 +11,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import UserDetails from "../../../src/components/user/UserDetails";
 import { UserContext } from "../../../src/context/UserContext";
 import { UserRole } from "../../../../shared/constants";
-import { type User } from "../../../src/interface/User";
+import type { User } from "../../../../shared/model";
 
 const mockCheckSubscription = vi.hoisted(() => vi.fn());
 const mockGetPublicKey = vi.hoisted(() => vi.fn());

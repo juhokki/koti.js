@@ -21,7 +21,7 @@ export default function AssetSelection({ field }: AssetSelectionProps) {
 	const { assets, devices } = useContext(AssetsContext);
 	const navigate = useNavigate();
 	const id = useId();
-	const [selected, setSelected] = useState(draft[field] ?? []);
+	const [selected, setSelected] = useState(draft[field]);
 	const goBack = () => {
 		Promise.resolve(navigate(assetPath)).catch(console.log);
 	};

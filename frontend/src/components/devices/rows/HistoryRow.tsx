@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import useDeviceNavigation from "../../../hooks/useDeviceNavigation";
 import ShowChartIcon from "@mui/icons-material/ShowChart";
-import { Device } from "../../../interface/Asset";
+import { Device } from "../../../../../shared/model";
 
 interface HistoryRowProps {
 	device: Device;

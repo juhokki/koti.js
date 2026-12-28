@@ -1,5 +1,5 @@
 import Value from "../../model/Value.ts";
-import type ValueType from "../../types/ValueType.ts";
+import type { ValueType } from "../../../../shared/model.ts";
 import type ServiceLocator from "../ServiceLocator.ts";
 import logger from "../../util/logger.ts";
 

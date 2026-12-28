@@ -7,7 +7,7 @@ import ShoppingCartIcon from "@mui/icons-material/ShoppingCart";
 import RemoveCircleIcon from "@mui/icons-material/RemoveCircle";
 import DeleteIcon from "@mui/icons-material/Delete";
 import { ShoppingListContext } from "../../context/ShoppingListContext";
-import { ShoppingList } from "../../interface/ShoppingList";
+import { ShoppingList } from "../../../../shared/model";
 
 export default function ShoppingListView() {
 	const navigate = useNavigate();

@@ -1,4 +1,4 @@
-import { Recipe, RecipeInput } from "../interface/Recipe";
+import { Recipe, RecipeInput } from "../../../shared/model";
 import AuthUtil from "../util/AuthUtil";
 
 class RecipesApi {

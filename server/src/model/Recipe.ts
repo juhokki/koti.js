@@ -1,6 +1,7 @@
+import type { Recipe as SharedRecipe } from "../../../shared/model.ts";
 import type RecipeIngredient from "./RecipeIngredient.ts";
 
-export default class Recipe {
+export default class Recipe implements SharedRecipe {
 	id: string;
 	title: string;
 	ingredients: RecipeIngredient[];

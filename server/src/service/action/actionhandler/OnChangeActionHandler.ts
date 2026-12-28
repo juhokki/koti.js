@@ -1,4 +1,4 @@
-import type Action from "../../../model/Action.ts";
+import type { ActionConfig } from "../../../../../shared/config.ts";
 import type ServiceLocator from "../../ServiceLocator.ts";
 import type ScriptContext from "../ScriptContext.ts";
 import type ActionHandler from "./ActionHandler.ts";
@@ -17,7 +17,7 @@ export default class OnChangeActionHandler implements ActionHandler {
 		services: ServiceLocator,
 		deviceId: string,
 		measurementId: string,
-		action: Action
+		action: ActionConfig
 	) {
 		this.services = services;
 		this.deviceId = deviceId;

@@ -7,7 +7,7 @@ import InfoIcon from "@mui/icons-material/Info";
 import SummarizeIcon from "@mui/icons-material/Summarize";
 import Icon from "@mui/material/Icon";
 import { AssetsContext } from "../../context/AssetsContext";
-import type { Asset, Device } from "../../interface/Asset";
+import type { Asset, Device } from "../../../../shared/model";
 import {
 	deleteBlocker,
 	names,
@@ -258,7 +258,7 @@ export default function AssetEdit() {
 						icon={<AccountTreeIcon />}
 						title="Alikohteet"
 						column="Kohde"
-						items={resolve(draft.links ?? [], assets)}
+						items={resolve(draft.links, assets)}
 						empty="Ei alikohteita."
 						onSelect={() => {
 							open(`${assetPath}/links`);

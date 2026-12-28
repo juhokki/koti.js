@@ -2,8 +2,7 @@ import { useContext, useState, useEffect } from "react";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import { ValuesContext } from "../../../context/ValuesContext";
 import ValueUtil from "../../../util/ValueUtil";
-import { Device } from "../../../interface/Asset";
-import { Value } from "../../../interface/Value";
+import { Device, Value } from "../../../../../shared/model";
 import { timeElapsed } from "../../../util/TimeUtil";
 
 interface DeviceLastUpdatedRowProps {

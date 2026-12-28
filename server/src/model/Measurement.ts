@@ -1,22 +1,25 @@
-import Schedule from "./Schedule.ts";
+import type { Measurement as SharedMeasurement } from "../../../shared/model.ts";
+import type {
+	ActionConfig,
+	AlarmConfig,
+	ScheduleConfig
+} from "../../../shared/config.ts";
 import { MeasurementType } from "../../../shared/constants.ts";
-import type Action from "./Action.ts";
-import type Alarm from "./Alarm.ts";
 
-export default class Measurement {
+export default class Measurement implements SharedMeasurement {
 	deviceId: string;
 	id: string;
 	name: string;
 	type: MeasurementType;
 	unit: string;
 	icon: string;
-	controllable?: boolean;
+	controllable: boolean;
 	min?: number;
 	max?: number;
 	steps?: number[];
-	actions: Action[];
-	alarms: Alarm[];
-	schedules: Schedule[];
+	actions: ActionConfig[];
+	alarms: AlarmConfig[];
+	schedules: ScheduleConfig[];
 	disabled = false;
 
 	constructor(
@@ -29,9 +32,9 @@ export default class Measurement {
 		controllable = false,
 		min?: number,
 		max?: number,
-		actions: Action[] = [],
-		alarms: Alarm[] = [],
-		schedules: Schedule[] = [],
+		actions: ActionConfig[] = [],
+		alarms: AlarmConfig[] = [],
+		schedules: ScheduleConfig[] = [],
 		steps?: number[]
 	) {
 		this.deviceId = deviceId;

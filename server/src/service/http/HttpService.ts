@@ -8,7 +8,7 @@ import { UserRole } from "../../../../shared/constants.ts";
 import getRouter from "./routes/index.ts";
 import type ServiceLocator from "../ServiceLocator.ts";
 import type HttpServiceSettings from "./HttpServiceSettings.ts";
-import type UserPayload from "../user/UserPayload.ts";
+import type { User as UserPayload } from "../../../../shared/model.ts";
 import type ShoppingList from "../../model/ShoppingList.ts";
 import logger from "../../util/logger.ts";
 import type ServiceParameter from "../ServiceParameter.ts";
