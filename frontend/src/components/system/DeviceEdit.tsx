@@ -35,6 +35,7 @@ export default function DeviceEdit() {
 	const {
 		draft,
 		setDraft,
+		version,
 		path: devicePath,
 		isNew,
 		deviceTypes
@@ -50,7 +51,7 @@ export default function DeviceEdit() {
 					devices.map((device) => device.id)
 				)
 			: "";
-	const saving = useSaveAssets("/system/devices");
+	const saving = useSaveAssets("/system/devices", version);
 	const saveDisabledReason =
 		(isNew &&
 			idError(

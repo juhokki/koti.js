@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
+import ConflictError from "../../api/ConflictError";
 import DeleteButton from "./DeleteButton";
 import ManagementHeader from "./ManagementHeader";
 
@@ -34,7 +35,7 @@ export default function DeleteConfirmation({
 }: DeleteConfirmationProps) {
 	const navigate = useNavigate();
 	const [deleting, setDeleting] = useState(false);
-	const [error, setError] = useState(false);
+	const [error, setError] = useState("");
 	const go = (path: string) => {
 		Promise.resolve(navigate(path)).catch(console.log);
 	};
@@ -43,14 +44,18 @@ export default function DeleteConfirmation({
 			return;
 		}
 		setDeleting(true);
-		setError(false);
+		setError("");
 		Promise.resolve(onDelete())
 			.then(() => {
 				go(donePath);
 			})
 			.catch((e: unknown) => {
 				console.log(e);
-				setError(true);
+				setError(
+					e instanceof ConflictError
+						? `${errorMessage} ${e.message}`
+						: errorMessage
+				);
 				setDeleting(false);
 			});
 	};
@@ -70,7 +75,7 @@ export default function DeleteConfirmation({
 					{children}
 					{error && (
 						<div role="alert" className="message error">
-							{errorMessage}
+							{error}
 						</div>
 					)}
 					{deleting && loader}

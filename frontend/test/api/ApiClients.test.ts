@@ -3,6 +3,7 @@ import LoginApi from "../../src/api/LoginApi";
 import LogsApi from "../../src/api/LogsApi";
 import RecipesApi from "../../src/api/RecipesApi";
 import ShoppingListApi from "../../src/api/ShoppingListApi";
+import ConflictError from "../../src/api/ConflictError";
 import SystemApi from "../../src/api/SystemApi";
 import ValuesApi from "../../src/api/ValuesApi";
 import WebPushApi from "../../src/api/WebPushApi";
@@ -291,21 +292,25 @@ test("SystemApi saves devices and assets and reports the server's message", asyn
 		)
 		.mockResolvedValueOnce(createResponse(null, 409));
 
-	await SystemApi.saveAssetsConfig([], []);
+	await SystemApi.saveAssetsConfig([], [], "version-1");
 	expect(mockFetch).toHaveBeenCalledWith("/api/system/assets-config", {
 		method: "PUT",
 		headers: {
 			Authorization: "Bearer test-token",
 			"Content-Type": "application/json"
 		},
-		body: JSON.stringify({ devices: [], assets: [] })
+		body: JSON.stringify({
+			devices: [],
+			assets: [],
+			version: "version-1"
+		})
 	});
-	await expect(SystemApi.saveAssetsConfig([], [])).rejects.toThrow(
-		'Device "lamp" not found.'
-	);
-	await expect(SystemApi.saveAssetsConfig([], [])).rejects.toThrow(
-		"Request failed with status 409"
-	);
+	await expect(
+		SystemApi.saveAssetsConfig([], [], "version-1")
+	).rejects.toThrow('Device "lamp" not found.');
+	await expect(
+		SystemApi.saveAssetsConfig([], [], "version-1")
+	).rejects.toThrow(ConflictError);
 });
 
 test("ValuesApi rejects a control that failed", async () => {
@@ -313,5 +318,16 @@ test("ValuesApi rejects a control that failed", async () => {
 
 	await expect(ValuesApi.control("device-1", "relay0", true)).rejects.toThrow(
 		"Request failed with status 500"
+	);
+});
+
+test("WebPushApi gets the public key", async () => {
+	mockFetch
+		.mockResolvedValueOnce(createResponse({ publicKey: "public-key" }))
+		.mockResolvedValueOnce(createResponse({}, 500));
+
+	await expect(WebPushApi.getPublicKey()).resolves.toBe("public-key");
+	await expect(WebPushApi.getPublicKey()).rejects.toThrow(
+		"Failed to get public key"
 	);
 });

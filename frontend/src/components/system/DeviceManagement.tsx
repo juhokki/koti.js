@@ -24,6 +24,8 @@ import ManagementHeader from "../common/ManagementHeader";
 export interface DeviceDraftContext {
 	draft: Device;
 	setDraft: Dispatch<SetStateAction<Device>>;
+	// Version of the assets and devices when the draft was opened.
+	version: string | undefined;
 	// Path of the draft's edit page.
 	path: string;
 	isNew: boolean;
@@ -153,6 +155,7 @@ function DeviceDraft({
 	deviceTypes: IntegrationDeviceTypes[];
 }) {
 	const [draft, setDraft] = useState(device);
+	const [version] = useState(useContext(AssetsContext).version);
 	const path = isNew
 		? "/system/devices/new"
 		: `/system/devices/${encodeURIComponent(device.id)}`;
@@ -162,6 +165,7 @@ function DeviceDraft({
 				{
 					draft,
 					setDraft,
+					version,
 					path,
 					isNew,
 					deviceTypes

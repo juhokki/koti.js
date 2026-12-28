@@ -7,9 +7,10 @@ import { useRestartingSave, withoutItem } from "./assetsConfig";
 
 // The root asset and sub-assets of other assets cannot be deleted.
 export default function AssetDelete() {
-	const { draft, path, isNew } = useOutletContext<AssetDraftContext>();
+	const { draft, version, path, isNew } =
+		useOutletContext<AssetDraftContext>();
 	const { assets, devices } = useContext(AssetsContext);
-	const save = useRestartingSave();
+	const save = useRestartingSave(version);
 	const unavailable = isNew
 		? "Kohdetta ei löytynyt."
 		: deleteBlocker(draft.id, assets);

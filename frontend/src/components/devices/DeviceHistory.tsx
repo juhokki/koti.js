@@ -9,7 +9,6 @@ import ValuesApi from "../../api/ValuesApi";
 import DeviceChart from "./DeviceChart";
 import { DeviceChartData } from "../../interface/DeviceChartData";
 import { getEndOfWeek, getStartOfWeek, shortDate } from "../../util/TimeUtil";
-import { Measurement } from "../../interface/Asset";
 
 export default function DeviceHistory() {
 	const navigate = useNavigate();
@@ -80,21 +79,6 @@ export default function DeviceHistory() {
 			navigate(returnPath ?? `${devicePath}${location.search}`)
 		).catch(console.log);
 	};
-	const getMeasurement = (measurementId: string): Measurement => {
-		if (device) {
-			const measurement = device.measurements.find(
-				(m) => m.id === measurementId
-			);
-
-			if (!measurement) {
-				throw new Error("Missing measurement");
-			}
-
-			return measurement;
-		} else {
-			throw new Error("Missing device");
-		}
-	};
 	const changeWeek = (change: number) => {
 		const newDate = new Date(date.getTime());
 		newDate.setDate(newDate.getDate() + change * 7);
@@ -114,6 +98,15 @@ export default function DeviceHistory() {
 			</div>
 		);
 	}
+
+	// Values of measurements that have been removed from the device are left
+	// out.
+	const charts = data.flatMap(({ measurementId, data }) => {
+		const measurement = device.measurements.find(
+			(measurement) => measurement.id === measurementId
+		);
+		return measurement ? [{ measurement, data }] : [];
+	});
 
 	return (
 		<section>
@@ -172,7 +165,7 @@ export default function DeviceHistory() {
 							</div>
 						</div>
 					)}
-					{!loading && !error && data.length === 0 && (
+					{!loading && !error && charts.length === 0 && (
 						<div className="grid-item full-width">
 							<div className="centered">
 								Arvoja ei löytynyt haetulla aikavälillä.
@@ -181,33 +174,19 @@ export default function DeviceHistory() {
 					)}
 					{!loading &&
 						!error &&
-						data.map((measurementData) => (
+						charts.map(({ measurement, data }) => (
 							<div
 								className="grid-item full-width"
-								key={measurementData.measurementId}
+								key={measurement.id}
 							>
 								<h3 className="centered">
-									<Icon>
-										{
-											getMeasurement(
-												measurementData.measurementId
-											).icon
-										}
-									</Icon>
-									<span>
-										{
-											getMeasurement(
-												measurementData.measurementId
-											).name
-										}
-									</span>
+									<Icon>{measurement.icon}</Icon>
+									<span>{measurement.name}</span>
 								</h3>
 								<section>
 									<DeviceChart
-										measurement={getMeasurement(
-											measurementData.measurementId
-										)}
-										data={measurementData.data}
+										measurement={measurement}
+										data={data}
 									/>
 								</section>
 							</div>

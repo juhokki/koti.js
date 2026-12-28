@@ -8,6 +8,7 @@ import {
 	within
 } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
+import ConflictError from "../../../src/api/ConflictError";
 import Integration from "../../../src/components/system/Integration";
 import Logs from "../../../src/components/system/Logs";
 import Service from "../../../src/components/system/Service";
@@ -264,7 +265,9 @@ function renderManagement(
 	return render(
 		<UserContext.Provider value={{ user: admin, setUser: vi.fn() }}>
 			<ValuesContext.Provider value={{ values }}>
-				<AssetsContext.Provider value={{ assets, devices, loading }}>
+				<AssetsContext.Provider
+					value={{ assets, devices, loading, version: "version-1" }}
+				>
 					<AlarmsContext.Provider value={{ alarms: [] }}>
 						<MemoryRouter initialEntries={[path]}>
 							<Routes>
@@ -573,7 +576,8 @@ test("Asset form edits local relationships without mutating the shared catalog a
 				links: [],
 				devices: []
 			}
-		]
+		],
+		"version-1"
 	);
 	expect(
 		await screen.findByRole("button", { name: "Uusi kohde" })
@@ -605,6 +609,48 @@ test("A rejected save shows the server's message and keeps the draft", async () 
 		screen.getByRole<HTMLButtonElement>("button", { name: "Tallenna" })
 			.disabled
 	).toBe(false);
+});
+
+test("A draft is saved with the version it was opened with", async () => {
+	const management = (version: string) => (
+		<AssetsContext.Provider
+			value={{ assets: [managementAsset("house")], devices: [], version }}
+		>
+			<MemoryRouter initialEntries={["/system/assets/house"]}>
+				<Routes>
+					<Route
+						path="/system/assets/:assetId"
+						element={<AssetManagement />}
+					>
+						<Route index element={<AssetEdit />} />
+						<Route path="delete" element={<AssetDelete />} />
+					</Route>
+				</Routes>
+			</MemoryRouter>
+		</AssetsContext.Provider>
+	);
+	const conflict = new ConflictError("Changed elsewhere.");
+	vi.spyOn(console, "log").mockImplementation(() => undefined);
+	const { rerender } = render(management("version-1"));
+	rerender(management("version-2"));
+
+	mockSaveAssetsConfig.mockRejectedValueOnce(conflict);
+	fireEvent.click(screen.getByRole("button", { name: "Tallenna" }));
+	expect((await screen.findByRole("alert")).textContent).toBe(
+		"Tallentaminen epäonnistui: Changed elsewhere."
+	);
+	expect(mockSaveAssetsConfig).toHaveBeenLastCalledWith(
+		expect.any(Array),
+		expect.any(Array),
+		"version-1"
+	);
+
+	fireEvent.click(screen.getByRole("button", { name: "Poista" }));
+	mockSaveAssetsConfig.mockRejectedValueOnce(conflict);
+	fireEvent.click(await screen.findByRole("button", { name: "Poista" }));
+	expect((await screen.findByRole("alert")).textContent).toBe(
+		"Poistaminen epäonnistui. Changed elsewhere."
+	);
 });
 
 test("Asset selection keeps the draft unchanged when left without accepting", () => {
@@ -1123,7 +1169,11 @@ test("Existing device IDs are read-only and deleting asks for confirmation and s
 	expect(
 		await screen.findByRole("button", { name: "Uusi laite" })
 	).toBeTruthy();
-	expect(mockSaveAssetsConfig).toHaveBeenCalledWith([], expect.any(Array));
+	expect(mockSaveAssetsConfig).toHaveBeenCalledWith(
+		[],
+		expect.any(Array),
+		"version-1"
+	);
 });
 
 test("Device management lists all devices in one table and opens details", async () => {

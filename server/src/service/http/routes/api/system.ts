@@ -12,11 +12,13 @@ import IntegrationType, {
 	isIntegrationType
 } from "../../../../constants/IntegrationType.ts";
 import IntegrationService from "../../../integration/IntegrationService.ts";
+import ConfigChangedError from "../../../asset/ConfigChangedError.ts";
 import type DeviceConfig from "../../../asset/DeviceConfig.ts";
 import type AssetConfig from "../../../asset/AssetConfig.ts";
 
 interface AssetsConfigRequest extends Request {
-	body: { devices?: unknown; assets?: unknown } | undefined;
+	body:
+		{ devices?: unknown; assets?: unknown; version?: unknown } | undefined;
 }
 
 export default function (services: ServiceLocator) {
@@ -132,11 +134,16 @@ export default function (services: ServiceLocator) {
 					.getAssetService()
 					.saveConfig(
 						devices as DeviceConfig[],
-						assets as AssetConfig[]
+						assets as AssetConfig[],
+						req.body?.version
 					);
 			} catch (e) {
 				logger.warn(e, "Rejected devices and assets.");
-				res.status(HTTP_BAD_REQUEST).send({
+				res.status(
+					e instanceof ConfigChangedError
+						? HTTP_CONFLICT
+						: HTTP_BAD_REQUEST
+				).send({
 					message: e instanceof Error ? e.message : String(e)
 				});
 				return;

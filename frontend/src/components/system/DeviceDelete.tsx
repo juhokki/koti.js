@@ -10,9 +10,10 @@ import { useRestartingSave, withoutItem } from "./assetsConfig";
 
 // Devices used in an asset cannot be deleted.
 export default function DeviceDelete() {
-	const { draft, path, isNew } = useOutletContext<DeviceDraftContext>();
+	const { draft, version, path, isNew } =
+		useOutletContext<DeviceDraftContext>();
 	const { assets, devices } = useContext(AssetsContext);
-	const save = useRestartingSave();
+	const save = useRestartingSave(version);
 	const unavailable = isNew
 		? "Laitetta ei löytynyt."
 		: deviceDeleteBlocker(draft.id, assets);

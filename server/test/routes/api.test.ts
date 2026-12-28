@@ -12,6 +12,7 @@ import type AlarmService from "../../src/service/alarm/AlarmService.js";
 import type DataService from "../../src/service/data/DataService.js";
 import getApiRouter from "../../src/service/http/routes/api/index.js";
 import IntegrationType from "../../src/constants/IntegrationType.js";
+import ConfigChangedError from "../../src/service/asset/ConfigChangedError.js";
 import IntegrationService from "../../src/service/integration/IntegrationService.js";
 import type ServiceBase from "../../src/service/ServiceBase.js";
 import ServiceLocator from "../../src/service/ServiceLocator.js";
@@ -362,6 +363,7 @@ test("Saves devices and assets", async () => {
 
 	const devices = [{ id: "lamp" }];
 	const assets = [{ id: "room" }];
+	const version = "version-1";
 
 	/* eslint-disable */
 	const missing = await (request(app) as TestAgent)
@@ -372,14 +374,20 @@ test("Saves devices and assets", async () => {
 	});
 	const invalid = await (request(app) as TestAgent)
 		.put("/system/assets-config")
-		.send({ devices, assets });
+		.send({ devices, assets, version });
 	const saved = await (request(app) as TestAgent)
 		.put("/system/assets-config")
-		.send({ devices, assets });
+		.send({ devices, assets, version });
+	mockSaveConfig.mockImplementationOnce(() => {
+		throw new ConfigChangedError();
+	});
+	const changed = await (request(app) as TestAgent)
+		.put("/system/assets-config")
+		.send({ devices, assets, version: "version-0" });
 	services.restartRequested = true;
 	const restarting = await (request(app) as TestAgent)
 		.put("/system/assets-config")
-		.send({ devices, assets });
+		.send({ devices, assets, version });
 	services.restartRequested = false;
 	/* eslint-enable */
 
@@ -389,7 +397,11 @@ test("Saves devices and assets", async () => {
 		message: 'Device "lamp" not found.'
 	});
 	expect(saved.status).toBe(204);
+	expect(changed.status).toBe(409);
 	expect(restarting.status).toBe(409);
-	expect(mockSaveConfig).toHaveBeenCalledTimes(2);
-	expect(mockSaveConfig).toHaveBeenLastCalledWith(devices, assets);
+	expect(mockSaveConfig.mock.calls).toEqual([
+		[devices, assets, version],
+		[devices, assets, version],
+		[devices, assets, "version-0"]
+	]);
 });

@@ -5,6 +5,7 @@ import { expect, test, vi } from "vitest";
 import type ServiceBase from "../../src/service/ServiceBase.js";
 import ServiceLocator from "../../src/service/ServiceLocator.js";
 import getUserRouter from "../../src/service/http/routes/api/user.js";
+import type PushApiService from "../../src/service/pushapi/PushApiService.js";
 import type UserService from "../../src/service/user/UserService.js";
 
 const mockGetSubscriptionStatus = vi.fn();
@@ -20,6 +21,10 @@ const services = new ServiceLocator(
 				addUserSubscription: mockAddSubscription,
 				deleteUserSubscription: mockDeleteSubscription
 			} as unknown as UserService
+		],
+		[
+			"PushApiService",
+			{ getPublicKey: () => "public-key" } as unknown as PushApiService
 		]
 	] as [string, ServiceBase][])
 );
@@ -41,6 +46,16 @@ const subscription = {
 	endpoint: "https://push.example/subscription",
 	keys: { p256dh: "public-key", auth: "auth-key" }
 };
+
+test("Returns the public key of web-push", async () => {
+	// eslint-disable-next-line
+	const response = await (request(createApp()) as TestAgent).get(
+		"/user/web-push"
+	);
+
+	expect(response.status).toBe(200);
+	expect(response.body).toStrictEqual({ publicKey: "public-key" });
+});
 
 test("Reports whether a web-push subscription exists", async () => {
 	const app = createApp();

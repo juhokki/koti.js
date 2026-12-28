@@ -16,6 +16,8 @@ import ManagementHeader from "../common/ManagementHeader";
 export interface AssetDraftContext {
 	draft: Asset;
 	setDraft: Dispatch<SetStateAction<Asset>>;
+	// Version of the assets and devices when the draft was opened.
+	version: string | undefined;
 	// Path of the draft's edit page.
 	path: string;
 	isNew: boolean;
@@ -72,13 +74,20 @@ export function deleteBlocker(id: string, assets: Asset[]) {
 
 function AssetDraft({ asset, isNew }: { asset: Asset; isNew: boolean }) {
 	const [draft, setDraft] = useState(asset);
+	const [version] = useState(useContext(AssetsContext).version);
 	const path = isNew
 		? "/system/assets/new"
 		: `/system/assets/${encodeURIComponent(asset.id)}`;
 	return (
 		<Outlet
 			context={
-				{ draft, setDraft, path, isNew } satisfies AssetDraftContext
+				{
+					draft,
+					setDraft,
+					version,
+					path,
+					isNew
+				} satisfies AssetDraftContext
 			}
 		/>
 	);

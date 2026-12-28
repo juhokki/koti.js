@@ -6,6 +6,7 @@ import type {
 	DeviceConfig,
 	IntegrationDeviceTypes
 } from "../interface/Asset";
+import ConflictError from "./ConflictError";
 import AuthUtil from "../util/AuthUtil";
 
 class SystemApi {
@@ -24,10 +25,13 @@ class SystemApi {
 	}
 
 	// Saves all devices and assets. The server restarts to take them into use.
-	// Throws with the server's message if it rejects them.
+	// The version is that of the assets the changes are based on. Throws a
+	// ConflictError if they have changed on the server, and otherwise with the
+	// server's message if it rejects them.
 	async saveAssetsConfig(
 		devices: DeviceConfig[],
-		assets: AssetConfig[]
+		assets: AssetConfig[],
+		version: string | undefined
 	): Promise<void> {
 		const url = "/api/system/assets-config";
 		const options = {
@@ -36,10 +40,16 @@ class SystemApi {
 				Authorization: AuthUtil.buildAuthorization(),
 				"Content-Type": "application/json"
 			},
-			body: JSON.stringify({ devices, assets })
+			body: JSON.stringify({ devices, assets, version })
 		};
 
 		const response = await fetch(url, options);
+
+		if (response.status === 409) {
+			throw new ConflictError(
+				"Kohteita tai laitteita on muutettu muualla. Palaa listaan ja avaa muokkaus uudelleen."
+			);
+		}
 
 		if (!response.ok) {
 			const body = (await response.json().catch(() => null)) as {

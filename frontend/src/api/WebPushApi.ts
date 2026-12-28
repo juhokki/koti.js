@@ -2,6 +2,21 @@ import { SubscribeStatus } from "../interface/Subscription";
 import AuthUtil from "../util/AuthUtil";
 
 class WebPushApi {
+	async getPublicKey(): Promise<string> {
+		const response = await fetch("/api/user/web-push", {
+			method: "GET",
+			headers: {
+				Authorization: AuthUtil.buildAuthorization()
+			}
+		});
+
+		if (!response.ok) {
+			throw new Error("Failed to get public key");
+		}
+
+		return ((await response.json()) as { publicKey: string }).publicKey;
+	}
+
 	async checkSubscription(
 		subscription: PushSubscription
 	): Promise<SubscribeStatus> {

@@ -16,6 +16,7 @@ import { AssetsContextProvider } from "../context/AssetsContext";
 import { ValuesContextProvider } from "../context/ValuesContext";
 import { ShoppingListContextProvider } from "../context/ShoppingListContext";
 import { AlarmsContextProvider } from "../context/AlarmsContext";
+import ErrorBoundary from "./common/ErrorBoundary";
 import RequireAdmin from "./common/RequireAdmin";
 import RestartScreen from "./common/RestartScreen";
 import Home from "./home/Home";
@@ -178,148 +179,173 @@ export default function App() {
 									<PullToRefresh />
 									<RestartScreen />
 									{getHeader()}
-									<Routes>
-										<Route path="/" element={<Home />} />
-										<Route
-											path="devices/:deviceId"
-											element={<DeviceLayout />}
-										>
+									<ErrorBoundary resetKey={pathname}>
+										<Routes>
 											<Route
-												index
-												element={<DeviceView />}
+												path="/"
+												element={<Home />}
 											/>
 											<Route
-												path="history"
-												element={<DeviceHistory />}
+												path="devices/:deviceId"
+												element={<DeviceLayout />}
+											>
+												<Route
+													index
+													element={<DeviceView />}
+												/>
+												<Route
+													path="history"
+													element={<DeviceHistory />}
+												/>
+												<Route
+													path="alarms"
+													element={<DeviceAlarms />}
+												/>
+												<Route
+													path="schedules"
+													element={
+														<DeviceSchedules />
+													}
+												/>
+												<Route
+													path="actions"
+													element={<DeviceActions />}
+												/>
+												<Route
+													path="script"
+													element={
+														<DeviceActionScript />
+													}
+												/>
+												<Route
+													path="assets"
+													element={<DeviceAssets />}
+												/>
+											</Route>
+											<Route
+												path="/login"
+												element={<Login />}
+											/>
+											<Route
+												path="/user"
+												element={<UserDetails />}
+											/>
+											<Route
+												path="assets/*"
+												element={<AssetView />}
+											/>
+											<Route
+												path="shoppinglist"
+												element={<ShoppingList />}
+											/>
+											<Route
+												path="recipes"
+												element={<RecipeList />}
+											/>
+											<Route
+												path="recipes/new"
+												element={<RecipeEdit />}
+											/>
+											<Route
+												path="recipes/:recipeId"
+												element={<RecipeDetails />}
+											/>
+											<Route
+												path="recipes/:recipeId/delete"
+												element={<RecipeDelete />}
+											/>
+											<Route
+												path="recipes/:recipeId/shoppinglist"
+												element={<RecipeShoppingList />}
+											/>
+											<Route
+												path="recipes/:recipeId/edit"
+												element={<RecipeEdit />}
 											/>
 											<Route
 												path="alarms"
-												element={<DeviceAlarms />}
+												element={<Alarms />}
 											/>
-											<Route
-												path="schedules"
-												element={<DeviceSchedules />}
-											/>
-											<Route
-												path="actions"
-												element={<DeviceActions />}
-											/>
-											<Route
-												path="script"
-												element={<DeviceActionScript />}
-											/>
-											<Route
-												path="assets"
-												element={<DeviceAssets />}
-											/>
-										</Route>
-										<Route
-											path="/login"
-											element={<Login />}
-										/>
-										<Route
-											path="/user"
-											element={<UserDetails />}
-										/>
-										<Route
-											path="assets/*"
-											element={<AssetView />}
-										/>
-										<Route
-											path="shoppinglist"
-											element={<ShoppingList />}
-										/>
-										<Route
-											path="recipes"
-											element={<RecipeList />}
-										/>
-										<Route
-											path="recipes/new"
-											element={<RecipeEdit />}
-										/>
-										<Route
-											path="recipes/:recipeId"
-											element={<RecipeDetails />}
-										/>
-										<Route
-											path="recipes/:recipeId/delete"
-											element={<RecipeDelete />}
-										/>
-										<Route
-											path="recipes/:recipeId/shoppinglist"
-											element={<RecipeShoppingList />}
-										/>
-										<Route
-											path="recipes/:recipeId/edit"
-											element={<RecipeEdit />}
-										/>
-										<Route
-											path="alarms"
-											element={<Alarms />}
-										/>
-										<Route element={<RequireAdmin />}>
-											<Route
-												path="system/assets"
-												element={<AssetManagement />}
-											/>
-											<Route
-												path="system/assets/new"
-												element={
-													<AssetManagement create />
-												}
-											>
-												{assetDraftRoutes}
-											</Route>
-											<Route
-												path="system/assets/:assetId"
-												element={<AssetManagement />}
-											>
-												{assetDraftRoutes}
+											<Route element={<RequireAdmin />}>
 												<Route
-													path="delete"
-													element={<AssetDelete />}
+													path="system/assets"
+													element={
+														<AssetManagement />
+													}
+												/>
+												<Route
+													path="system/assets/new"
+													element={
+														<AssetManagement
+															create
+														/>
+													}
+												>
+													{assetDraftRoutes}
+												</Route>
+												<Route
+													path="system/assets/:assetId"
+													element={
+														<AssetManagement />
+													}
+												>
+													{assetDraftRoutes}
+													<Route
+														path="delete"
+														element={
+															<AssetDelete />
+														}
+													/>
+												</Route>
+												<Route
+													path="system/devices"
+													element={
+														<DeviceManagement />
+													}
+												/>
+												<Route
+													path="system/devices/new"
+													element={
+														<DeviceManagement
+															create
+														/>
+													}
+												>
+													{deviceDraftRoutes}
+												</Route>
+												<Route
+													path="system/devices/:deviceId"
+													element={
+														<DeviceManagement />
+													}
+												>
+													{deviceDraftRoutes}
+													<Route
+														path="delete"
+														element={
+															<DeviceDelete />
+														}
+													/>
+												</Route>
+												<Route
+													path="system"
+													element={<System />}
+												/>
+												<Route
+													path="system/logs"
+													element={<Logs />}
+												/>
+												<Route
+													path="system/integrations/:name"
+													element={<Integration />}
+												/>
+												<Route
+													path="system/services/:name"
+													element={<Service />}
 												/>
 											</Route>
-											<Route
-												path="system/devices"
-												element={<DeviceManagement />}
-											/>
-											<Route
-												path="system/devices/new"
-												element={
-													<DeviceManagement create />
-												}
-											>
-												{deviceDraftRoutes}
-											</Route>
-											<Route
-												path="system/devices/:deviceId"
-												element={<DeviceManagement />}
-											>
-												{deviceDraftRoutes}
-												<Route
-													path="delete"
-													element={<DeviceDelete />}
-												/>
-											</Route>
-											<Route
-												path="system"
-												element={<System />}
-											/>
-											<Route
-												path="system/logs"
-												element={<Logs />}
-											/>
-											<Route
-												path="system/integrations/:name"
-												element={<Integration />}
-											/>
-											<Route
-												path="system/services/:name"
-												element={<Service />}
-											/>
-										</Route>
-									</Routes>
+										</Routes>
+									</ErrorBoundary>
 									<Outlet />
 								</AlarmsContextProvider>
 							</ShoppingListContextProvider>

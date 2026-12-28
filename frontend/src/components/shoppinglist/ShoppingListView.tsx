@@ -14,6 +14,7 @@ export default function ShoppingListView() {
 	const context = useContext(ShoppingListContext);
 	const shoppingList = context.shoppingList;
 	const [newItem, setNewItem] = useState("");
+	const [error, setError] = useState(false);
 	const [hasCrossedItems, setHasCrossedItems] = useState(false);
 	const goBack = () => {
 		Promise.resolve(navigate("/")).catch(console.log);
@@ -38,10 +39,15 @@ export default function ShoppingListView() {
 	const updateKey = shoppingList.update;
 	const shoppingListItems = shoppingList.items;
 
-	const updateShoppingList = (list: ShoppingList) => {
+	// The server rejects changes to an outdated list and has already sent the
+	// current one.
+	const updateShoppingList = (list: ShoppingList, onError?: () => void) => {
 		context.setShoppingList(list, (e) => {
+			setError(Boolean(e));
+
 			if (e) {
 				console.log("Failed to update shopping list.", e);
+				onError?.();
 			}
 		});
 	};
@@ -61,8 +67,11 @@ export default function ShoppingListView() {
 		};
 
 		const updated = update(shoppingListItems, { $push: [item] });
-		updateShoppingList({ update: updateKey, items: updated });
 		setNewItem("");
+		updateShoppingList({ update: updateKey, items: updated }, () => {
+			// Keep the text, unless the next one is already being typed.
+			setNewItem((current) => current || newItem);
+		});
 	};
 
 	const crossItem = (itemId: string) => {
@@ -146,6 +155,14 @@ export default function ShoppingListView() {
 							/>
 						</div>
 					))}
+					{error && (
+						<div
+							role="alert"
+							className="message error grid-item full-width"
+						>
+							Lista oli muuttunut, yritä uudelleen.
+						</div>
+					)}
 					<form
 						className="full-width margin-top margin-left margin-right"
 						onSubmit={addItem}

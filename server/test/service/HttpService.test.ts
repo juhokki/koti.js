@@ -140,7 +140,8 @@ const services = new ServiceLocator(
 			{
 				on: onListener,
 				getDevices: () => [{ id: "unassigned-device" }],
-				getAssets: () => [{ id: "test-asset" }]
+				getAssets: () => [{ id: "test-asset" }],
+				version: "version-1"
 			} as unknown as AssetService
 		],
 		[
@@ -285,9 +286,12 @@ test("Emits initial state on socket connection", () => {
 	expect(mockEmit).toHaveBeenNthCalledWith(2, Messages.DEVICES, [
 		{ id: "unassigned-device" }
 	]);
-	expect(mockEmit).toHaveBeenNthCalledWith(3, Messages.ASSETS, [
-		{ id: "test-asset" }
-	]);
+	expect(mockEmit).toHaveBeenNthCalledWith(
+		3,
+		Messages.ASSETS,
+		[{ id: "test-asset" }],
+		"version-1"
+	);
 	expect(mockEmit).toHaveBeenNthCalledWith(4, Messages.VALUES, [
 		{ value: 10 }
 	]);

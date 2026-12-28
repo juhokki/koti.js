@@ -63,30 +63,36 @@ export function withoutItem<T extends { id: string }>(
 	return items.filter((item) => item.id !== id);
 }
 
-// Saves all devices and assets.
-export function saveAssets(devices: Device[], assets: Asset[]) {
+// Saves all devices and assets. The version is that of the assets the changes
+// are based on.
+export function saveAssets(
+	devices: Device[],
+	assets: Asset[],
+	version: string | undefined
+) {
 	return SystemApi.saveAssetsConfig(
 		devices.map(toDeviceConfig),
-		assets.map(toAssetConfig)
+		assets.map(toAssetConfig),
+		version
 	);
 }
 
 // Saves devices and assets. Once the server has accepted them, the restart
 // screen is shown until the server has restarted.
-export function useRestartingSave() {
+export function useRestartingSave(version: string | undefined) {
 	const { expectRestart } = useContext(AssetsContext);
 	return async (devices: Device[], assets: Asset[]) => {
 		const restarting = expectRestart?.();
-		await saveAssets(devices, assets);
+		await saveAssets(devices, assets, version);
 		restarting?.();
 	};
 }
 
 // Saves devices and assets and returns to the list. On failure, error is the
 // server's message.
-export function useSaveAssets(listPath: string) {
+export function useSaveAssets(listPath: string, version: string | undefined) {
 	const navigate = useNavigate();
-	const saveAndRestart = useRestartingSave();
+	const saveAndRestart = useRestartingSave(version);
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState("");
 	const save = (devices: Device[], assets: Asset[]) => {

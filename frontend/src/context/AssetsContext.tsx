@@ -14,6 +14,9 @@ import { AppContext } from "./AppContext";
 interface AssetsContextType {
 	assets: Asset[];
 	devices: Device[];
+	// Identifies the received assets and devices, sent when saving changes to
+	// them.
+	version?: string;
 	loading?: boolean;
 	// True while the server restarts to take saved devices and assets into
 	// use.
@@ -31,6 +34,7 @@ const AssetsContextProvider: React.FC<{ children: React.ReactNode }> = ({
 }) => {
 	const [assets, setAssets] = useState<Asset[]>([]);
 	const [devices, setDevices] = useState<Device[]>([]);
+	const [version, setVersion] = useState<string>();
 	const [assetsReceived, setAssetsReceived] = useState(false);
 	const [devicesReceived, setDevicesReceived] = useState(false);
 	const { connected } = useContext(AppContext);
@@ -48,8 +52,9 @@ const AssetsContextProvider: React.FC<{ children: React.ReactNode }> = ({
 	}, [connected]);
 
 	useEffect(() => {
-		socket.on(Messages.ASSETS, (assets: Asset[]) => {
+		socket.on(Messages.ASSETS, (assets: Asset[], version?: string) => {
 			setAssets(assets);
+			setVersion(version);
 			setAssetsReceived(true);
 			assetsReceivedAt.current = disconnects.current;
 			setRestartAfter((after) =>
@@ -83,6 +88,7 @@ const AssetsContextProvider: React.FC<{ children: React.ReactNode }> = ({
 			value={{
 				assets,
 				devices,
+				version,
 				loading: !assetsReceived || !devicesReceived,
 				restarting: restartAfter !== null,
 				expectRestart

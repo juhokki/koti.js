@@ -163,7 +163,9 @@ test("useRestartingSave starts the restart screen only when the server accepts t
 			{ value: { assets: [], devices: [], expectRestart } },
 			children
 		);
-	const { result } = renderHook(() => useRestartingSave(), { wrapper });
+	const { result } = renderHook(() => useRestartingSave("version-1"), {
+		wrapper
+	});
 
 	mockSaveAssetsConfig.mockRejectedValueOnce(new Error("Invalid"));
 	await expect(result.current([], [])).rejects.toThrow("Invalid");
@@ -172,6 +174,6 @@ test("useRestartingSave starts the restart screen only when the server accepts t
 
 	mockSaveAssetsConfig.mockResolvedValueOnce(undefined);
 	await result.current([], []);
-	expect(mockSaveAssetsConfig).toHaveBeenLastCalledWith([], []);
+	expect(mockSaveAssetsConfig).toHaveBeenLastCalledWith([], [], "version-1");
 	expect(accepted).toHaveBeenCalledOnce();
 });

@@ -350,3 +350,21 @@ test("DeviceHistory shows empty and failed fetch states", async () => {
 		screen.queryByText("Arvoja ei löytynyt haetulla aikavälillä.")
 	).toBeNull();
 });
+
+test("DeviceHistory leaves out values of removed measurements", async () => {
+	mockGetDeviceValues.mockResolvedValueOnce([
+		createValue("removed", 1, 10),
+		createValue("temperature", 18, 10)
+	]);
+	renderHistory();
+
+	expect(await screen.findByTestId("chart-temperature")).toBeTruthy();
+	expect(screen.queryByTestId("chart-removed")).toBeNull();
+
+	cleanup();
+	mockGetDeviceValues.mockResolvedValueOnce([createValue("removed", 1, 10)]);
+	renderHistory();
+	expect(
+		await screen.findByText("Arvoja ei löytynyt haetulla aikavälillä.")
+	).toBeTruthy();
+});

@@ -161,6 +161,7 @@ export default function AssetEdit() {
 	const {
 		draft,
 		setDraft,
+		version,
 		path: assetPath,
 		isNew
 	} = useOutletContext<AssetDraftContext>();
@@ -175,7 +176,7 @@ export default function AssetEdit() {
 					assets.map((asset) => asset.id)
 				)
 			: "";
-	const saving = useSaveAssets("/system/assets");
+	const saving = useSaveAssets("/system/assets", version);
 	const saveDisabledReason =
 		(isNew &&
 			idError(

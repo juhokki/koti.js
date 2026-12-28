@@ -6,6 +6,7 @@ import DeviceType from "../../src/constants/DeviceType.ts";
 import MeasurementType from "../../src/constants/MeasurementType.ts";
 import type DeviceConfig from "../../src/service/asset/DeviceConfig.ts";
 import IntegrationService from "../../src/service/integration/IntegrationService.ts";
+import ConfigChangedError from "../../src/service/asset/ConfigChangedError.js";
 import AssetService from "../../src/service/asset/AssetService.js";
 import type AssetServiceSettings from "../../src/service/asset/AssetServiceSettings.js";
 import ServiceLocator from "../../src/service/ServiceLocator.js";
@@ -619,7 +620,7 @@ test("Saves devices and assets with backups and restarts", () => {
 	const devices = [
 		lampConfig([{ name: "Log", trigger: "onChange", script: "return 1;" }])
 	];
-	service.saveConfig(devices, [roomConfig]);
+	service.saveConfig(devices, [roomConfig], service.version);
 
 	expect(mockCopyFileSync.mock.calls).toEqual([
 		["./devices.json", "./devices.json.bak"],
@@ -767,7 +768,7 @@ test.each([
 		mockWriteFileSync.mockClear();
 
 		expect(() => {
-			service.saveConfig(devices, assets);
+			service.saveConfig(devices, assets, service.version);
 		}).toThrow(error);
 		expect(mockCopyFileSync).not.toHaveBeenCalled();
 		expect(mockWriteFileSync).not.toHaveBeenCalled();
@@ -792,7 +793,8 @@ test("Saves turned off control only for controllable measurements", () => {
 				{ id: "power0", controllable: false }
 			])
 		],
-		[]
+		[],
+		service.version
 	);
 
 	expect(JSON.parse(mockWriteFileSync.mock.calls[0]?.[1] as string)).toEqual([
@@ -835,7 +837,8 @@ test("Saves valid alarms and sun schedules", () => {
 				]
 			})
 		],
-		[]
+		[],
+		service.version
 	);
 
 	expect(mockWriteFileSync).toHaveBeenCalledTimes(2);
@@ -855,11 +858,29 @@ test("Restores both files when the second one cannot be written", () => {
 		});
 
 	expect(() => {
-		service.saveConfig([lampConfig()], [roomConfig]);
+		service.saveConfig([lampConfig()], [roomConfig], service.version);
 	}).toThrow("No space left on device");
 	expect(mockCopyFileSync.mock.calls.slice(2)).toEqual([
 		["./devices.json.bak", "./devices.json"],
 		["./assets.json.bak", "./assets.json"]
 	]);
 	expect(requestRestart).not.toHaveBeenCalled();
+});
+
+test("Rejects a save based on another version of the configuration", () => {
+	const createService = (devices: DeviceConfig[]) => {
+		mockReadFileSync.mockReturnValueOnce(JSON.stringify(devices));
+		mockReadFileSync.mockReturnValueOnce(JSON.stringify([]));
+		return new AssetService(new ServiceLocator(), settings);
+	};
+	const before = createService([]);
+	const after = createService([lampConfig()]);
+	mockWriteFileSync.mockClear();
+
+	expect(after.version).not.toBe(before.version);
+	expect(createService([]).version).toBe(before.version);
+	expect(() => {
+		after.saveConfig([], [], before.version);
+	}).toThrow(ConfigChangedError);
+	expect(mockWriteFileSync).not.toHaveBeenCalled();
 });

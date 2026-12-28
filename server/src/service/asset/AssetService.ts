@@ -1,3 +1,4 @@
+import { createHash } from "crypto";
 import ServiceBase from "../ServiceBase.ts";
 import Asset from "../../model/Asset.ts";
 import Device from "../../model/Device.ts";
@@ -19,6 +20,7 @@ import {
 } from "../../util/FileUtil.ts";
 import logger from "../../util/logger.ts";
 import type ServiceParameter from "../ServiceParameter.ts";
+import ConfigChangedError from "./ConfigChangedError.ts";
 import validateMeasurementItems from "./validateMeasurementItems.ts";
 
 function findAsset(assets: Asset[], assetId: string): Asset {
@@ -83,17 +85,26 @@ export default class AssetService extends ServiceBase {
 	options: AssetServiceSettings;
 	devices: Device[] = [];
 	assets: Asset[] = [];
+	// Identifies the configuration in use. Clients send it when saving, so
+	// that they do not overwrite changes they have not seen.
+	readonly version: string;
 
 	constructor(services: ServiceLocator, options: AssetServiceSettings) {
 		super(services);
 
 		this.options = options;
 
-		const { devices, assets } = this.build(
-			readConfigFile<DeviceConfig[]>(this.options.devicesFile),
-			readConfigFile<AssetConfig[]>(this.options.assetsFile)
+		const deviceConfigs = readConfigFile<DeviceConfig[]>(
+			this.options.devicesFile
 		);
+		const assetConfigs = readConfigFile<AssetConfig[]>(
+			this.options.assetsFile
+		);
+		const { devices, assets } = this.build(deviceConfigs, assetConfigs);
 
+		this.version = createHash("sha256")
+			.update(JSON.stringify([deviceConfigs, assetConfigs]))
+			.digest("hex");
 		this.devices = devices;
 		this.assets = assets;
 	}
@@ -125,9 +136,17 @@ export default class AssetService extends ServiceBase {
 
 	// Saves the configuration of devices and assets and restarts Koti, as
 	// the services read it only when they start. Throws on an invalid
-	// configuration without saving anything. The previous files are kept as
-	// backups.
-	saveConfig(deviceConfigs: DeviceConfig[], assetConfigs: AssetConfig[]) {
+	// configuration, or when it is based on another version than the current
+	// one, without saving anything. The previous files are kept as backups.
+	saveConfig(
+		deviceConfigs: DeviceConfig[],
+		assetConfigs: AssetConfig[],
+		version: unknown
+	) {
+		if (version !== this.version) {
+			throw new ConfigChangedError();
+		}
+
 		this.build(deviceConfigs, assetConfigs);
 		validateMeasurementItems(deviceConfigs);
 

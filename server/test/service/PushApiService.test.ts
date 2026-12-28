@@ -64,6 +64,7 @@ test("PushApiService is created", () => {
 	const service = new PushApiService(services, settings);
 
 	expect(service).not.toBe(null);
+	expect(service.getPublicKey()).toBe("publicKey");
 });
 
 test("PushApiService start subscribes to alarms and fetches subscriptions", async () => {

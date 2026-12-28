@@ -30,6 +30,10 @@ export default class PushApiService extends ServiceBase {
 		];
 	}
 
+	getPublicKey(): string {
+		return this.options.publicKey;
+	}
+
 	readSubscriptions(): UserSubscription[] {
 		return this.services
 			.getUserService()

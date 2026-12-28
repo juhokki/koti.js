@@ -182,7 +182,8 @@ export default class HttpService extends ServiceBase {
 		);
 		socket.emit(
 			Messages.ASSETS,
-			this.services.getAssetService().getAssets()
+			this.services.getAssetService().getAssets(),
+			this.services.getAssetService().version
 		);
 		socket.emit(
 			Messages.VALUES,

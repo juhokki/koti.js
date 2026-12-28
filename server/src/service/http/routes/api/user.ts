@@ -1,4 +1,4 @@
-import { Router, type Response } from "express";
+import { Router, type Request, type Response } from "express";
 import type ServiceLocator from "../../../ServiceLocator.ts";
 import {
 	HTTP_INTERNAL_SERVER_ERROR,
@@ -29,6 +29,11 @@ export function getUser(
 export default function (services: ServiceLocator) {
 	const router = Router();
 	const userService = services.getUserService();
+
+	// The public key that browsers need for a subscription.
+	router.get("/user/web-push", (req: Request, res: Response) => {
+		res.send({ publicKey: services.getPushApiService().getPublicKey() });
+	});
 
 	router.put(
 		"/user/web-push",

@@ -1,5 +1,11 @@
 import { afterEach, expect, vi, it, test } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+	act,
+	cleanup,
+	fireEvent,
+	render,
+	screen
+} from "@testing-library/react";
 import ShoppingListView from "../../../src/components/shoppinglist/ShoppingListView";
 import { ShoppingListContext } from "../../../src/context/ShoppingListContext";
 import type { ShoppingList } from "../../../src/interface/ShoppingList";
@@ -101,4 +107,48 @@ test("Adds, crosses, removes, and clears shopping list items", () => {
 		},
 		expect.any(Function)
 	);
+});
+
+test("Shows a message and keeps the text when the list had changed", () => {
+	const setShoppingList =
+		vi.fn<
+			(list: ShoppingList, callback: (error?: Error) => void) => void
+		>();
+	render(
+		<ShoppingListContext.Provider
+			value={{
+				shoppingList: { update: "update-1", items: [] },
+				setShoppingList
+			}}
+		>
+			<ShoppingListView />
+		</ShoppingListContext.Provider>
+	);
+	vi.spyOn(console, "log").mockImplementation(() => undefined);
+	const input = screen.getByPlaceholderText<HTMLInputElement>(
+		"Lisää ostettava asia"
+	);
+	const add = (text: string) => {
+		fireEvent.change(input, { target: { value: text } });
+		fireEvent.submit(input);
+		return setShoppingList.mock.lastCall?.[1];
+	};
+
+	const onRejected = add("Apples");
+	expect(input.value).toBe("");
+	act(() => {
+		onRejected?.(new Error("stale"));
+	});
+	expect(screen.getByRole("alert").textContent).toBe(
+		"Lista oli muuttunut, yritä uudelleen."
+	);
+	expect(input.value).toBe("Apples");
+
+	const onAccepted = add("Apples");
+	act(() => {
+		onAccepted?.();
+	});
+	expect(screen.queryByRole("alert")).toBeNull();
+	expect(input.value).toBe("");
+	vi.restoreAllMocks();
 });
