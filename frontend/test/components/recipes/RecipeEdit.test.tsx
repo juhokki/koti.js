@@ -130,3 +130,38 @@ test("Shows the error state when loading or saving fails", async () => {
 
 	expect(await screen.findByText("Tallennus epäonnistui.")).toBeTruthy();
 });
+
+test.each([
+	{ placeholder: "Määrä", focused: "Määrä" },
+	{ placeholder: "Ainesosa", focused: "Määrä" },
+	{ placeholder: "Vaihe", focused: "Vaihe" }
+])(
+	"Enter in $placeholder adds a row after the current one",
+	async ({ placeholder, focused }) => {
+		mockGetRecipe.mockResolvedValueOnce({
+			...savedRecipe,
+			ingredients: [
+				{ amount: "1", unit: "liter", name: "water" },
+				{ amount: "2", unit: "piece", name: "carrot" }
+			],
+			steps: ["Boil", "Serve"]
+		});
+		renderEditor("/recipes/recipe-1/edit");
+		await screen.findByDisplayValue("Soup");
+		const getInputs = (name: string) =>
+			screen.getAllByPlaceholderText<HTMLInputElement>(name);
+		const [first] = getInputs(placeholder);
+		const values = getInputs(placeholder).map((input) => input.value);
+
+		// False when the default, submitting the form, is prevented.
+		expect(first && fireEvent.keyDown(first, { key: "Enter" })).toBe(false);
+
+		expect(getInputs(placeholder).map((input) => input.value)).toEqual([
+			values[0],
+			"",
+			values[1]
+		]);
+		expect(document.activeElement).toBe(getInputs(focused)[1]);
+		expect(mockUpdateRecipe).not.toHaveBeenCalled();
+	}
+);

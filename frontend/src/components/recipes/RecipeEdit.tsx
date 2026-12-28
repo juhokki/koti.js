@@ -1,4 +1,11 @@
-import { PointerEvent, SubmitEvent, useEffect, useState } from "react";
+import {
+	KeyboardEvent,
+	PointerEvent,
+	SubmitEvent,
+	useEffect,
+	useState
+} from "react";
+import { flushSync } from "react-dom";
 import { useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
@@ -28,6 +35,27 @@ const emptyIngredient: IngredientDraft = {
 	unit: DEFAULT_UNIT,
 	name: ""
 };
+
+function insertAfter<T>(items: T[], index: number, item: T): T[] {
+	return [...items.slice(0, index + 1), item, ...items.slice(index + 1)];
+}
+
+// On enter, adds a row after the one of the input and moves to it, instead of
+// submitting the form.
+function addRowOnEnter(
+	event: KeyboardEvent<HTMLInputElement>,
+	addRow: () => void
+) {
+	if (event.key !== "Enter") {
+		return;
+	}
+
+	event.preventDefault();
+	const row = event.currentTarget.parentElement;
+	// Render the new row at once, so that it can be focused.
+	flushSync(addRow);
+	row?.nextElementSibling?.querySelector("input")?.focus();
+}
 
 export default function RecipeEdit() {
 	const { t } = useTranslation();
@@ -82,6 +110,15 @@ export default function RecipeEdit() {
 				i === index ? { ...item, [field]: value } : item
 			)
 		);
+	};
+
+	const addIngredientOnEnter = (
+		event: KeyboardEvent<HTMLInputElement>,
+		index: number
+	) => {
+		addRowOnEnter(event, () => {
+			setIngredients(insertAfter(ingredients, index, emptyIngredient));
+		});
 	};
 
 	const moveStep = (from: number, to: number) => {
@@ -211,6 +248,9 @@ export default function RecipeEdit() {
 											type="text"
 											placeholder={t("recipes.amount")}
 											value={ingredient.amount}
+											onKeyDown={(e) => {
+												addIngredientOnEnter(e, i);
+											}}
 											onChange={(e) => {
 												updateIngredient(
 													i,
@@ -271,6 +311,9 @@ export default function RecipeEdit() {
 												"recipes.ingredient"
 											)}
 											value={ingredient.name}
+											onKeyDown={(e) => {
+												addIngredientOnEnter(e, i);
+											}}
 											onChange={(e) => {
 												updateIngredient(
 													i,
@@ -350,6 +393,17 @@ export default function RecipeEdit() {
 											type="text"
 											placeholder={t("recipes.step")}
 											value={step}
+											onKeyDown={(e) => {
+												addRowOnEnter(e, () => {
+													setSteps(
+														insertAfter(
+															steps,
+															i,
+															""
+														)
+													);
+												});
+											}}
 											onChange={(e) => {
 												setSteps(
 													steps.map((s, j) =>
