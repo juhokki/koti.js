@@ -61,7 +61,7 @@ function createSettings(
 }
 
 beforeEach(() => {
-	mockFetch.mockResolvedValue({});
+	mockFetch.mockResolvedValue({ ok: true });
 });
 
 afterEach(() => {
@@ -119,7 +119,7 @@ test("start() does not fail when write buffer is disabled", () => {
 	}).not.toThrow();
 });
 
-test("stop() stops Ruuvi and write buffer", () => {
+test("stop() stops Ruuvi and write buffer", async () => {
 	mockReadConfigFile.mockReturnValue(
 		createSettings({ writeBuffer: { enabled: true, interval: 1000 } })
 	);
@@ -135,7 +135,7 @@ test("stop() stops Ruuvi and write buffer", () => {
 		.spyOn(writeBuffer, "stop")
 		.mockResolvedValue();
 
-	sensor.stop();
+	await sensor.stop();
 
 	expect(mockRuuviStop).toHaveBeenCalled();
 	expect(writeBufferStopSpy).toHaveBeenCalled();
@@ -155,14 +155,12 @@ test("stop() logs error when write buffer fails to write", async () => {
 
 	vi.spyOn(writeBuffer, "stop").mockRejectedValue(new Error("failed"));
 
-	sensor.stop();
+	await sensor.stop();
 
-	await vi.waitFor(() => {
-		expect(mockLogger.error).toHaveBeenCalledWith(
-			expect.any(Error),
-			"Failed to write buffered values."
-		);
-	});
+	expect(mockLogger.error).toHaveBeenCalledWith(
+		expect.any(Error),
+		"Failed to write buffered values."
+	);
 });
 
 test("onRuuviTagFound() registers an updated listener on the tag", () => {
@@ -466,7 +464,8 @@ test("write() sends values to the remote host", async () => {
 			"Content-Type": "application/json",
 			Authorization: `Basic ${Buffer.from("user:pass").toString("base64")}`
 		},
-		body: JSON.stringify(values)
+		body: JSON.stringify(values),
+		signal: expect.any(AbortSignal) as AbortSignal
 	});
 });
 
@@ -483,6 +482,57 @@ test("write() logs an error when the request fails", async () => {
 		expect.any(Error),
 		"Failed to send values to remote host."
 	);
+});
+
+test("write() logs an error when the values are rejected", async () => {
+	mockReadConfigFile.mockReturnValue(createSettings());
+	mockFetch.mockResolvedValue({ ok: false, status: 401 });
+
+	const sensor = new RuuviSensor("settings.json");
+
+	await sensor.write([new Value("tag-1", "temperature", 21.5, 1, 1000)]);
+
+	expect(mockLogger.error).toHaveBeenCalledWith(
+		new Error("Remote host responded with status 401."),
+		"Failed to send values to remote host."
+	);
+});
+
+test("WriteBuffer.write() keeps values buffered during the callback", async () => {
+	const value = new Value("tag-1", "temperature", 20, 1, 1000);
+	const callback = vi.fn().mockImplementation(() => {
+		writeBuffer.buffer([value]);
+		return Promise.resolve();
+	});
+	const writeBuffer = new WriteBuffer(1000, callback);
+	writeBuffer.buffer([value]);
+
+	await writeBuffer.write();
+
+	expect(writeBuffer.getCache().size).toBe(1);
+});
+
+test("WriteBuffer.stop() waits for a write in progress", async () => {
+	vi.useFakeTimers();
+	let finish: () => void = () => undefined;
+	const callback = vi.fn().mockReturnValue(
+		new Promise<void>((resolve) => {
+			finish = resolve;
+		})
+	);
+	const writeBuffer = new WriteBuffer(1000, callback);
+	const onStopped = vi.fn();
+	writeBuffer.buffer([new Value("tag-1", "temperature", 20, 1, 1000)]);
+	writeBuffer.start();
+	vi.advanceTimersByTime(1000);
+
+	const stopped = writeBuffer.stop().then(onStopped);
+	await vi.advanceTimersByTimeAsync(0);
+	expect(onStopped).not.toHaveBeenCalled();
+
+	finish();
+	await stopped;
+	expect(onStopped).toHaveBeenCalled();
 });
 
 test("WriteBuffer.buffer() groups values by device and measurement", () => {

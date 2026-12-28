@@ -2,6 +2,7 @@
 
 import argparse
 import base64
+import http.client
 import json
 import logging
 import signal
@@ -167,7 +168,8 @@ class DoorbellRelay:
 				exc.code,
 				exc.read().decode("utf-8", errors="replace"),
 			)
-		except error.URLError as exc:
+		except (OSError, http.client.HTTPException) as exc:
+			# URLError is an OSError, as are timeouts and lost connections.
 			logging.error("Doorbell event POST failed: %s", exc)
 
 	@staticmethod

@@ -43,10 +43,21 @@ const settings = {
 const now = new Date(2026, 10, 3, 12, 20, 0).getTime();
 vi.useFakeTimers();
 
+// The local time with its UTC offset, as in the prices of the API.
+function toDateTime(date: Date) {
+	const offset = -date.getTimezoneOffset();
+	const pad = (value: number) => String(value).padStart(2, "0");
+	const local = new Date(date.getTime() + offset * 60_000).toISOString();
+	const hours = pad(Math.floor(Math.abs(offset) / 60));
+	const minutes = pad(Math.abs(offset) % 60);
+
+	return `${local.slice(0, 19)}${offset < 0 ? "-" : "+"}${hours}:${minutes}`;
+}
+
 function entry(date: Date, price: number | null, dateTime?: string | null) {
 	return {
 		Rank: 1,
-		DateTime: dateTime === undefined ? date.toISOString() : dateTime,
+		DateTime: dateTime === undefined ? toDateTime(date) : dateTime,
 		PriceNoTax: 0,
 		PriceWithTax: price
 	};
@@ -250,4 +261,72 @@ test("Throws error when control is not implemented", async () => {
 	await expect(() =>
 		integration.control("1", "2", new Value("1", "1", 1))
 	).rejects.toThrow();
+});
+
+test("Days are the days of the price area, not of the server", async () => {
+	const integration = new ElectricityPriceIntegration(services, settings);
+	const slot = (dateTime: string, price: number) =>
+		entry(new Date(), price, dateTime);
+
+	// 00:20 on the 4th in the price area, 10 hours ahead of UTC.
+	vi.setSystemTime(new Date("2026-11-03T14:20:00Z"));
+	mockResponse([
+		slot("2026-11-03T23:45:00+10:00", 0.9),
+		slot("2026-11-04T00:15:00+10:00", 0.1),
+		slot("2026-11-04T23:45:00+10:00", 0.3),
+		slot("2026-11-05T00:00:00+10:00", 0.4)
+	]);
+
+	await integration.update();
+
+	expect(mockWrite).toHaveBeenLastCalledWith([
+		new Value(deviceId, "currentPrice", 10),
+		new Value(deviceId, "averagePriceToday", 20),
+		new Value(deviceId, "averagePriceTomorrow", 40)
+	]);
+});
+
+test("The average price of today changes at midnight", async () => {
+	const integration = new ElectricityPriceIntegration(services, settings);
+	mockResponse([
+		entry(new Date(2026, 10, 3, 12, 15), 0.1),
+		entry(new Date(2026, 10, 4, 0, 0), 0.3),
+		entry(new Date(2026, 10, 4, 0, 15), 0.5)
+	]);
+	await integration.update();
+	mockWrite.mockClear();
+
+	vi.setSystemTime(new Date(2026, 10, 4, 0, 0, 0));
+	await integration.updateCurrentPrice();
+
+	expect(mockWrite).toHaveBeenCalledExactlyOnceWith([
+		new Value(deviceId, "currentPrice", 30),
+		new Value(deviceId, "averagePriceToday", 40)
+	]);
+});
+
+test("A failed fetch is retried with the current price updates", async () => {
+	const integration = new ElectricityPriceIntegration(services, settings);
+	const errorSpy = vi
+		.spyOn(logger, "error")
+		.mockImplementation(() => undefined);
+	mockResponse([], false, 500);
+	await integration.start();
+	const onQuarter = mockSchedule.mock.calls[1]?.[1] as () => void;
+
+	mockResponse([entry(new Date(2026, 10, 3, 12, 15), 0.1)]);
+	onQuarter();
+	await vi.advanceTimersByTimeAsync(0);
+
+	expect(mockFetch).toHaveBeenCalledTimes(2);
+	expect(mockWrite).toHaveBeenCalledExactlyOnceWith([
+		new Value(deviceId, "currentPrice", 10),
+		new Value(deviceId, "averagePriceToday", 10)
+	]);
+
+	onQuarter();
+	await vi.advanceTimersByTimeAsync(0);
+	expect(mockFetch).toHaveBeenCalledTimes(2);
+
+	errorSpy.mockRestore();
 });

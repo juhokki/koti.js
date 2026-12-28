@@ -11,6 +11,10 @@ import logger from "../../util/logger.ts";
 import type Measurement from "../../model/Measurement.ts";
 import type ServiceParameter from "../ServiceParameter.ts";
 
+// Values wait in memory while the database is unavailable.
+export const RETRY_INTERVAL_MS = 30_000;
+export const MAX_WAITING_VALUES = 100_000;
+
 export default class DataService extends ServiceBase {
 	options: DataServiceSettings;
 	database: Database;
@@ -19,6 +23,10 @@ export default class DataService extends ServiceBase {
 	private readonly incomingValueBucketSeconds = new Array<number>(60).fill(
 		-1
 	);
+	// Failed writes, oldest first.
+	private waitingWrites: Value[][] = [];
+	private retryTimeoutId: NodeJS.Timeout | undefined;
+	private retry: Promise<void> | undefined;
 
 	constructor(services: ServiceLocator, options: DataServiceSettings) {
 		super(services);
@@ -37,8 +45,19 @@ export default class DataService extends ServiceBase {
 			{
 				name: "Incoming values per minute",
 				value: this.getIncomingValuesPerMinute()
+			},
+			{
+				name: "Values waiting for database",
+				value: this.getWaitingValuesCount()
 			}
 		];
+	}
+
+	private getWaitingValuesCount() {
+		return this.waitingWrites.reduce(
+			(count, values) => count + values.length,
+			0
+		);
 	}
 
 	private getIncomingValuesPerMinute() {
@@ -104,6 +123,18 @@ export default class DataService extends ServiceBase {
 	}
 
 	override async stop() {
+		clearTimeout(this.retryTimeoutId);
+		await this.retryWaitingWrites();
+		clearTimeout(this.retryTimeoutId);
+
+		const lostCount = this.getWaitingValuesCount();
+		if (lostCount > 0) {
+			logger.error(
+				{ valueCount: lostCount },
+				"Values were lost, the database is unavailable."
+			);
+		}
+
 		await this.database.stop();
 	}
 
@@ -232,10 +263,94 @@ export default class DataService extends ServiceBase {
 			);
 		});
 
+		if (this.waitingWrites.length > 0) {
+			this.addWaitingWrite(newValues);
+			return;
+		}
+
 		try {
 			await this.database.write(newValues);
 		} catch (e) {
 			logger.error(e, "Failed to write values.");
+
+			if (this.database.isUnavailableError(e)) {
+				this.addWaitingWrite(newValues);
+				this.queueRetry();
+			}
+		}
+	}
+
+	private addWaitingWrite(values: Value[]) {
+		this.waitingWrites.push(values);
+
+		let count = this.getWaitingValuesCount();
+		let droppedCount = 0;
+		while (count > MAX_WAITING_VALUES && this.waitingWrites.length > 1) {
+			const dropped = this.waitingWrites.shift()?.length ?? 0;
+			count -= dropped;
+			droppedCount += dropped;
+		}
+
+		if (droppedCount > 0) {
+			logger.warn(
+				{ valueCount: droppedCount },
+				"Too many values waiting for the database, dropped the oldest."
+			);
+		}
+	}
+
+	private queueRetry() {
+		clearTimeout(this.retryTimeoutId);
+		this.retryTimeoutId = setTimeout(() => {
+			void this.retryWaitingWrites();
+		}, RETRY_INTERVAL_MS);
+	}
+
+	// Never rejects. A retry already in progress is not started again.
+	private retryWaitingWrites(): Promise<void> {
+		this.retry ??= this.writeWaitingValues().finally(() => {
+			this.retry = undefined;
+		});
+
+		return this.retry;
+	}
+
+	private async writeWaitingValues() {
+		let writtenCount = 0;
+
+		for (
+			let values = this.waitingWrites[0];
+			values !== undefined;
+			values = this.waitingWrites[0]
+		) {
+			try {
+				await this.database.write(values);
+				writtenCount += values.length;
+			} catch (e) {
+				if (this.database.isUnavailableError(e)) {
+					logger.warn(
+						{ valueCount: this.getWaitingValuesCount() },
+						"Database is still unavailable, values are waiting."
+					);
+					this.queueRetry();
+					return;
+				}
+
+				// Retrying would fail again and block the other values.
+				logger.error(e, "Failed to write values.");
+			}
+
+			// New values may have dropped these from the queue meanwhile.
+			if (this.waitingWrites[0] === values) {
+				this.waitingWrites.shift();
+			}
+		}
+
+		if (writtenCount > 0) {
+			logger.info(
+				{ valueCount: writtenCount },
+				"Wrote the values that waited for the database."
+			);
 		}
 	}
 

@@ -11,6 +11,8 @@ import { readConfigFile } from "./util/FileUtil.ts";
 import type RuuviSensorSettings from "./RuuviSensorSettings.ts";
 import logger from "./util/logger.ts";
 
+const REQUEST_TIMEOUT_MS = 30_000;
+
 class RuuviSensor {
 	settings: RuuviSensorSettings;
 	writeBuffer: WriteBuffer | null;
@@ -51,15 +53,17 @@ class RuuviSensor {
 		}
 	}
 
-	stop() {
+	async stop() {
 		logger.info("Stopping Ruuvi sensor.");
 
 		Ruuvi.stop();
 
 		if (this.writeBuffer) {
-			this.writeBuffer.stop().catch((error: unknown) => {
+			try {
+				await this.writeBuffer.stop();
+			} catch (error) {
 				logger.error(error, "Failed to write buffered values.");
-			});
+			}
 		}
 	}
 
@@ -354,11 +358,18 @@ class RuuviSensor {
 				"Content-Type": "application/json",
 				Authorization: `Basic ${basic}`
 			},
-			body: JSON.stringify(values)
+			body: JSON.stringify(values),
+			signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
 		};
 
 		try {
-			await fetch(url, options);
+			const response = await fetch(url, options);
+
+			if (!response.ok) {
+				throw new Error(
+					`Remote host responded with status ${response.status.toString()}.`
+				);
+			}
 
 			logger.debug(
 				`Sent ${values.length.toString()} values to remote host.`
@@ -374,6 +385,7 @@ class WriteBuffer {
 	intervalId: NodeJS.Timeout | undefined;
 	callback: (values: Value[]) => Promise<void>;
 	cache = new Map<string, Value[]>();
+	pendingWrite: Promise<void> = Promise.resolve();
 
 	constructor(
 		interval: number,
@@ -385,7 +397,7 @@ class WriteBuffer {
 
 	start() {
 		this.intervalId = setInterval(() => {
-			this.write().catch((error: unknown) => {
+			this.pendingWrite = this.write().catch((error: unknown) => {
 				logger.error(error, "Failed to write WriteBuffer values.");
 			});
 		}, this.interval);
@@ -393,6 +405,7 @@ class WriteBuffer {
 
 	async stop() {
 		clearInterval(this.intervalId);
+		await this.pendingWrite;
 		await this.write();
 	}
 
@@ -413,9 +426,13 @@ class WriteBuffer {
 	}
 
 	async write() {
+		// Replaced first, so that values buffered during the callback are not
+		// lost.
+		const cache = this.cache;
+		this.cache = new Map<string, Value[]>();
 		const values: Value[] = [];
 
-		this.cache.forEach((measurementValues) => {
+		cache.forEach((measurementValues) => {
 			if (typeof measurementValues[0] === "undefined") {
 				logger.warn("Measurement values are undefined. Skipping.");
 				return;
@@ -454,8 +471,6 @@ class WriteBuffer {
 		if (values.length > 0) {
 			await this.callback(values);
 		}
-
-		this.cache.clear();
 	}
 }
 

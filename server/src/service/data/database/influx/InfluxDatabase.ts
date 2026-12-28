@@ -4,7 +4,7 @@ import Value from "../../../../model/Value.ts";
 import type InfluxDatabaseSettings from "./InfluxDatabaseSettings.ts";
 import type InfluxValueRow from "./InfluxValueRow.ts";
 import type ValueType from "../../../../types/ValueType.ts";
-import logger from "../../../../util/logger.ts";
+import isNetworkError from "../../../../util/isNetworkError.ts";
 
 export const TABLE_VALUES = "valuedata";
 
@@ -93,13 +93,18 @@ export default class InfluxDatabase implements Database {
 			};
 		});
 
-		try {
-			await this.influxdb.writePoints(points, {
-				retentionPolicy: "rp_inf"
-			});
-		} catch (error) {
-			logger.error(error, "Failed to write points.");
-		}
+		await this.influxdb.writePoints(points, {
+			retentionPolicy: "rp_inf"
+		});
+	}
+
+	isUnavailableError(error: unknown) {
+		// The error class is not exported by influx.
+		return (
+			isNetworkError(error) ||
+			(error instanceof Error &&
+				error.constructor.name === "ServiceNotAvailableError")
+		);
 	}
 
 	getValueField(value: Value) {

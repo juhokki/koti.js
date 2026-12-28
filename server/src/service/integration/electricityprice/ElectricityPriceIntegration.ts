@@ -22,6 +22,10 @@ const SLOT_MS = 15 * 60_000;
 
 interface PriceSlot {
 	start: number;
+	// Date in the price area, e.g. 2026-11-03.
+	day: string;
+	// Offset of the price area from UTC.
+	offsetMs: number;
 	price: number;
 }
 
@@ -64,6 +68,8 @@ export default class ElectricityPriceIntegration extends IntegrationBase {
 	lastUpdated: string | undefined;
 	private priceSlots: PriceSlot[] = [];
 	private currentPriceSlotStart: number | undefined;
+	private averagesDay: string | undefined;
+	private fetchFailed = false;
 
 	constructor(
 		services: ServiceLocator,
@@ -72,14 +78,6 @@ export default class ElectricityPriceIntegration extends IntegrationBase {
 		super(services);
 
 		this.options = options;
-	}
-
-	private isSameDay(a: Date, b: Date) {
-		return (
-			a.getFullYear() === b.getFullYear() &&
-			a.getMonth() === b.getMonth() &&
-			a.getDate() === b.getDate()
-		);
 	}
 
 	private average(slots: PriceSlot[]) {
@@ -97,6 +95,39 @@ export default class ElectricityPriceIntegration extends IntegrationBase {
 		);
 	}
 
+	// The date in the price area, which may be in another time zone than the
+	// server. Its offset changes with daylight saving time, so it is taken
+	// from the latest started slot.
+	private getDay(timestamp: number): string | undefined {
+		const slot =
+			this.priceSlots.findLast((slot) => slot.start <= timestamp) ??
+			this.priceSlots[0];
+
+		return (
+			slot &&
+			new Date(timestamp + slot.offsetMs).toISOString().slice(0, 10)
+		);
+	}
+
+	private getAverages(today: string | undefined) {
+		if (today === undefined) {
+			return [];
+		}
+
+		const tomorrow = this.priceSlots.find((slot) => slot.day > today)?.day;
+
+		return [
+			{ measurementId: "averagePriceToday", day: today },
+			{ measurementId: "averagePriceTomorrow", day: tomorrow }
+		].flatMap(({ measurementId, day }) => {
+			const slots = this.priceSlots.filter((slot) => slot.day === day);
+
+			return slots.length > 0
+				? [{ measurementId, value: this.toCents(this.average(slots)) }]
+				: [];
+		});
+	}
+
 	override getParameters(): IntegrationParameter[] {
 		return [
 			{ name: "Region", value: this.options.region },
@@ -112,11 +143,12 @@ export default class ElectricityPriceIntegration extends IntegrationBase {
 			});
 		});
 		this.currentPriceTask = cron.schedule("*/15 * * * *", () => {
-			this.updateCurrentPrice().catch((e: unknown) => {
-				logger.error(
-					e,
-					"Failed to update the current electricity price."
-				);
+			const update = this.fetchFailed
+				? this.update()
+				: this.updateCurrentPrice();
+
+			update.catch((e: unknown) => {
+				logger.error(e, "Failed to update electricity prices.");
 			});
 		});
 
@@ -137,6 +169,26 @@ export default class ElectricityPriceIntegration extends IntegrationBase {
 	}
 
 	async update() {
+		try {
+			this.priceSlots = await this.fetchPrices();
+			this.fetchFailed = false;
+		} catch (e) {
+			// Retried when the current price is next updated.
+			this.fetchFailed = true;
+			// The prices fetched earlier may still cover the current time.
+			await this.updateCurrentPrice();
+			throw e;
+		}
+
+		await this.writePrices(true);
+		this.lastUpdated = new Date().toISOString();
+	}
+
+	async updateCurrentPrice() {
+		await this.writePrices(false);
+	}
+
+	private async fetchPrices(): Promise<PriceSlot[]> {
 		const url = `https://api.spot-hinta.fi/TodayAndDayForward?region=${encodeURIComponent(this.options.region)}&priceResolution=15`;
 		const response = await fetch(url, { method: "GET" });
 
@@ -154,83 +206,46 @@ export default class ElectricityPriceIntegration extends IntegrationBase {
 				continue;
 			}
 
+			// The time is local time in the price area with its UTC offset,
+			// e.g. 2026-11-03T12:15:00+02:00.
+			const start = new Date(entry.DateTime).getTime();
+			const localTime = new Date(
+				`${entry.DateTime.slice(0, 19)}Z`
+			).getTime();
+
 			slots.push({
-				start: new Date(entry.DateTime).getTime(),
+				start,
+				day: entry.DateTime.slice(0, 10),
+				offsetMs: localTime - start,
 				price: entry.PriceWithTax
 			});
 		}
 
-		this.priceSlots = slots;
 		logger.debug(
 			{ slotCount: slots.length },
 			"Fetched electricity prices."
 		);
-		const now = new Date();
-		const tomorrow = new Date(now);
-		tomorrow.setDate(tomorrow.getDate() + 1);
 
-		const nowMs = now.getTime();
-		const current = this.getCurrentPriceSlot(nowMs);
-		const currentPriceChanged =
-			current !== undefined &&
-			current.start !== this.currentPriceSlotStart;
-		const today = slots.filter((slot) =>
-			this.isSameDay(new Date(slot.start), now)
-		);
-		const tomorrowSlots = slots.filter((slot) =>
-			this.isSameDay(new Date(slot.start), tomorrow)
-		);
-
-		const values: Value[] = [];
-		const devices = this.services
-			.getAssetService()
-			.getDevicesWithIntegration(
-				IntegrationType.ElectricityPriceIntegration
-			);
-
-		for (const { id: deviceId } of devices) {
-			if (currentPriceChanged) {
-				values.push(
-					new Value(
-						deviceId,
-						"currentPrice",
-						this.toCents(current.price)
-					)
-				);
-			}
-
-			if (today.length > 0) {
-				values.push(
-					new Value(
-						deviceId,
-						"averagePriceToday",
-						this.toCents(this.average(today))
-					)
-				);
-			}
-
-			if (tomorrowSlots.length > 0) {
-				values.push(
-					new Value(
-						deviceId,
-						"averagePriceTomorrow",
-						this.toCents(this.average(tomorrowSlots))
-					)
-				);
-			}
-		}
-
-		await this.services.getDataService().write(values);
-		if (currentPriceChanged) {
-			this.currentPriceSlotStart = current.start;
-		}
-		this.lastUpdated = new Date().toISOString();
+		return slots.sort((a, b) => a.start - b.start);
 	}
 
-	async updateCurrentPrice() {
-		const current = this.getCurrentPriceSlot(Date.now());
-		if (!current || current.start === this.currentPriceSlotStart) {
-			return;
+	// Writes the current price when it has changed, and the average prices
+	// after a fetch or when the day has changed.
+	private async writePrices(fetched: boolean) {
+		const now = Date.now();
+		const current = this.getCurrentPriceSlot(now);
+		const day = this.getDay(now);
+		const prices: { measurementId: string; value: number }[] = [];
+
+		if (current && current.start !== this.currentPriceSlotStart) {
+			prices.push({
+				measurementId: "currentPrice",
+				value: this.toCents(current.price)
+			});
+		}
+
+		if (fetched || day !== this.averagesDay) {
+			prices.push(...this.getAverages(day));
 		}
 
 		const devices = this.services
@@ -238,22 +253,25 @@ export default class ElectricityPriceIntegration extends IntegrationBase {
 			.getDevicesWithIntegration(
 				IntegrationType.ElectricityPriceIntegration
 			);
-		if (devices.length === 0) {
+
+		if (prices.length === 0 || devices.length === 0) {
 			return;
 		}
 
 		await this.services
 			.getDataService()
 			.write(
-				devices.map(
-					({ id: deviceId }) =>
-						new Value(
-							deviceId,
-							"currentPrice",
-							this.toCents(current.price)
-						)
+				devices.flatMap(({ id: deviceId }) =>
+					prices.map(
+						({ measurementId, value }) =>
+							new Value(deviceId, measurementId, value)
+					)
 				)
 			);
-		this.currentPriceSlotStart = current.start;
+
+		this.averagesDay = day;
+		if (current) {
+			this.currentPriceSlotStart = current.start;
+		}
 	}
 }

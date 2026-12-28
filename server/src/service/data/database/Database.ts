@@ -10,4 +10,7 @@ export default interface Database {
 		endTime: number
 	): Promise<Value[]>;
 	write(values: Value[]): Promise<void>;
+	// True when a write failed because the database could not be reached, so
+	// that the same values can be written later.
+	isUnavailableError(error: unknown): boolean;
 }

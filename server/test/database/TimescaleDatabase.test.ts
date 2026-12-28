@@ -196,3 +196,19 @@ test("Idle connection errors are logged instead of thrown", () => {
 
 	errorSpy.mockRestore();
 });
+
+test.each([
+	[{ code: "ECONNREFUSED" }, "connect ECONNREFUSED", true],
+	[{}, "Connection terminated unexpectedly", true],
+	[{}, "timeout exceeded when trying to connect", true],
+	[{ severity: "FATAL", code: "57P03" }, "starting up", true],
+	[{ severity: "ERROR", code: "22007" }, "invalid timestamp", false],
+	[{ code: "ERR_INVALID_ARG_TYPE" }, "invalid argument", false],
+	[{}, "Invalid time value", false]
+])("Recognizes an unavailable database: %j %s", (fields, message, expected) => {
+	const database = new TimescaleDatabase(settings);
+
+	expect(
+		database.isUnavailableError(Object.assign(new Error(message), fields))
+	).toBe(expected);
+});

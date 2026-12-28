@@ -109,15 +109,13 @@ sudo systemctl start rtl433-doorbell-relay.service
 {
 	"id": "ovikello",
 	"name": "Ovikello",
-	"type": "RestApiIntegration",
+	"integration": "RestApiIntegration",
+	"type": "Doorbell",
 	"icon": "doorbell",
 	"measurements": [
 		{
 			"id": "ring",
 			"name": "Soittokerrat",
-			"type": "counter",
-			"unit": "",
-			"icon": "plus_one",
 			"actions": [
 				{
 					"name": "Lähetä ilmoitus kun ovikello soi",

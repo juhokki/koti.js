@@ -6,10 +6,15 @@ import type TimescaleDatabaseSettings from "./TimescaleDatabaseSettings.ts";
 import type TimescaleValueRow from "./TimescaleValueRow.ts";
 import type ValueType from "../../../../types/ValueType.ts";
 import logger from "../../../../util/logger.ts";
+import isNetworkError from "../../../../util/isNetworkError.ts";
 
 export const TABLE_VALUES = "values";
 const INDEX_VALUES_DEVICE_MEASUREMENT_TIME =
 	"values_device_measurement_time_idx";
+const CONNECTION_TIMEOUT_MS = 10_000;
+// Classes of PostgreSQL error codes: connection exceptions, insufficient
+// resources (e.g. too many connections) and shutdown or startup.
+const UNAVAILABLE_ERROR_CLASSES = ["08", "53", "57"];
 
 export default class TimescaleDatabase implements Database {
 	// A pool replaces broken connections, e.g. after a database restart.
@@ -24,7 +29,8 @@ export default class TimescaleDatabase implements Database {
 			port: this.options.port,
 			database: this.options.database,
 			user: this.options.user,
-			password: this.options.password
+			password: this.options.password,
+			connectionTimeoutMillis: CONNECTION_TIMEOUT_MS
 		});
 
 		// Errors on idle connections must be handled, otherwise they crash
@@ -147,6 +153,26 @@ export default class TimescaleDatabase implements Database {
 		);
 
 		await this.pool.query(query);
+	}
+
+	isUnavailableError(error: unknown) {
+		if (!(error instanceof Error)) {
+			return false;
+		}
+
+		// Only errors sent by the database have a severity.
+		if ("severity" in error && "code" in error) {
+			return UNAVAILABLE_ERROR_CLASSES.includes(
+				String(error.code).slice(0, 2)
+			);
+		}
+
+		// Lost connections and connection timeouts of pg have no code.
+		return (
+			isNetworkError(error) ||
+			error.message.startsWith("Connection terminated") ||
+			error.message.startsWith("timeout exceeded")
+		);
 	}
 
 	getRowValue(row: TimescaleValueRow): ValueType {

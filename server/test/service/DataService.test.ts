@@ -2,7 +2,10 @@ import { vi, expect, test } from "vitest";
 import ServiceLocator from "../../src/service/ServiceLocator.js";
 import Measurement from "../../src/model/Measurement.js";
 import Value from "../../src/model/Value.js";
-import DataService from "../../src/service/data/DataService.js";
+import DataService, {
+	MAX_WAITING_VALUES,
+	RETRY_INTERVAL_MS
+} from "../../src/service/data/DataService.js";
 import type AssetService from "../../src/service/asset/AssetService.js";
 import type ServiceBase from "../../src/service/ServiceBase.js";
 import type DataServiceSettings from "../../src/service/data/DataServiceSettings.js";
@@ -25,7 +28,9 @@ vi.mock("../../src/service/data/database/DatabaseFactory.js", () => ({
 				stop: () => Promise.resolve(),
 				readLatestValues: mockReadLatestValues,
 				readValueRange: mockReadValueRange,
-				write: mockWrite
+				write: mockWrite,
+				isUnavailableError: (error: Error) =>
+					error.message === "Database unavailable"
 			})
 		};
 	})
@@ -387,7 +392,7 @@ test("Database write failures do not reject the value update", async () => {
 			""
 		)
 	);
-	mockWrite.mockRejectedValueOnce(new Error("Database unavailable"));
+	mockWrite.mockRejectedValueOnce(new Error("Invalid value"));
 
 	await service.start();
 	await expect(
@@ -479,4 +484,99 @@ test("Controls reject values outside configured min and max bounds", async () =>
 	);
 
 	expect(mockControl).toHaveBeenCalledTimes(1);
+});
+
+async function startWithUnavailableDatabase() {
+	const service = new DataService(services, settings);
+	mockReadLatestValues.mockResolvedValueOnce([]);
+	mockGetMeasurement.mockReturnValue(
+		new Measurement(
+			"device-1",
+			"meas-1",
+			"",
+			MeasurementType.Number,
+			"",
+			""
+		)
+	);
+	mockWrite.mockRejectedValue(new Error("Database unavailable"));
+	await service.start();
+
+	return service;
+}
+
+function getWaitingCount(service: DataService) {
+	return service
+		.getParameters()
+		.find((parameter) => parameter.name === "Values waiting for database")
+		?.value;
+}
+
+test("Values are written later when the database is unavailable", async () => {
+	const service = await startWithUnavailableDatabase();
+	const first = new Value("device-1", "meas-1", 1);
+	const second = new Value("device-1", "meas-1", 2);
+
+	await service.write([first]);
+	await service.write([second]);
+
+	// Later values wait too, without trying the database.
+	expect(mockWrite).toHaveBeenCalledTimes(1);
+	expect(getWaitingCount(service)).toBe(2);
+
+	await vi.advanceTimersByTimeAsync(RETRY_INTERVAL_MS);
+	expect(mockWrite).toHaveBeenCalledTimes(2);
+	expect(getWaitingCount(service)).toBe(2);
+
+	mockWrite.mockReset();
+	await vi.advanceTimersByTimeAsync(RETRY_INTERVAL_MS);
+
+	expect(mockWrite.mock.calls).toEqual([[[first]], [[second]]]);
+	expect(getWaitingCount(service)).toBe(0);
+	mockGetMeasurement.mockReset();
+});
+
+test("An invalid waiting value does not block the others", async () => {
+	const service = await startWithUnavailableDatabase();
+	const valid = new Value("device-1", "meas-1", 2);
+	await service.write([new Value("device-1", "meas-1", 1)]);
+	await service.write([valid]);
+
+	mockWrite.mockReset();
+	mockWrite.mockRejectedValueOnce(new Error("Invalid value"));
+	await vi.advanceTimersByTimeAsync(RETRY_INTERVAL_MS);
+
+	expect(mockWrite).toHaveBeenLastCalledWith([valid]);
+	expect(getWaitingCount(service)).toBe(0);
+	mockGetMeasurement.mockReset();
+});
+
+test("The oldest values are dropped when too many are waiting", async () => {
+	const service = await startWithUnavailableDatabase();
+	await service.write([new Value("device-1", "meas-1", -1)]);
+	await service.write(
+		Array.from(
+			{ length: MAX_WAITING_VALUES },
+			(_, index) => new Value("device-1", "meas-1", index)
+		)
+	);
+
+	expect(getWaitingCount(service)).toBe(MAX_WAITING_VALUES);
+	mockWrite.mockReset();
+	await service.stop();
+	mockGetMeasurement.mockReset();
+});
+
+test("Waiting values are written when the service stops", async () => {
+	const service = await startWithUnavailableDatabase();
+	const value = new Value("device-1", "meas-1", 1);
+	await service.write([value]);
+
+	mockWrite.mockReset();
+	await service.stop();
+
+	expect(mockWrite).toHaveBeenCalledExactlyOnceWith([value]);
+	await vi.advanceTimersByTimeAsync(RETRY_INTERVAL_MS);
+	expect(mockWrite).toHaveBeenCalledOnce();
+	mockGetMeasurement.mockReset();
 });

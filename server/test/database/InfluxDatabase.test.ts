@@ -167,3 +167,21 @@ test("Writes values", async () => {
 
 	expect(mockWrite).toHaveBeenCalled();
 });
+
+test("Write errors are passed on and an unavailable database is recognized", async () => {
+	class ServiceNotAvailableError extends Error {}
+	const database = new InfluxDatabase(settings);
+	const error = new ServiceNotAvailableError("No host available");
+	mockWrite.mockRejectedValueOnce(error);
+
+	await expect(
+		database.write([new Value("device-1", "meas-1", 10)])
+	).rejects.toBe(error);
+	expect(database.isUnavailableError(error)).toBe(true);
+	expect(
+		database.isUnavailableError(
+			Object.assign(new Error("connect"), { code: "ECONNREFUSED" })
+		)
+	).toBe(true);
+	expect(database.isUnavailableError(new Error("Bad request"))).toBe(false);
+});

@@ -14,6 +14,8 @@ process.on("SIGTERM", () => {
 });
 
 function stop() {
-	sensor.stop();
-	process.exit();
+	// Exit only after the buffered values are sent.
+	void sensor.stop().finally(() => {
+		process.exit();
+	});
 }
