@@ -14,10 +14,15 @@ const mockReadFileSync = vi.hoisted(() => vi.fn());
 const mockWriteFileSync = vi.hoisted(() => vi.fn());
 const mockCopyFileSync = vi.hoisted(() => vi.fn());
 
-vi.mock("fs", () => ({
-	readFileSync: mockReadFileSync,
-	writeFileSync: mockWriteFileSync,
-	copyFileSync: mockCopyFileSync
+vi.mock("../../src/util/FileUtil.js", () => ({
+	readConfigFile: () => JSON.parse(mockReadFileSync() as string) as unknown,
+	backupConfigFile: (file: string) => {
+		mockCopyFileSync(file, `${file}.bak`);
+	},
+	restoreConfigFile: (file: string) => {
+		mockCopyFileSync(`${file}.bak`, file);
+	},
+	writeConfigFile: mockWriteFileSync
 }));
 
 const services = new ServiceLocator();
@@ -584,6 +589,12 @@ const lampConfig = (actions: object[] = []) =>
 		measurements: [{ id: "1-6-0", name: "Tila", actions }]
 	}) as unknown as DeviceConfig;
 
+const lampWith = (items: object) =>
+	({
+		...lampConfig(),
+		measurements: [{ id: "1-6-0", ...items }]
+	}) as unknown as DeviceConfig;
+
 const roomConfig = {
 	id: "room",
 	name: "Room",
@@ -655,7 +666,7 @@ test.each([
 			])
 		],
 		assets: [],
-		error: 'Invalid script in action "Broken" of "lamp/1-6-0"'
+		error: /Invalid script \(.+\) in action "Broken" of "lamp\/1-6-0"/
 	},
 	{
 		name: "invalid cron expression",
@@ -679,6 +690,70 @@ test.each([
 		],
 		assets: [],
 		error: 'Invalid cron expression in schedule "Morning" of "lamp/1-6-0".'
+	},
+	{
+		name: "unknown action trigger",
+		devices: [
+			lampConfig([{ name: "Log", trigger: "onchange", script: "" }])
+		],
+		assets: [],
+		error: 'Invalid trigger "onchange" in action "Log" of "lamp/1-6-0".'
+	},
+	{
+		name: "missing script",
+		devices: [lampConfig([{ name: "Log", trigger: "onChange" }])],
+		assets: [],
+		error: 'Invalid script in action "Log" of "lamp/1-6-0".'
+	},
+	{
+		name: "unknown alarm type",
+		devices: [lampWith({ alarms: [{ name: "Hot", type: "x", limit: 1 }] })],
+		assets: [],
+		error: 'Invalid type "x" in alarm "Hot" of "lamp/1-6-0".'
+	},
+	{
+		name: "alarm without a limit",
+		devices: [lampWith({ alarms: [{ name: "Old", type: "stale" }] })],
+		assets: [],
+		error: 'Invalid limit "undefined" in alarm "Old" of "lamp/1-6-0".'
+	},
+	{
+		name: "unknown schedule type",
+		devices: [lampWith({ schedules: [{ name: "Dusk", type: "moon" }] })],
+		assets: [],
+		error: 'Invalid type "moon" in schedule "Dusk" of "lamp/1-6-0".'
+	},
+	{
+		name: "sun schedule without a location",
+		devices: [
+			lampWith({
+				schedules: [
+					{
+						name: "Dusk",
+						type: "suncalc",
+						options: { property: "sunset" }
+					}
+				]
+			})
+		],
+		assets: [],
+		error: 'Invalid location in schedule "Dusk" of "lamp/1-6-0".'
+	},
+	{
+		name: "unknown sun time",
+		devices: [
+			lampWith({
+				schedules: [
+					{
+						name: "Dusk",
+						type: "suncalc",
+						options: { lat: 60, lng: 25, property: "sundown" }
+					}
+				]
+			})
+		],
+		assets: [],
+		error: 'Invalid sun time "sundown" in schedule "Dusk" of "lamp/1-6-0".'
 	}
 ])(
 	"Rejects saving with $name without writing",
@@ -740,4 +815,51 @@ test("Restores the previous configuration from the backups", () => {
 		["./devices.json.bak", "./devices.json"],
 		["./assets.json.bak", "./assets.json"]
 	]);
+});
+
+test("Saves valid alarms and sun schedules", () => {
+	const service = emptyService();
+	mockWriteFileSync.mockClear();
+
+	service.saveConfig(
+		[
+			lampWith({
+				alarms: [{ name: "Old", type: "stale", limit: 1000 }],
+				schedules: [
+					{
+						name: "Dusk",
+						type: "suncalc",
+						options: { lat: 60, lng: 25, property: "sunset" },
+						value: true
+					}
+				]
+			})
+		],
+		[]
+	);
+
+	expect(mockWriteFileSync).toHaveBeenCalledTimes(2);
+});
+
+test("Restores both files when the second one cannot be written", () => {
+	const restartServices = new ServiceLocator();
+	const requestRestart = vi.spyOn(restartServices, "requestRestart");
+	mockReadFileSync.mockReturnValueOnce(JSON.stringify([]));
+	mockReadFileSync.mockReturnValueOnce(JSON.stringify([]));
+	const service = new AssetService(restartServices, settings);
+	mockCopyFileSync.mockClear();
+	mockWriteFileSync
+		.mockImplementationOnce(() => undefined)
+		.mockImplementationOnce(() => {
+			throw new Error("No space left on device");
+		});
+
+	expect(() => {
+		service.saveConfig([lampConfig()], [roomConfig]);
+	}).toThrow("No space left on device");
+	expect(mockCopyFileSync.mock.calls.slice(2)).toEqual([
+		["./devices.json.bak", "./devices.json"],
+		["./assets.json.bak", "./assets.json"]
+	]);
+	expect(requestRestart).not.toHaveBeenCalled();
 });

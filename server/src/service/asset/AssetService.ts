@@ -1,4 +1,3 @@
-import cron from "node-cron";
 import ServiceBase from "../ServiceBase.ts";
 import Asset from "../../model/Asset.ts";
 import Device from "../../model/Device.ts";
@@ -20,8 +19,7 @@ import {
 } from "../../util/FileUtil.ts";
 import logger from "../../util/logger.ts";
 import type ServiceParameter from "../ServiceParameter.ts";
-import ScheduleType from "../../constants/ScheduleType.ts";
-import type { CronScheduleOptions } from "../../model/Schedule.ts";
+import validateMeasurementItems from "./validateMeasurementItems.ts";
 
 function findAsset(assets: Asset[], assetId: string): Asset {
 	const asset = assets.find((a: Asset) => a.id === assetId);
@@ -131,23 +129,32 @@ export default class AssetService extends ServiceBase {
 	// backups.
 	saveConfig(deviceConfigs: DeviceConfig[], assetConfigs: AssetConfig[]) {
 		this.build(deviceConfigs, assetConfigs);
-		this.scriptsMustCompile(deviceConfigs);
-		this.cronSchedulesMustBeValid(deviceConfigs);
+		validateMeasurementItems(deviceConfigs);
 
 		backupConfigFile(this.options.devicesFile);
 		backupConfigFile(this.options.assetsFile);
-		writeConfigFile(
-			this.options.devicesFile,
-			JSON.stringify(
-				deviceConfigs.map((config) => withoutNeedlessControl(config)),
-				null,
-				"\t"
-			)
-		);
-		writeConfigFile(
-			this.options.assetsFile,
-			JSON.stringify(assetConfigs, null, "\t")
-		);
+
+		try {
+			writeConfigFile(
+				this.options.devicesFile,
+				JSON.stringify(
+					deviceConfigs.map((config) =>
+						withoutNeedlessControl(config)
+					),
+					null,
+					"\t"
+				)
+			);
+			writeConfigFile(
+				this.options.assetsFile,
+				JSON.stringify(assetConfigs, null, "\t")
+			);
+		} catch (e) {
+			// The files refer to each other, do not leave only one of them new.
+			this.restoreConfig();
+			throw e;
+		}
+
 		logger.info("Saved devices and assets, restarting.");
 
 		this.services.requestRestart();
@@ -158,43 +165,6 @@ export default class AssetService extends ServiceBase {
 		restoreConfigFile(this.options.devicesFile);
 		restoreConfigFile(this.options.assetsFile);
 		logger.info("Restored the previous devices and assets.");
-	}
-
-	scriptsMustCompile(deviceConfigs: DeviceConfig[]) {
-		for (const device of deviceConfigs) {
-			for (const measurement of device.measurements) {
-				for (const action of measurement.actions ?? []) {
-					try {
-						new Function(action.script); // eslint-disable-line
-					} catch (e) {
-						throw new Error(
-							`Invalid script in action "${action.name}" of "${device.id}/${measurement.id}": ${e instanceof Error ? e.message : String(e)}`,
-							{ cause: e }
-						);
-					}
-				}
-			}
-		}
-	}
-
-	cronSchedulesMustBeValid(deviceConfigs: DeviceConfig[]) {
-		for (const device of deviceConfigs) {
-			for (const measurement of device.measurements) {
-				for (const schedule of measurement.schedules ?? []) {
-					const options =
-						schedule.options as Partial<CronScheduleOptions>;
-
-					if (
-						schedule.type === ScheduleType.Cron &&
-						!cron.validate(options.expression ?? "")
-					) {
-						throw new Error(
-							`Invalid cron expression in schedule "${schedule.name}" of "${device.id}/${measurement.id}".`
-						);
-					}
-				}
-			}
-		}
 	}
 
 	validate(devices: Device[], assets: Asset[]) {

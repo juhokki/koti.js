@@ -16,12 +16,10 @@ const mockReadFileSync = vi.hoisted(() => vi.fn());
 const mockAddSubscription = vi.hoisted(() => vi.fn());
 const mockRemoveSubscription = vi.hoisted(() => vi.fn());
 
-vi.mock("fs", () => {
-	return {
-		writeFileSync: mockWriteFileSync,
-		readFileSync: mockReadFileSync
-	};
-});
+vi.mock("../../src/util/FileUtil.js", () => ({
+	readConfigFile: () => JSON.parse(mockReadFileSync() as string) as unknown,
+	writeConfigFile: mockWriteFileSync
+}));
 
 const services = new ServiceLocator(
 	new Map([
