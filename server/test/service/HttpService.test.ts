@@ -362,6 +362,11 @@ test.each([
 		expected: [Messages.VALUE_UPDATED, "device-1", "temperature", 21]
 	},
 	{
+		event: Messages.VALUE_REPEATED,
+		args: ["device-1", "temperature", 21],
+		expected: [Messages.VALUE_UPDATED, "device-1", "temperature", 21]
+	},
+	{
 		event: Messages.SHOPPINGLIST,
 		args: [{ items: [] }],
 		expected: [Messages.SHOPPINGLIST, { items: [] }]

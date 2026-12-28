@@ -81,7 +81,7 @@ export default function Alarms() {
 									{alarms.map((alarm) => {
 										return (
 											<tr
-												key={`${alarm.deviceId}-${alarm.measurementId}-${alarm.type}`}
+												key={`${alarm.deviceId}-${alarm.measurementId}-${alarm.type}-${alarm.name}`}
 											>
 												<td>
 													<span

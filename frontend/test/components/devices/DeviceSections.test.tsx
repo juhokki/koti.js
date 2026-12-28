@@ -203,6 +203,45 @@ test("Device alarms distinguish active alarms from clear alarms", () => {
 	expect(screen.getByText("Alkanut 1 minuutti sitten")).toBeTruthy();
 });
 
+test("Device alarms of the same type are told apart by name", () => {
+	const twoAlarms: Device = {
+		...device,
+		measurements: [
+			{
+				...measurement,
+				alarms: [
+					...measurement.alarms,
+					{
+						name: "Too hot",
+						type: AlarmType.ValueUpperLimit,
+						limit: 50
+					}
+				]
+			}
+		]
+	};
+	renderDeviceRoute(
+		"/devices/device-1/alarms",
+		<Routes>
+			<Route
+				path="/devices/:deviceId/alarms"
+				element={<DeviceAlarms />}
+			/>
+		</Routes>,
+		[activeAlarm],
+		twoAlarms
+	);
+
+	expect(
+		within(screen.getByRole("row", { name: /High temperature/ })).getByText(
+			/Alkanut/
+		)
+	).toBeTruthy();
+	expect(
+		within(screen.getByRole("row", { name: /Too hot/ })).getByText("OK")
+	).toBeTruthy();
+});
+
 test("Device schedules show configured times and empty state", () => {
 	renderDeviceRoute(
 		"/devices/device-1/schedules",

@@ -276,6 +276,45 @@ test("Unchanged values are not written or emitted", async () => {
 	expect(mockEmit).not.toHaveBeenCalled();
 });
 
+test("An unchanged value only updates its time", async () => {
+	const service = new DataService(services, settings);
+	const onRepeated = vi.fn();
+	const onUpdated = vi.fn();
+	mockReadLatestValues.mockResolvedValueOnce([
+		new Value("device-1", "meas-1", 1, 1000)
+	]);
+	const measurement = new Measurement(
+		"device-1",
+		"meas-1",
+		"",
+		MeasurementType.Number,
+		"",
+		""
+	);
+	service.on(Messages.VALUE_REPEATED, onRepeated);
+	service.on(Messages.VALUE_UPDATED, onUpdated);
+	await service.start();
+
+	mockGetMeasurement.mockReturnValueOnce(measurement);
+	const repeated = new Value("device-1", "meas-1", 1, 2000);
+	await service.write([repeated]);
+
+	expect(service.readLatestValue("device-1", "meas-1")?.time).toBe(2000);
+	expect(onRepeated).toHaveBeenCalledExactlyOnceWith(
+		"device-1",
+		"meas-1",
+		repeated
+	);
+
+	// The same reading sent again is not a new one.
+	mockGetMeasurement.mockReturnValueOnce(measurement);
+	await service.write([new Value("device-1", "meas-1", 1, 2000)]);
+
+	expect(onRepeated).toHaveBeenCalledOnce();
+	expect(onUpdated).not.toHaveBeenCalled();
+	expect(mockWrite).not.toHaveBeenCalled();
+});
+
 test("Counter values accumulate from the cached value", async () => {
 	const currentValue = new Value("device-1", "meas-1", 5);
 	const nextValue = new Value("device-1", "meas-1", 2);

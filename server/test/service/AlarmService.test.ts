@@ -115,6 +115,7 @@ describe("AlarmService", () => {
 			service.on(Messages.ALARMS, mockAlarmsChange);
 
 			await service.start();
+			vi.advanceTimersByTime(86400000);
 
 			expect(mockAlarmsChange).toHaveBeenCalledTimes(2);
 			expect(mockAlarmsChange).toHaveBeenLastCalledWith(
@@ -335,7 +336,7 @@ describe("AlarmService", () => {
 		});
 
 		describe("Stale alarm checker", () => {
-			test("Stale alarm is triggered when value is too old", async () => {
+			test("An old value from before the start gets the whole limit to report again", async () => {
 				const service = new AlarmService(services, settings);
 
 				mockGetDevice.mockImplementation((deviceId: string) => {
@@ -391,6 +392,10 @@ describe("AlarmService", () => {
 				service.on(Messages.ALARMS, mockAlarmsChange);
 
 				await service.start();
+				vi.advanceTimersByTime(86400000 - 1);
+				expect(mockAlarmsChange).not.toHaveBeenCalled();
+
+				vi.advanceTimersByTime(1);
 
 				expect(mockAlarmsChange).toHaveBeenCalledTimes(1);
 				expect(mockAlarmsChange).toHaveBeenLastCalledWith(
@@ -455,7 +460,7 @@ describe("AlarmService", () => {
 				expect(setTimeout).toHaveBeenCalledTimes(1);
 				expect(setTimeout).toHaveBeenLastCalledWith(
 					expect.any(Function),
-					86400000 - 1000
+					86400000
 				);
 			});
 
@@ -509,7 +514,7 @@ describe("AlarmService", () => {
 				expect(setTimeout).toHaveBeenCalledTimes(1);
 				expect(setTimeout).toHaveBeenLastCalledWith(
 					expect.any(Function),
-					86400000 - 1000
+					86400000
 				);
 
 				vi.advanceTimersByTime(86400000); // 1 day
@@ -590,7 +595,7 @@ describe("AlarmService", () => {
 				expect(setTimeout).toHaveBeenNthCalledWith(
 					1,
 					expect.any(Function),
-					86400000 - 20000
+					86400000
 				);
 				expect(setTimeout).toHaveBeenNthCalledWith(
 					2,
@@ -633,6 +638,7 @@ describe("AlarmService", () => {
 				);
 
 				await service.start();
+				vi.advanceTimersByTime(86400000);
 
 				expect(service.getAlarms().length).toBe(1);
 				expect(
@@ -648,7 +654,7 @@ describe("AlarmService", () => {
 					.onValueUpdated(
 						"device-1",
 						"1",
-						new Value("device-1", "1", 2, now)
+						new Value("device-1", "1", 2, Date.now())
 					);
 
 				expect(service.getAlarms().length).toBe(0);
@@ -716,6 +722,116 @@ describe("AlarmService", () => {
 						.getTimeouts().length
 				).toBe(0);
 			});
+		});
+
+		// Starts a service with the alarms on one measurement, and returns it
+		// with a function that sends an event of the data service.
+		const startWithAlarms = async (alarms: Alarm[], value: number) => {
+			const measurement = new Measurement(
+				"device-1",
+				"1",
+				"meas",
+				MeasurementType.Number,
+				"",
+				"",
+				false,
+				undefined,
+				undefined,
+				[],
+				alarms
+			);
+			const listeners = new Map<
+				string,
+				((...args: unknown[]) => void)[]
+			>();
+			const dataService = services.getDataService();
+			const on = vi.spyOn(dataService, "on").mockImplementation(((
+				event: string,
+				listener: (...args: unknown[]) => void
+			) => {
+				listeners.set(event, [
+					...(listeners.get(event) ?? []),
+					listener
+				]);
+			}) as unknown as typeof dataService.on);
+			mockGetDevice.mockReturnValue({ id: "device-1", name: "name" });
+			mockGetMeasurements.mockReturnValue([measurement]);
+			mockGetMeasurement.mockReturnValue(measurement);
+			mockReadLatestValue.mockReturnValue(
+				new Value("device-1", "1", value, now)
+			);
+			const service = new AlarmService(services, settings);
+			await service.start();
+			on.mockRestore();
+
+			return {
+				service,
+				names: () => service.getAlarms().map((alarm) => alarm.name),
+				send: (event: string, newValue: number) => {
+					listeners.get(event)?.forEach((listener) => {
+						listener(
+							"device-1",
+							"1",
+							new Value("device-1", "1", newValue, Date.now())
+						);
+					});
+				}
+			};
+		};
+
+		test("Alarms of the same type trigger and clear separately", async () => {
+			const { service, names, send } = await startWithAlarms(
+				[
+					new Alarm("Thawing", AlarmType.ValueUpperLimit, -5),
+					new Alarm("Warm", AlarmType.ValueUpperLimit, -15)
+				],
+				-20
+			);
+			expect(names()).toEqual([]);
+
+			send(Messages.VALUE_UPDATED, -10);
+			expect(names()).toEqual(["Warm"]);
+			send(Messages.VALUE_UPDATED, 0);
+			expect(names()).toEqual(["Warm", "Thawing"]);
+			send(Messages.VALUE_UPDATED, -10);
+			expect(names()).toEqual(["Warm"]);
+
+			await service.stop();
+		});
+
+		test("A repeated value keeps a stale alarm away and clears it", async () => {
+			const { service, names, send } = await startWithAlarms(
+				[new Alarm("Old", AlarmType.Stale, 1000)],
+				20
+			);
+
+			for (let i = 0; i < 5; i++) {
+				vi.advanceTimersByTime(900);
+				send(Messages.VALUE_REPEATED, 20);
+			}
+			expect(names()).toEqual([]);
+
+			vi.advanceTimersByTime(1000);
+			expect(names()).toEqual(["Old"]);
+			send(Messages.VALUE_REPEATED, 20);
+			expect(names()).toEqual([]);
+
+			await service.stop();
+		});
+
+		test("A stale limit longer than the longest timer is respected", async () => {
+			const day = 86400000;
+			const { service, names } = await startWithAlarms(
+				[new Alarm("Old", AlarmType.Stale, 60 * day)],
+				20
+			);
+
+			vi.advanceTimersByTime(60 * day - 1);
+			expect(names()).toEqual([]);
+			vi.advanceTimersByTime(1);
+			expect(names()).toEqual(["Old"]);
+
+			await service.stop();
 		});
 
 		describe("Upper value limit checker", () => {

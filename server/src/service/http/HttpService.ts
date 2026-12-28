@@ -117,16 +117,22 @@ export default class HttpService extends ServiceBase {
 				)
 			);
 
-		this.services
-			.getDataService()
-			.on(Messages.VALUE_UPDATED, (deviceId, measurementId, value) =>
-				this.sockets.sockets.emit(
-					Messages.VALUE_UPDATED,
-					deviceId,
-					measurementId,
-					value
-				)
-			);
+		// Repeated values are also sent, for their new time.
+		for (const message of [
+			Messages.VALUE_UPDATED,
+			Messages.VALUE_REPEATED
+		]) {
+			this.services
+				.getDataService()
+				.on(message, (deviceId, measurementId, value) =>
+					this.sockets.sockets.emit(
+						Messages.VALUE_UPDATED,
+						deviceId,
+						measurementId,
+						value
+					)
+				);
+		}
 
 		this.services
 			.getShoppingListService()

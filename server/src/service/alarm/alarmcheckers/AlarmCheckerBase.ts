@@ -1,6 +1,7 @@
 import * as Messages from "../../../constants/Messages.ts";
 import type AlarmType from "../../../constants/AlarmType.ts";
 import TriggeredAlarm from "../../../model/TriggeredAlarm.ts";
+import type Alarm from "../../../model/Alarm.ts";
 import type Measurement from "../../../model/Measurement.ts";
 import type Value from "../../../model/Value.ts";
 import type ServiceLocator from "../../ServiceLocator.ts";
@@ -37,7 +38,9 @@ export default class AlarmCheckerBase {
 				.readLatestValue(measurement.deviceId, measurement.id);
 
 			if (value) {
-				this.check(measurement, value);
+				this.getAlarmConfigs(measurement).forEach((alarm) => {
+					this.checkOnStart(measurement, alarm, value);
+				});
 			}
 		});
 
@@ -50,8 +53,13 @@ export default class AlarmCheckerBase {
 		// Override in a subclass.
 	}
 
-	check(measurement: Measurement, value: Value) {
+	check(measurement: Measurement, alarm: Alarm, value: Value) {
 		// Override in a subclass.
+	}
+
+	// Checks the latest value from before the start.
+	checkOnStart(measurement: Measurement, alarm: Alarm, value: Value) {
+		this.check(measurement, alarm, value);
 	}
 
 	onValueUpdated(deviceId: string, measurementId: string, value: Value) {
@@ -60,40 +68,30 @@ export default class AlarmCheckerBase {
 			.getMeasurement(deviceId, measurementId);
 
 		if (this.measurements.includes(measurement)) {
-			this.check(measurement, value);
+			this.getAlarmConfigs(measurement).forEach((alarm) => {
+				this.check(measurement, alarm, value);
+			});
 		}
 	}
 
-	// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters
-	getConfigAttribute<T>(
-		measurement: Measurement,
-		attribute: "name" | "type" | "limit"
-	): T {
-		const alarmConfig = measurement.alarms.find(
-			(alarmConfig) => alarmConfig.type === this.type
-		);
-
-		if (!alarmConfig) {
-			throw new Error(`Missing alarm config for type "${this.type}`);
-		}
-
-		return alarmConfig[attribute] as T;
+	// A measurement can have several alarms of the same type.
+	getAlarmConfigs(measurement: Measurement): Alarm[] {
+		return measurement.alarms.filter((alarm) => alarm.type === this.type);
 	}
 
-	trigger(measurement: Measurement, time: number) {
-		const key = this.getUniqueMeasurementKey(measurement);
+	trigger(measurement: Measurement, alarmConfig: Alarm, time: number) {
+		const key = this.getAlarmKey(measurement, alarmConfig);
 
 		if (!this.alarms.has(key)) {
 			const device = this.services
 				.getAssetService()
 				.getDevice(measurement.deviceId);
-			const name = this.getConfigAttribute<string>(measurement, "name");
 			const alarm = new TriggeredAlarm(
 				device.id,
 				device.name,
 				measurement.id,
 				measurement.name,
-				name,
+				alarmConfig.name,
 				time,
 				this.getType()
 			);
@@ -122,7 +120,9 @@ export default class AlarmCheckerBase {
 		return Array.from(this.alarms.values());
 	}
 
-	getUniqueMeasurementKey(measurement: Measurement) {
-		return `${measurement.deviceId}-${measurement.id}`;
+	getAlarmKey(measurement: Measurement, alarm: Alarm) {
+		const index = measurement.alarms.indexOf(alarm);
+
+		return `${measurement.deviceId}-${measurement.id}-${String(index)}`;
 	}
 }

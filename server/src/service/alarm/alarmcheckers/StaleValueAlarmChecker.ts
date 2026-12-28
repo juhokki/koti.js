@@ -1,8 +1,13 @@
+import * as Messages from "../../../constants/Messages.ts";
 import AlarmCheckerBase from "./AlarmCheckerBase.ts";
 import type ServiceLocator from "../../ServiceLocator.ts";
 import type AlarmCheckerOptions from "./AlarmCheckerOptions.ts";
+import type Alarm from "../../../model/Alarm.ts";
 import type Value from "../../../model/Value.ts";
 import type Measurement from "../../../model/Measurement.ts";
+
+// A longer delay makes setTimeout run immediately.
+const MAX_TIMEOUT_MS = 2 ** 31 - 1;
 
 export default class StaleValueAlarmChecker extends AlarmCheckerBase {
 	timeouts: Map<string, NodeJS.Timeout>;
@@ -11,6 +16,14 @@ export default class StaleValueAlarmChecker extends AlarmCheckerBase {
 		super(services, options);
 
 		this.timeouts = new Map();
+	}
+
+	override start() {
+		super.start();
+
+		this.services
+			.getDataService()
+			.on(Messages.VALUE_REPEATED, this.onValueUpdated.bind(this));
 	}
 
 	override stop() {
@@ -23,34 +36,44 @@ export default class StaleValueAlarmChecker extends AlarmCheckerBase {
 		this.timeouts.clear();
 	}
 
-	override check(measurement: Measurement, value: Value) {
-		const now = Date.now();
-		const elapsed = now - value.time;
-		const limit = this.getConfigAttribute<number>(measurement, "limit");
+	// The time of the latest value is its last change, as repeated values are
+	// not written to the database. Give the measurement the whole limit to
+	// report again.
+	override checkOnStart(measurement: Measurement, alarm: Alarm) {
+		this.queue(measurement, alarm, Date.now() + alarm.limit);
+	}
 
-		if (elapsed > limit) {
+	override check(measurement: Measurement, alarm: Alarm, value: Value) {
+		const deadline = value.time + alarm.limit;
+
+		if (Date.now() > deadline) {
 			// Limit has already passed, trigger alarm now.
-			this.trigger(measurement, value.time);
+			this.trigger(measurement, alarm, value.time);
 		} else {
 			// Clear existing alarm (if any).
-			const key = this.getUniqueMeasurementKey(measurement);
-			this.clear(key);
-
-			// Calculate time remaining to limit and queue.
-			const left = limit - elapsed;
-			this.queue(measurement, left);
+			this.clear(this.getAlarmKey(measurement, alarm));
+			this.queue(measurement, alarm, deadline);
 		}
 	}
 
-	queue(measurement: Measurement, time: number) {
-		const key = this.getUniqueMeasurementKey(measurement);
+	queue(measurement: Measurement, alarm: Alarm, deadline: number) {
+		const key = this.getAlarmKey(measurement, alarm);
+		const left = deadline - Date.now();
 
 		this.timeouts.set(
 			key,
-			setTimeout(() => {
-				this.trigger(measurement, Date.now());
-				this.timeouts.delete(key);
-			}, time)
+			setTimeout(
+				() => {
+					this.timeouts.delete(key);
+
+					if (left > MAX_TIMEOUT_MS) {
+						this.queue(measurement, alarm, deadline);
+					} else {
+						this.trigger(measurement, alarm, Date.now());
+					}
+				},
+				Math.min(left, MAX_TIMEOUT_MS)
+			)
 		);
 	}
 

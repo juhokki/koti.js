@@ -86,8 +86,8 @@ export default function DeviceAlarms() {
 													a.deviceId === device.id &&
 													a.measurementId ===
 														measurement.id &&
-													(a.type as string) ===
-														(alarm.type as string)
+													a.type === alarm.type &&
+													a.name === alarm.name
 											);
 
 											return (

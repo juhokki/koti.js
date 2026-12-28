@@ -194,7 +194,20 @@ export default class DataService extends ServiceBase {
 			}
 
 			if (currentValue?.value === value.value) {
-				// Value has not changed, ignore...
+				// Value has not changed, only its time is updated.
+				if (value.time > currentValue.time) {
+					this.latestValueCache.set(
+						value.deviceId,
+						value.measurementId,
+						value
+					);
+					this.emit(
+						Messages.VALUE_REPEATED,
+						value.deviceId,
+						value.measurementId,
+						value
+					);
+				}
 				return;
 			}
 
