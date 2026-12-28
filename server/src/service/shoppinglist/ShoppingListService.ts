@@ -3,12 +3,13 @@ import ServiceBase from "../ServiceBase.ts";
 import * as Messages from "../../constants/Messages.ts";
 import ShoppingList from "../../model/ShoppingList.ts";
 import ServiceLocator from "../ServiceLocator.ts";
+import type { ShoppingList as SharedShoppingList } from "../../../../shared/model.ts";
 import type ShoppingListServiceSettings from "./ShoppingListServiceSettings.ts";
 import ShoppingListItem from "../../model/ShoppingListItem.ts";
 import type ShoppingListConfig from "./ShoppingListConfig.ts";
 import { readConfigFile, writeConfigFile } from "../../util/FileUtil.ts";
 import logger from "../../util/logger.ts";
-import type ServiceParameter from "../ServiceParameter.ts";
+import type { Parameter } from "../../../../shared/api.ts";
 
 export default class ShoppingListService extends ServiceBase {
 	options: ShoppingListServiceSettings;
@@ -27,7 +28,7 @@ export default class ShoppingListService extends ServiceBase {
 		this.shoppingListUpdateTimeoutId = null;
 	}
 
-	override getParameters(): ServiceParameter[] {
+	override getParameters(): Parameter[] {
 		const updateTime = Number(this.shoppingList.update);
 		const lastUpdated =
 			Number.isSafeInteger(updateTime) &&
@@ -67,7 +68,7 @@ export default class ShoppingListService extends ServiceBase {
 		return this.shoppingList;
 	}
 
-	setShoppingList(shoppingList: ShoppingList) {
+	setShoppingList(shoppingList: SharedShoppingList) {
 		const updateKey = this.shoppingList.update;
 
 		if (!this.isValidShoppingList(shoppingList)) {
@@ -139,7 +140,9 @@ export default class ShoppingListService extends ServiceBase {
 		}
 	}
 
-	isValidShoppingList(shoppingList: unknown): shoppingList is ShoppingList {
+	isValidShoppingList(
+		shoppingList: unknown
+	): shoppingList is SharedShoppingList {
 		if (typeof shoppingList !== "object" || shoppingList === null) {
 			return false;
 		}

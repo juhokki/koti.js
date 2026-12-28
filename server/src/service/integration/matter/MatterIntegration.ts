@@ -16,7 +16,7 @@ import type ServiceLocator from "../../ServiceLocator.ts";
 import IntegrationBase from "../IntegrationBase.ts";
 import type MatterIntegrationSettings from "./MatterIntegrationConfig.ts";
 import logger from "../../../util/logger.ts";
-import type IntegrationParameter from "../IntegrationParameter.ts";
+import type { Parameter } from "../../../../../shared/api.ts";
 import MatterCluster, {
 	type MatterMeasurementAddress
 } from "./cluster/MatterCluster.ts";
@@ -117,7 +117,7 @@ export default class MatterIntegration extends IntegrationBase {
 		);
 	}
 
-	override getParameters(): IntegrationParameter[] {
+	override getParameters(): Parameter[] {
 		return [
 			{ name: "Server URL", value: this.options.serverUrl },
 			{

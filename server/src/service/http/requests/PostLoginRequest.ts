@@ -1,14 +1,10 @@
+import type { LoginRequest } from "../../../../../shared/api.ts";
 import type { AuthenticatedRequest } from "./AuthenticatedRequest.ts";
-
-export interface PostLoginRequestBody {
-	username: string;
-	password: string;
-}
 
 export type PostLoginRequest = AuthenticatedRequest<
 	object,
 	object,
-	PostLoginRequestBody,
+	LoginRequest,
 	object,
 	Record<string, unknown>
 >;

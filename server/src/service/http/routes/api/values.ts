@@ -36,10 +36,12 @@ export default function (services: ServiceLocator) {
 	});
 
 	router.put("/values", async (req: PutValueRequest, res: Response) => {
-		const value = req.body;
+		const { deviceId, measurementId, value } = req.body;
 
 		try {
-			await dataService.control(value);
+			await dataService.control(
+				new Value(deviceId, measurementId, value)
+			);
 			res.sendStatus(HTTP_OK);
 		} catch (e) {
 			logger.error(e, "Failed to control value.");

@@ -11,7 +11,7 @@ import type ServiceLocator from "../ServiceLocator.ts";
 import type TriggeredAlarm from "../../model/TriggeredAlarm.ts";
 import logger from "../../util/logger.ts";
 import type { UserSubscription } from "./UserSubscription.ts";
-import type ServiceParameter from "../ServiceParameter.ts";
+import type { Parameter } from "../../../../shared/api.ts";
 
 export default class PushApiService extends ServiceBase {
 	options: PushApiServiceSettings;
@@ -24,7 +24,7 @@ export default class PushApiService extends ServiceBase {
 		this.subscriptions = this.readSubscriptions();
 	}
 
-	override getParameters(): ServiceParameter[] {
+	override getParameters(): Parameter[] {
 		return [
 			{ name: "Subscriptions count", value: this.subscriptions.length }
 		];

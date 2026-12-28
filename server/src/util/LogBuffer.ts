@@ -1,4 +1,4 @@
-import type { LogEntry } from "./LogUtil.ts";
+import type { LogEntry } from "../../../shared/api.ts";
 
 export const LOG_BUFFER_CAPACITY = 100000;
 

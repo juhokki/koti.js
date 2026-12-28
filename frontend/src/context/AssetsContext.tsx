@@ -52,7 +52,7 @@ const AssetsContextProvider: React.FC<{ children: React.ReactNode }> = ({
 	}, [connected]);
 
 	useEffect(() => {
-		socket.on(Messages.ASSETS, (assets: Asset[], version?: string) => {
+		socket.on(Messages.ASSETS, (assets, version) => {
 			setAssets(assets);
 			setVersion(version);
 			setAssetsReceived(true);

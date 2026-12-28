@@ -8,16 +8,21 @@ import { UserRole } from "../../../../shared/constants.ts";
 import getRouter from "./routes/index.ts";
 import type ServiceLocator from "../ServiceLocator.ts";
 import type HttpServiceSettings from "./HttpServiceSettings.ts";
-import type { User as UserPayload } from "../../../../shared/model.ts";
-import type ShoppingList from "../../model/ShoppingList.ts";
+import type {
+	Alarm,
+	ShoppingList,
+	User as UserPayload,
+	Value
+} from "../../../../shared/model.ts";
+import type { ClientEvents, ServerEvents } from "../../../../shared/events.ts";
 import logger from "../../util/logger.ts";
-import type ServiceParameter from "../ServiceParameter.ts";
+import type { Parameter } from "../../../../shared/api.ts";
 
 export default class HttpService extends ServiceBase {
 	options: HttpServiceSettings;
 	httpServer: Server;
 	express: Express;
-	sockets: SocketIOServer;
+	sockets: SocketIOServer<ClientEvents, ServerEvents>;
 
 	constructor(services: ServiceLocator, options: HttpServiceSettings) {
 		super(services);
@@ -28,7 +33,7 @@ export default class HttpService extends ServiceBase {
 		this.sockets = this.setupSockets();
 	}
 
-	override getParameters(): ServiceParameter[] {
+	override getParameters(): Parameter[] {
 		return [
 			{ name: "Port", value: this.options.port },
 			{
@@ -83,9 +88,12 @@ export default class HttpService extends ServiceBase {
 	}
 
 	setupSockets() {
-		const sockets = new SocketIOServer(this.httpServer, {
-			path: "/socket"
-		});
+		const sockets = new SocketIOServer<ClientEvents, ServerEvents>(
+			this.httpServer,
+			{
+				path: "/socket"
+			}
+		);
 
 		sockets
 			.use(
@@ -124,25 +132,27 @@ export default class HttpService extends ServiceBase {
 		]) {
 			this.services
 				.getDataService()
-				.on(message, (deviceId, measurementId, value) =>
-					this.sockets.sockets.emit(
-						Messages.VALUE_UPDATED,
-						deviceId,
-						measurementId,
-						value
-					)
+				.on(
+					message,
+					(deviceId: string, measurementId: string, value: Value) =>
+						this.sockets.sockets.emit(
+							Messages.VALUE_UPDATED,
+							deviceId,
+							measurementId,
+							value
+						)
 				);
 		}
 
 		this.services
 			.getShoppingListService()
-			.on(Messages.SHOPPINGLIST, (shoppingList) =>
+			.on(Messages.SHOPPINGLIST, (shoppingList: ShoppingList) =>
 				this.sockets.sockets.emit(Messages.SHOPPINGLIST, shoppingList)
 			);
 
 		this.services
 			.getAlarmService()
-			.on(Messages.ALARMS, (alarms) =>
+			.on(Messages.ALARMS, (alarms: Alarm[]) =>
 				this.sockets.sockets.emit(Messages.ALARMS, alarms)
 			);
 
@@ -172,7 +182,7 @@ export default class HttpService extends ServiceBase {
 		};
 	}
 
-	onSocketConnected(socket: Socket) {
+	onSocketConnected(socket: Socket<ClientEvents, ServerEvents>) {
 		const user = socket.user as UserPayload;
 
 		socket.emit(Messages.USER, user);
@@ -203,21 +213,15 @@ export default class HttpService extends ServiceBase {
 				this.services.getIntegrationService().getFailedIntegrations()
 			);
 		}
-		socket.on(
-			Messages.SHOPPINGLIST,
-			(
-				shoppingList: ShoppingList,
-				callback: (status: number) => void
-			) => {
-				try {
-					this.services
-						.getShoppingListService()
-						.setShoppingList(shoppingList);
-					callback(200);
-				} catch (e) {
-					callback(500);
-				}
+		socket.on(Messages.SHOPPINGLIST, (shoppingList, callback) => {
+			try {
+				this.services
+					.getShoppingListService()
+					.setShoppingList(shoppingList);
+				callback(200);
+			} catch (e) {
+				callback(500);
 			}
-		);
+		});
 	}
 }

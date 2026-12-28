@@ -1,4 +1,4 @@
-import { LogLevelName, LogPage } from "../interface/Log";
+import { LogLevelName, LogPage } from "../../../shared/api";
 import AuthUtil from "../util/AuthUtil";
 
 class LogsApi {

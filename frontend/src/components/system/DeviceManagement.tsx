@@ -12,7 +12,7 @@ import DevicesIcon from "@mui/icons-material/Devices";
 import Icon from "@mui/material/Icon";
 import { DeviceOnlineStatus } from "../../../../shared/constants";
 import type { Asset, Device } from "../../../../shared/model";
-import { type IntegrationDeviceTypes } from "../../interface/Asset";
+import type { IntegrationDeviceTypes } from "../../../../shared/api";
 import { AssetsContext } from "../../context/AssetsContext";
 import SystemApi from "../../api/SystemApi";
 import { integrationName } from "./deviceTypes";

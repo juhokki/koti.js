@@ -325,9 +325,11 @@ test("Controls value", async () => {
 	app.use(asAdmin, getApiRouter(services));
 
 	// eslint-disable-next-line
-	const response = await (request(app) as TestAgent)
-		.put("/values")
-		.send(value);
+	const response = await (request(app) as TestAgent).put("/values").send({
+		deviceId: value.deviceId,
+		measurementId: value.measurementId,
+		value: value.value
+	});
 
 	expect(response.status).toBe(200);
 	expect(mockControl).toHaveBeenCalledWith(
@@ -335,7 +337,7 @@ test("Controls value", async () => {
 			deviceId: value.deviceId,
 			measurementId: value.measurementId,
 			value: value.value,
-			time: value.time
+			time: expect.any(Number) as number
 		})
 	);
 });

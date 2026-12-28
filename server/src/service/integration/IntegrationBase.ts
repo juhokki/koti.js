@@ -1,6 +1,6 @@
 import type Value from "../../model/Value.ts";
 import ServiceLocator from "../ServiceLocator.ts";
-import type IntegrationParameter from "./IntegrationParameter.ts";
+import type { Parameter } from "../../../../shared/api.ts";
 import type { DeviceTypeDefinition } from "../../../../shared/model.ts";
 
 export default class IntegrationBase {
@@ -23,7 +23,7 @@ export default class IntegrationBase {
 		return Promise.resolve();
 	}
 
-	getParameters(): IntegrationParameter[] {
+	getParameters(): Parameter[] {
 		return [];
 	}
 

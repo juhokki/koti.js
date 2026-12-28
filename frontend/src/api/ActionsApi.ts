@@ -1,9 +1,8 @@
+import type {
+	ExecuteActionRequest,
+	ExecuteActionResult
+} from "../../../shared/api";
 import AuthUtil from "../util/AuthUtil";
-
-export interface ExecuteActionResult {
-	ok: boolean;
-	error?: string;
-}
 
 class ActionsApi {
 	async executeAction(
@@ -18,7 +17,12 @@ class ActionsApi {
 				Authorization: AuthUtil.buildAuthorization(),
 				"Content-Type": "application/json"
 			},
-			body: JSON.stringify({ deviceId, measurementId, name, trigger })
+			body: JSON.stringify({
+				deviceId,
+				measurementId,
+				name,
+				trigger
+			} satisfies ExecuteActionRequest)
 		});
 
 		if (!response.ok) {

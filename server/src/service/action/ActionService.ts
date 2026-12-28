@@ -11,7 +11,7 @@ import { ActionTrigger } from "../../../../shared/constants.ts";
 import logger from "../../util/logger.ts";
 import OnInitialValueActionHandler from "./actionhandler/OnInitialValueActionHandler.ts";
 import type { ActionConfig } from "../../../../shared/config.ts";
-import type ServiceParameter from "../ServiceParameter.ts";
+import type { Parameter } from "../../../../shared/api.ts";
 
 export default class ActionService extends ServiceBase {
 	options: ActionServiceSettings;
@@ -30,7 +30,7 @@ export default class ActionService extends ServiceBase {
 		this.pendingChanges = [];
 	}
 
-	override getParameters(): ServiceParameter[] {
+	override getParameters(): Parameter[] {
 		return [{ name: "Actions count", value: this.actionHandlers.length }];
 	}
 

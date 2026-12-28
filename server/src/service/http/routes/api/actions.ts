@@ -1,3 +1,7 @@
+import type {
+	ExecuteActionRequest,
+	ExecuteActionResult
+} from "../../../../../../shared/api.ts";
 import { Router, type Request, type Response } from "express";
 import type ServiceLocator from "../../../ServiceLocator.ts";
 import {
@@ -11,7 +15,7 @@ export default function (services: ServiceLocator) {
 
 	router.post("/actions/execute", (req: Request, res: Response) => {
 		const { deviceId, measurementId, name, trigger } = (req.body ??
-			{}) as Record<string, unknown>;
+			{}) as Partial<Record<keyof ExecuteActionRequest, unknown>>;
 
 		if (
 			typeof deviceId !== "string" ||
@@ -33,13 +37,13 @@ export default function (services: ServiceLocator) {
 				return;
 			}
 
-			res.send({ ok: true });
+			res.send({ ok: true } satisfies ExecuteActionResult);
 		} catch (error) {
 			logger.error(error, `Failed to execute action "${name}".`);
 			res.send({
 				ok: false,
 				error: error instanceof Error ? error.message : String(error)
-			});
+			} satisfies ExecuteActionResult);
 		}
 	});
 

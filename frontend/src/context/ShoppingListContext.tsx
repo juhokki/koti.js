@@ -3,7 +3,6 @@ import socket from "../socket";
 import * as Messages from "../constants/Messages";
 import { STATUS_OK } from "../constants/HTTPStatus";
 import { ShoppingList } from "../../../shared/model";
-import { HttpStatus } from "../interface/HttpStatus";
 
 interface ShoppingListContextType {
 	shoppingList: ShoppingList | null;
@@ -26,22 +25,18 @@ const ShoppingListContextProvider: React.FC<{ children: React.ReactNode }> = ({
 		shoppingList: ShoppingList,
 		callback: (error?: Error) => void
 	) => {
-		socket.emit(
-			Messages.SHOPPINGLIST,
-			shoppingList,
-			(response: HttpStatus) => {
-				if (response === STATUS_OK) {
-					//setShoppingList(shoppingList);
-					callback();
-				} else {
-					callback(new Error("Failed to update shopping list"));
-				}
+		socket.emit(Messages.SHOPPINGLIST, shoppingList, (response) => {
+			if (response === STATUS_OK) {
+				//setShoppingList(shoppingList);
+				callback();
+			} else {
+				callback(new Error("Failed to update shopping list"));
 			}
-		);
+		});
 	};
 
 	useEffect(() => {
-		socket.on(Messages.SHOPPINGLIST, (shoppingList: ShoppingList) => {
+		socket.on(Messages.SHOPPINGLIST, (shoppingList) => {
 			setShoppingList(shoppingList);
 		});
 

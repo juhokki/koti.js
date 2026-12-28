@@ -5,7 +5,7 @@ import IconAction from "../common/IconAction";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import FeedIcon from "@mui/icons-material/Feed";
 import LogsApi from "../../api/LogsApi";
-import { LogEntry, LogLevelName } from "../../interface/Log";
+import { LogEntry, LogLevelName } from "../../../../shared/api";
 import {
 	formatTime,
 	getEndOfDay,

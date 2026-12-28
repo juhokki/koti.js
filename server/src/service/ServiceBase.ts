@@ -1,6 +1,6 @@
 import EventEmitter from "events";
 import ServiceLocator from "./ServiceLocator.ts";
-import type ServiceParameter from "./ServiceParameter.ts";
+import type { Parameter } from "../../../shared/api.ts";
 
 export default class ServiceBase extends EventEmitter {
 	services: ServiceLocator;
@@ -24,7 +24,7 @@ export default class ServiceBase extends EventEmitter {
 		return Promise.resolve();
 	}
 
-	getParameters(): ServiceParameter[] {
+	getParameters(): Parameter[] {
 		return [];
 	}
 }

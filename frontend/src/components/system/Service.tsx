@@ -4,7 +4,7 @@ import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import IconAction from "../common/IconAction";
 import SettingsIcon from "@mui/icons-material/Settings";
 import SystemApi from "../../api/SystemApi";
-import { ServiceInfo } from "../../interface/ServiceInfo";
+import { ParametersInfo } from "../../../../shared/api";
 
 export default function Service() {
 	const navigate = useNavigate();
@@ -15,7 +15,7 @@ export default function Service() {
 
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState(false);
-	const [info, setInfo] = useState<ServiceInfo>();
+	const [info, setInfo] = useState<ParametersInfo>();
 
 	useEffect(() => {
 		if (!name) {

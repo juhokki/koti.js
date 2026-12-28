@@ -1,6 +1,6 @@
+import type { ControlValueRequest } from "../../../shared/api";
 import AuthUtil from "../util/AuthUtil";
-import { MeasurementValue } from "../interface/MeasurementValue";
-import { ValueType } from "../../../shared/model";
+import { ValueType, Value } from "../../../shared/model";
 
 class ValuesApi {
 	async control(deviceId: string, measurementId: string, value: ValueType) {
@@ -11,7 +11,11 @@ class ValuesApi {
 				Authorization: AuthUtil.buildAuthorization(),
 				"Content-Type": "application/json"
 			},
-			body: JSON.stringify({ deviceId, measurementId, value })
+			body: JSON.stringify({
+				deviceId,
+				measurementId,
+				value
+			} satisfies ControlValueRequest)
 		};
 
 		const response = await fetch(url, options);
@@ -27,7 +31,7 @@ class ValuesApi {
 		deviceId: string,
 		startTime: number,
 		endTime: number
-	): Promise<MeasurementValue[]> {
+	): Promise<Value[]> {
 		const url = `/api/values/${deviceId}?startTime=${startTime.toString()}&endTime=${endTime.toString()}`;
 		const options = {
 			method: "GET",
@@ -38,7 +42,7 @@ class ValuesApi {
 
 		const response = await fetch(url, options);
 
-		return (await response.json()) as MeasurementValue[];
+		return (await response.json()) as Value[];
 	}
 }
 

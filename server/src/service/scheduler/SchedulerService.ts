@@ -12,7 +12,7 @@ import type {
 	ScheduleConfig
 } from "../../../../shared/config.ts";
 import logger from "../../util/logger.ts";
-import type ServiceParameter from "../ServiceParameter.ts";
+import type { Parameter } from "../../../../shared/api.ts";
 
 export default class SchedulerService extends ServiceBase {
 	options: SchedulerServiceSettings;
@@ -25,7 +25,7 @@ export default class SchedulerService extends ServiceBase {
 		this.tasks = [];
 	}
 
-	override getParameters(): ServiceParameter[] {
+	override getParameters(): Parameter[] {
 		return [{ name: "Scheduled tasks count", value: this.tasks.length }];
 	}
 

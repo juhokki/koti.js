@@ -16,7 +16,7 @@ const ValuesContextProvider: React.FC<{ children: React.ReactNode }> = ({
 	const [values] = useState(new ValueContextEmitter());
 
 	useEffect(() => {
-		socket.on(Messages.VALUES, (latestValues: Value[]) => {
+		socket.on(Messages.VALUES, (latestValues) => {
 			// Sent on every connect. Replaces values that changed while
 			// disconnected.
 			latestValues.forEach((value) => {
@@ -30,21 +30,18 @@ const ValuesContextProvider: React.FC<{ children: React.ReactNode }> = ({
 			});
 		});
 
-		socket.on(
-			Messages.VALUE_UPDATED,
-			(deviceId: string, measurementId: string, value: Value) => {
-				const key = ValueUtil.createValueKey(deviceId, measurementId);
-				const prevValue = values.get(key);
+		socket.on(Messages.VALUE_UPDATED, (deviceId, measurementId, value) => {
+			const key = ValueUtil.createValueKey(deviceId, measurementId);
+			const prevValue = values.get(key);
 
-				if (prevValue) {
-					if (prevValue.time >= value.time) {
-						return;
-					}
+			if (prevValue) {
+				if (prevValue.time >= value.time) {
+					return;
 				}
-
-				values.set(key, value);
 			}
-		);
+
+			values.set(key, value);
+		});
 
 		return () => {
 			socket.off(Messages.VALUES);

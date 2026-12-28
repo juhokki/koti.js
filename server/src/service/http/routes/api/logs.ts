@@ -4,11 +4,8 @@ import {
 	HTTP_INTERNAL_SERVER_ERROR
 } from "../../../../constants/Http.ts";
 import logger from "../../../../util/logger.ts";
-import {
-	LOG_LEVELS,
-	readLogs,
-	type LogLevelName
-} from "../../../../util/LogUtil.ts";
+import type { LogLevelName } from "../../../../../../shared/api.ts";
+import { LOG_LEVELS, readLogs } from "../../../../util/LogUtil.ts";
 
 function parseInteger(value: unknown): number | undefined {
 	if (typeof value !== "string" || !/^\d+$/.test(value)) return undefined;

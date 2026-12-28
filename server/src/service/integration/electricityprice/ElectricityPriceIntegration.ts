@@ -10,7 +10,7 @@ import {
 import type ElectricityPriceIntegrationConfig from "./ElectricityPriceIntegrationConfig.ts";
 import type ServiceLocator from "../../ServiceLocator.ts";
 import logger from "../../../util/logger.ts";
-import type IntegrationParameter from "../IntegrationParameter.ts";
+import type { Parameter } from "../../../../../shared/api.ts";
 import type { DeviceTypeDefinition } from "../../../../../shared/model.ts";
 
 export interface ElectricityPriceEntry {
@@ -130,7 +130,7 @@ export default class ElectricityPriceIntegration extends IntegrationBase {
 		});
 	}
 
-	override getParameters(): IntegrationParameter[] {
+	override getParameters(): Parameter[] {
 		return [
 			{ name: "Region", value: this.options.region },
 			{ name: "Schedule", value: this.options.cron },

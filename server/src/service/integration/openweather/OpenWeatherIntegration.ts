@@ -9,7 +9,7 @@ import {
 import type OpenWeatherIntegrationSettings from "./OpenWeatherIntegrationConfig.ts";
 import type ServiceLocator from "../../ServiceLocator.ts";
 import logger from "../../../util/logger.ts";
-import type IntegrationParameter from "../IntegrationParameter.ts";
+import type { Parameter } from "../../../../../shared/api.ts";
 import type { DeviceTypeDefinition } from "../../../../../shared/model.ts";
 
 export interface OpenWeatherMainResponse {
@@ -76,7 +76,7 @@ export default class OpenWeatherIntegration extends IntegrationBase {
 		this.options = options;
 	}
 
-	override getParameters(): IntegrationParameter[] {
+	override getParameters(): Parameter[] {
 		return [
 			{ name: "Location", value: this.options.location },
 			{ name: "Last updated", value: this.lastUpdated ?? "Never" },

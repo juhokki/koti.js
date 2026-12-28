@@ -4,7 +4,7 @@ import ServiceBase from "../ServiceBase.ts";
 import Disk from "../../model/Disk.ts";
 import type SystemServiceSettings from "./SystemServiceSettings.ts";
 import type ServiceLocator from "../ServiceLocator.ts";
-import type ServiceParameter from "../ServiceParameter.ts";
+import type { Parameter } from "../../../../shared/api.ts";
 
 export default class SystemService extends ServiceBase {
 	options: SystemServiceSettings;
@@ -15,7 +15,7 @@ export default class SystemService extends ServiceBase {
 		this.options = options;
 	}
 
-	override getParameters(): ServiceParameter[] {
+	override getParameters(): Parameter[] {
 		return [{ name: "Uptime (seconds)", value: process.uptime() }];
 	}
 

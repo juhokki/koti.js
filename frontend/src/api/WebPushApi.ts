@@ -1,4 +1,4 @@
-import { SubscribeStatus } from "../interface/Subscription";
+import type { SubscribeStatus, WebPushKey } from "../../../shared/api";
 import AuthUtil from "../util/AuthUtil";
 
 class WebPushApi {
@@ -14,7 +14,7 @@ class WebPushApi {
 			throw new Error("Failed to get public key");
 		}
 
-		return ((await response.json()) as { publicKey: string }).publicKey;
+		return ((await response.json()) as WebPushKey).publicKey;
 	}
 
 	async checkSubscription(

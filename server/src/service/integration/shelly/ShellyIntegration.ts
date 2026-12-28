@@ -12,7 +12,7 @@ import ShellyButton2Handler from "./devices/ShellyButton2Handler.ts";
 import ShellyPlugSHandler from "./devices/ShellyPlugSHandler.ts";
 import type ShellyDeviceHandler from "./devices/ShellyDeviceHandler.ts";
 import logger from "../../../util/logger.ts";
-import type IntegrationParameter from "../IntegrationParameter.ts";
+import type { Parameter } from "../../../../../shared/api.ts";
 import {
 	DeviceType,
 	MeasurementType
@@ -83,7 +83,7 @@ export default class ShellyIntegration extends IntegrationBase {
 		this.deviceHandlers = new Map();
 	}
 
-	override getParameters(): IntegrationParameter[] {
+	override getParameters(): Parameter[] {
 		return [
 			{
 				name: "Discovered devices count",

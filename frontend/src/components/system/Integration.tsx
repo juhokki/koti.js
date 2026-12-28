@@ -4,7 +4,7 @@ import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import IconAction from "../common/IconAction";
 import SettingsIcon from "@mui/icons-material/Settings";
 import SystemApi from "../../api/SystemApi";
-import { IntegrationInfo } from "../../interface/IntegrationInfo";
+import { ParametersInfo } from "../../../../shared/api";
 import { AppContext } from "../../context/AppContext";
 
 const getParameterUrl = (value: string | number) => {
@@ -33,7 +33,7 @@ export default function Integration() {
 
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState(false);
-	const [info, setInfo] = useState<IntegrationInfo>();
+	const [info, setInfo] = useState<ParametersInfo>();
 
 	useEffect(() => {
 		if (!name) {

@@ -20,7 +20,7 @@ import {
 	writeConfigFile
 } from "../../util/FileUtil.ts";
 import logger from "../../util/logger.ts";
-import type ServiceParameter from "../ServiceParameter.ts";
+import type { Parameter } from "../../../../shared/api.ts";
 import ConfigChangedError from "./ConfigChangedError.ts";
 import validateMeasurementItems from "./validateMeasurementItems.ts";
 
@@ -110,7 +110,7 @@ export default class AssetService extends ServiceBase {
 		this.assets = assets;
 	}
 
-	override getParameters(): ServiceParameter[] {
+	override getParameters(): Parameter[] {
 		return [
 			{ name: "Assets count", value: this.assets.length },
 			{ name: "Devices count", value: this.devices.length },

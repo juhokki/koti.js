@@ -4,7 +4,7 @@ import ServiceBase from "../ServiceBase.ts";
 import type ServiceLocator from "../ServiceLocator.ts";
 import type IntegrationBase from "./IntegrationBase.ts";
 import type IntegrationConfig from "./IntegrationConfig.ts";
-import type IntegrationParameter from "./IntegrationParameter.ts";
+import type { Parameter } from "../../../../shared/api.ts";
 import type IntegrationServiceSettings from "./IntegrationServiceSettings.ts";
 import ElectricityPriceIntegration from "./electricityprice/ElectricityPriceIntegration.ts";
 import type ElectricityPriceIntegrationConfig from "./electricityprice/ElectricityPriceIntegrationConfig.ts";
@@ -19,7 +19,6 @@ import ShellyIntegration from "./shelly/ShellyIntegration.ts";
 import ToshibaAcIntegration from "./toshiba/ToshibaAcIntegration.ts";
 import type ToshibaAcIntegrationConfig from "./toshiba/ToshibaAcIntegrationConfig.ts";
 import logger from "../../util/logger.ts";
-import type ServiceParameter from "../ServiceParameter.ts";
 import type { IntegrationType } from "../../../../shared/constants.ts";
 import type { DeviceTypeDefinition } from "../../../../shared/model.ts";
 
@@ -51,7 +50,7 @@ export default class IntegrationService extends ServiceBase {
 		this.integrations = this.createIntegrations();
 	}
 
-	override getParameters(): ServiceParameter[] {
+	override getParameters(): Parameter[] {
 		return [
 			{
 				name: "Enabled integrations count",
@@ -183,7 +182,7 @@ export default class IntegrationService extends ServiceBase {
 		return Array.from(this.failures.keys());
 	}
 
-	getIntegrationParameters(name: string): IntegrationParameter[] {
+	getIntegrationParameters(name: string): Parameter[] {
 		const integration = this.get(name);
 		const failure = this.failures.get(name);
 

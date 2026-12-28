@@ -8,7 +8,7 @@ import {
 import type LibreLinkUpIntegrationConfig from "./LibreLinkUpIntegrationConfig.ts";
 import type ServiceLocator from "../../ServiceLocator.ts";
 import logger from "../../../util/logger.ts";
-import type IntegrationParameter from "../IntegrationParameter.ts";
+import type { Parameter } from "../../../../../shared/api.ts";
 import LibreLinkUpClient from "./LibreLinkUpClient.ts";
 import type { DeviceTypeDefinition } from "../../../../../shared/model.ts";
 
@@ -74,7 +74,7 @@ export default class LibreLinkUpIntegration extends IntegrationBase {
 		this.client = new LibreLinkUpClient(options.username, options.password);
 	}
 
-	override getParameters(): IntegrationParameter[] {
+	override getParameters(): Parameter[] {
 		return [
 			{ name: "Last updated", value: this.lastUpdated ?? "Never" },
 			{

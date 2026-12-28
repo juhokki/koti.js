@@ -1,5 +1,6 @@
 import { format } from "util";
 import { logBuffer, type LogBuffer } from "./LogBuffer.ts";
+import type { LogLevelName, LogPage } from "../../../shared/api.ts";
 import logger from "./logger.ts";
 
 export const LOG_LEVELS = {
@@ -9,25 +10,12 @@ export const LOG_LEVELS = {
 	warn: 40,
 	error: 50,
 	fatal: 60
-} as const;
-
-export type LogLevelName = keyof typeof LOG_LEVELS;
-
-export interface LogEntry {
-	level: number;
-	time: number;
-	msg?: string;
-	[key: string]: unknown;
-}
+} as const satisfies Record<LogLevelName, number>;
 
 export interface LogQuery {
 	start: number;
 	end: number;
 	levels: number[];
-}
-
-export interface LogPage {
-	entries: LogEntry[];
 }
 
 export function readLogs(

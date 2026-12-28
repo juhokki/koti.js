@@ -9,7 +9,7 @@ import type Value from "../../model/Value.ts";
 import { MeasurementType } from "../../../../shared/constants.ts";
 import logger from "../../util/logger.ts";
 import type Measurement from "../../model/Measurement.ts";
-import type ServiceParameter from "../ServiceParameter.ts";
+import type { Parameter } from "../../../../shared/api.ts";
 
 // Values wait in memory while the database is unavailable.
 export const RETRY_INTERVAL_MS = 30_000;
@@ -35,7 +35,7 @@ export default class DataService extends ServiceBase {
 		this.database = this.buildDatabase();
 	}
 
-	override getParameters(): ServiceParameter[] {
+	override getParameters(): Parameter[] {
 		return [
 			{ name: "Database", value: this.database.constructor.name },
 			{

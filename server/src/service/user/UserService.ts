@@ -12,7 +12,7 @@ import type { User as UserPayload } from "../../../../shared/model.ts";
 import type UserConfig from "./UserConfig.ts";
 import { readConfigFile, writeConfigFile } from "../../util/FileUtil.ts";
 import logger from "../../util/logger.ts";
-import type ServiceParameter from "../ServiceParameter.ts";
+import type { Parameter } from "../../../../shared/api.ts";
 
 export default class UserService extends ServiceBase {
 	options: UserServiceSettings;
@@ -26,7 +26,7 @@ export default class UserService extends ServiceBase {
 		this.users = this.readUsersFromFile();
 	}
 
-	override getParameters(): ServiceParameter[] {
+	override getParameters(): Parameter[] {
 		return [{ name: "Users count", value: this.users.length }];
 	}
 

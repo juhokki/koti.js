@@ -1,4 +1,6 @@
-export default class Disk {
+import type { DiskState } from "../../../shared/api.ts";
+
+export default class Disk implements DiskState {
 	size: number;
 	free: number;
 

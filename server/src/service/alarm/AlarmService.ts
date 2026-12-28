@@ -10,7 +10,7 @@ import type TriggeredAlarm from "../../model/TriggeredAlarm.ts";
 import type AlarmCheckerBase from "./alarmcheckers/AlarmCheckerBase.ts";
 import type Measurement from "../../model/Measurement.ts";
 import type AlarmCheckerOptions from "./alarmcheckers/AlarmCheckerOptions.ts";
-import type ServiceParameter from "../ServiceParameter.ts";
+import type { Parameter } from "../../../../shared/api.ts";
 import logger from "../../util/logger.ts";
 
 export default class AlarmService extends ServiceBase {
@@ -26,7 +26,7 @@ export default class AlarmService extends ServiceBase {
 		this.alarmCheckers = [];
 	}
 
-	override getParameters(): ServiceParameter[] {
+	override getParameters(): Parameter[] {
 		return [
 			{ name: "Active alarms count", value: this.getAlarms().length },
 			{

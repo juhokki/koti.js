@@ -1,8 +1,10 @@
-import { SystemState } from "../interface/SystemState";
-import { IntegrationInfo } from "../interface/IntegrationInfo";
-import { ServiceInfo } from "../interface/ServiceInfo";
+import type {
+	ParametersInfo,
+	SaveAssetsConfigRequest,
+	SystemState,
+	IntegrationDeviceTypes
+} from "../../../shared/api";
 import type { AssetConfig, DeviceConfig } from "../../../shared/config";
-import type { IntegrationDeviceTypes } from "../interface/Asset";
 import ConflictError from "./ConflictError";
 import AuthUtil from "../util/AuthUtil";
 
@@ -37,7 +39,11 @@ class SystemApi {
 				Authorization: AuthUtil.buildAuthorization(),
 				"Content-Type": "application/json"
 			},
-			body: JSON.stringify({ devices, assets, version })
+			body: JSON.stringify({
+				devices,
+				assets,
+				version
+			} satisfies SaveAssetsConfigRequest)
 		};
 
 		const response = await fetch(url, options);
@@ -79,7 +85,7 @@ class SystemApi {
 		return (await response.json()) as IntegrationDeviceTypes[];
 	}
 
-	async getIntegration(name: string): Promise<IntegrationInfo> {
+	async getIntegration(name: string): Promise<ParametersInfo> {
 		const url = `/api/system/integration?name=${encodeURIComponent(name)}`;
 		const options = {
 			method: "GET",
@@ -96,10 +102,10 @@ class SystemApi {
 			);
 		}
 
-		return (await response.json()) as IntegrationInfo;
+		return (await response.json()) as ParametersInfo;
 	}
 
-	async getService(name: string): Promise<ServiceInfo> {
+	async getService(name: string): Promise<ParametersInfo> {
 		const url = `/api/system/service?name=${encodeURIComponent(name)}`;
 		const options = {
 			method: "GET",
@@ -116,7 +122,7 @@ class SystemApi {
 			);
 		}
 
-		return (await response.json()) as ServiceInfo;
+		return (await response.json()) as ParametersInfo;
 	}
 }
 

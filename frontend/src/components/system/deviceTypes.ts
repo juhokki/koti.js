@@ -5,7 +5,7 @@ import type {
 	Measurement,
 	MeasurementDefinition
 } from "../../../../shared/model";
-import type { IntegrationDeviceTypes } from "../../interface/Asset";
+import type { IntegrationDeviceTypes } from "../../../../shared/api";
 
 export function findDeviceType(
 	deviceTypes: IntegrationDeviceTypes[],

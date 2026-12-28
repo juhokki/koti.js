@@ -1,3 +1,9 @@
+import type {
+	IntegrationDeviceTypes,
+	ParametersInfo,
+	SaveAssetsConfigRequest,
+	SystemState
+} from "../../../../../../shared/api.ts";
 import { Router, type Request, type Response } from "express";
 import type ServiceLocator from "../../../ServiceLocator.ts";
 import {
@@ -20,8 +26,8 @@ import type {
 } from "../../../../../../shared/config.ts";
 
 interface AssetsConfigRequest extends Request {
-	body:
-		{ devices?: unknown; assets?: unknown; version?: unknown } | undefined;
+	// The values are checked before use.
+	body: Partial<Record<keyof SaveAssetsConfigRequest, unknown>> | undefined;
 }
 
 export default function (services: ServiceLocator) {
@@ -38,7 +44,7 @@ export default function (services: ServiceLocator) {
 				uptime,
 				integrations: integrationService.getEnabledIntegrations(),
 				services: services.getNames()
-			});
+			} satisfies SystemState);
 		} catch (e) {
 			logger.error(e, "Failed to get system info.");
 			res.sendStatus(HTTP_INTERNAL_SERVER_ERROR);
@@ -59,7 +65,10 @@ export default function (services: ServiceLocator) {
 		}
 
 		try {
-			res.send({ name, parameters: services.get(name).getParameters() });
+			res.send({
+				name,
+				parameters: services.get(name).getParameters()
+			} satisfies ParametersInfo);
 		} catch (e) {
 			logger.error(e, "Failed to get service info.");
 			res.sendStatus(HTTP_INTERNAL_SERVER_ERROR);
@@ -85,7 +94,7 @@ export default function (services: ServiceLocator) {
 			res.send({
 				name,
 				parameters: integrationService.getIntegrationParameters(name)
-			});
+			} satisfies ParametersInfo);
 		} catch (e) {
 			logger.error(e, "Failed to get integration info.");
 			res.sendStatus(HTTP_INTERNAL_SERVER_ERROR);
@@ -110,7 +119,7 @@ export default function (services: ServiceLocator) {
 			integrations.map((name) => ({
 				integration: name,
 				deviceTypes: IntegrationService.getDeviceTypes(name)
-			}))
+			})) satisfies IntegrationDeviceTypes[]
 		);
 	});
 

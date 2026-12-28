@@ -61,7 +61,7 @@ import {
 	ValuesContext,
 	ValueContextEmitter
 } from "../../../src/context/ValuesContext";
-import { type IntegrationDeviceTypes } from "../../../src/interface/Asset";
+import type { IntegrationDeviceTypes } from "../../../../shared/api";
 
 const mockGetSystemStats = vi.hoisted(() => vi.fn());
 const mockGetIntegration = vi.hoisted(() => vi.fn());

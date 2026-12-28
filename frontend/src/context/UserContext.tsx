@@ -16,7 +16,7 @@ const UserContextProvider: React.FC<{ children: React.ReactNode }> = ({
 	const [user, setUser] = useState<User | null>(null);
 
 	useEffect(() => {
-		socket.on(Messages.USER, (user: User) => {
+		socket.on(Messages.USER, (user) => {
 			setUser(user);
 		});
 

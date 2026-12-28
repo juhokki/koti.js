@@ -15,7 +15,7 @@ const AlarmsContextProvider: React.FC<{ children: React.ReactNode }> = ({
 	const [alarms, setAlarms] = useState<Alarm[] | null>(null);
 
 	useEffect(() => {
-		socket.on(Messages.ALARMS, (alarms: Alarm[]) => {
+		socket.on(Messages.ALARMS, (alarms) => {
 			setAlarms(alarms);
 		});
 

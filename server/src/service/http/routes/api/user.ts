@@ -1,3 +1,7 @@
+import type {
+	SubscribeStatus,
+	WebPushKey
+} from "../../../../../../shared/api.ts";
 import { Router, type Request, type Response } from "express";
 import type ServiceLocator from "../../../ServiceLocator.ts";
 import {
@@ -32,7 +36,9 @@ export default function (services: ServiceLocator) {
 
 	// The public key that browsers need for a subscription.
 	router.get("/user/web-push", (req: Request, res: Response) => {
-		res.send({ publicKey: services.getPushApiService().getPublicKey() });
+		res.send({
+			publicKey: services.getPushApiService().getPublicKey()
+		} satisfies WebPushKey);
 	});
 
 	router.put(
@@ -45,7 +51,7 @@ export default function (services: ServiceLocator) {
 					user.username,
 					subscription
 				);
-				res.send({ status: isSubcribed });
+				res.send({ status: isSubcribed } satisfies SubscribeStatus);
 			} catch (e) {
 				logger.error(e, "Failed to get subscription.");
 				res.sendStatus(HTTP_INTERNAL_SERVER_ERROR);

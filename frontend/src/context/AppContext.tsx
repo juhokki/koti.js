@@ -25,7 +25,7 @@ const AppContextProvider: React.FC<{ children: React.ReactNode }> = ({
 			setConnected(false);
 		});
 
-		socket.on(Messages.FAILED_INTEGRATIONS, (names: string[]) => {
+		socket.on(Messages.FAILED_INTEGRATIONS, (names) => {
 			setFailedIntegrations(names);
 		});
 

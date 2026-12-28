@@ -1,3 +1,4 @@
+import type { AppendShoppingListItemsRequest } from "../../../shared/api";
 import AuthUtil from "../util/AuthUtil";
 
 class ShoppingListApi {
@@ -8,7 +9,9 @@ class ShoppingListApi {
 				Authorization: AuthUtil.buildAuthorization(),
 				"Content-Type": "application/json"
 			},
-			body: JSON.stringify({ items })
+			body: JSON.stringify({
+				items
+			} satisfies AppendShoppingListItemsRequest)
 		});
 
 		if (!response.ok) {

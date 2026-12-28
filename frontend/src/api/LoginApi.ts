@@ -1,11 +1,11 @@
-import { LoginToken } from "../interface/User";
+import type { LoginRequest } from "../../../shared/api";
 
 class LoginApi {
-	async login(username: string, password: string): Promise<LoginToken> {
+	async login(username: string, password: string): Promise<string> {
 		const url = "/user/login";
 		const options = {
 			method: "POST",
-			body: JSON.stringify({ username, password }),
+			body: JSON.stringify({ username, password } satisfies LoginRequest),
 			headers: {
 				"Content-Type": "application/json"
 			}

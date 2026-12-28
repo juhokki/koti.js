@@ -8,7 +8,7 @@ import BuildIcon from "@mui/icons-material/Build";
 import SettingsIcon from "@mui/icons-material/Settings";
 import TimerIcon from "@mui/icons-material/Timer";
 import SystemApi from "../../api/SystemApi";
-import { SystemState } from "../../interface/SystemState";
+import { SystemState } from "../../../../shared/api";
 import { AppContext } from "../../context/AppContext";
 
 function formatUptime(uptime: number): string {

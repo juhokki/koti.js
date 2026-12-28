@@ -7,7 +7,7 @@ import type RecipeServiceSettings from "./RecipeServiceSettings.ts";
 import type RecipeConfig from "./RecipeConfig.ts";
 import { readConfigFile, writeConfigFile } from "../../util/FileUtil.ts";
 import logger from "../../util/logger.ts";
-import type ServiceParameter from "../ServiceParameter.ts";
+import type { Parameter } from "../../../../shared/api.ts";
 
 export type RecipeInput = Omit<Recipe, "id" | "owner">;
 
@@ -22,7 +22,7 @@ export default class RecipeService extends ServiceBase {
 		this.recipes = this.readRecipesFromFile();
 	}
 
-	override getParameters(): ServiceParameter[] {
+	override getParameters(): Parameter[] {
 		return [{ name: "Recipes count", value: this.recipes.length }];
 	}
 
