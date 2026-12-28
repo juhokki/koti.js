@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import SaveIcon from "@mui/icons-material/Save";
 import DisabledTooltip from "./DisabledTooltip";
 
@@ -14,10 +15,11 @@ export default function SaveButton({
 	disabledReason,
 	disabled = false
 }: SaveButtonProps) {
+	const { t } = useTranslation();
 	const button = (
 		<button type="submit" disabled={disabled || Boolean(disabledReason)}>
 			<SaveIcon />
-			<span>Tallenna</span>
+			<span>{t("common.save")}</span>
 		</button>
 	);
 	if (!disabledReason) {

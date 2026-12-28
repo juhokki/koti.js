@@ -11,6 +11,7 @@ import {
 	useOutletContext,
 	useParams
 } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import AddIcon from "@mui/icons-material/Add";
 import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
 import CheckIcon from "@mui/icons-material/Check";
@@ -76,6 +77,7 @@ function MeasurementDraftState({
 // Keeps a draft of the measurement while it and its alarms, actions and
 // schedules are edited. The draft is applied to the device draft on accept.
 export function MeasurementDraft() {
+	const { t } = useTranslation();
 	const { measurementId } = useParams();
 	const { draft, setDraft, path, deviceTypes } =
 		useOutletContext<DeviceDraftContext>();
@@ -85,9 +87,12 @@ export function MeasurementDraft() {
 	if (!measurement) {
 		return (
 			<section>
-				<ManagementHeader title="Mittapiste" backPath={path} />
+				<ManagementHeader
+					title={t("measurements.point")}
+					backPath={path}
+				/>
 				<section className="content">
-					<div className="centered">Mittapistettä ei löytynyt.</div>
+					<div className="centered">{t("measurements.notFound")}</div>
 				</section>
 			</section>
 		);
@@ -115,6 +120,7 @@ function ItemCard({
 	columns,
 	rows,
 	empty,
+	addLabel,
 	editLabel,
 	onEdit,
 	onAdd
@@ -125,11 +131,13 @@ function ItemCard({
 	// Cells of each row. The first cell is the name of the item.
 	rows: string[][];
 	empty: string;
-	// Accessible label of the edit button, followed by the item name.
-	editLabel: string;
+	// Accessible labels of the buttons.
+	addLabel: string;
+	editLabel: (name: string) => string;
 	onEdit: (index: number) => void;
 	onAdd: () => void;
 }) {
+	const { t } = useTranslation();
 	return (
 		<div className="grid-item full-width">
 			<h3 className="centered underline">
@@ -175,13 +183,13 @@ function ItemCard({
 								<td className="narrow-cell">
 									<button
 										type="button"
-										aria-label={`${editLabel} ${cells[0] ?? ""}`}
+										aria-label={editLabel(cells[0] ?? "")}
 										onClick={() => {
 											onEdit(index);
 										}}
 									>
 										<EditIcon />
-										<span>Muokkaa</span>
+										<span>{t("common.edit")}</span>
 									</button>
 								</td>
 							</tr>
@@ -190,13 +198,9 @@ function ItemCard({
 				</table>
 			)}
 			<div className="buttons">
-				<button
-					type="button"
-					aria-label={`Lisää ${title.toLowerCase()}`}
-					onClick={onAdd}
-				>
+				<button type="button" aria-label={addLabel} onClick={onAdd}>
 					<AddIcon />
-					<span>Lisää</span>
+					<span>{t("common.add")}</span>
 				</button>
 			</div>
 		</div>
@@ -204,6 +208,7 @@ function ItemCard({
 }
 
 export default function MeasurementEdit() {
+	const { t } = useTranslation();
 	const {
 		measurement,
 		setMeasurement,
@@ -221,7 +226,7 @@ export default function MeasurementEdit() {
 	const save = () => {
 		const name = measurement.name.trim();
 		if (!name) {
-			setError("Nimi on pakollinen.");
+			setError(t("common.nameRequired"));
 			return;
 		}
 		setDevice((current) => ({
@@ -256,7 +261,7 @@ export default function MeasurementEdit() {
 					<div className="grid-item full-width">
 						<h3 className="centered underline">
 							<InfoIcon />
-							<span>Tiedot</span>
+							<span>{t("common.details")}</span>
 						</h3>
 						{error && (
 							<div role="alert" className="message error">
@@ -269,7 +274,10 @@ export default function MeasurementEdit() {
 									id={`${formId}-id`}
 									value={measurement.id}
 								/>
-								<FormRow id={`${formId}-name`} label="Nimi">
+								<FormRow
+									id={`${formId}-name`}
+									label={t("common.name")}
+								>
 									<input
 										id={`${formId}-name`}
 										type="text"
@@ -285,7 +293,7 @@ export default function MeasurementEdit() {
 								{canControl && (
 									<FormRow
 										id={`${formId}-controllable`}
-										label="Ohjattava"
+										label={t("measurements.controllable")}
 									>
 										<Switch
 											id={`${formId}-controllable`}
@@ -302,32 +310,32 @@ export default function MeasurementEdit() {
 								)}
 								<Property
 									id={`${formId}-icon`}
-									label="Kuvake"
+									label={t("common.icon")}
 									value={measurement.icon}
 								/>
 								<Property
 									id={`${formId}-type`}
-									label="Tyyppi"
+									label={t("common.type")}
 									value={measurement.type}
 								/>
 								<Property
 									id={`${formId}-unit`}
-									label="Yksikkö"
+									label={t("common.unit")}
 									value={measurement.unit}
 								/>
 								<Property
 									id={`${formId}-min`}
-									label="Minimi"
+									label={t("measurements.min")}
 									value={measurement.min?.toString() ?? ""}
 								/>
 								<Property
 									id={`${formId}-max`}
-									label="Maksimi"
+									label={t("measurements.max")}
 									value={measurement.max?.toString() ?? ""}
 								/>
 								<Property
 									id={`${formId}-steps`}
-									label="Askeleet"
+									label={t("measurements.steps")}
 									value={measurement.steps?.join(", ") ?? ""}
 								/>
 							</tbody>
@@ -335,15 +343,20 @@ export default function MeasurementEdit() {
 					</div>
 					<ItemCard
 						icon={<NotificationsIcon />}
-						title="Hälytykset"
-						columns={["Nimi", "Tyyppi", "Raja-arvo"]}
+						title={t("alarms.title")}
+						columns={[
+							t("common.name"),
+							t("common.type"),
+							t("alarms.limit")
+						]}
 						rows={measurement.alarms.map((alarm) => [
 							alarm.name,
-							alarmTypeLabels[alarm.type],
+							t(alarmTypeLabels[alarm.type]),
 							String(alarm.limit)
 						])}
-						empty="Ei hälytyksiä."
-						editLabel="Muokkaa hälytystä"
+						empty={t("alarms.empty")}
+						addLabel={t("alarms.add")}
+						editLabel={(name) => t("alarms.edit", { name })}
 						onEdit={(index) => {
 							open(`${path}/alarms/${String(index)}`);
 						}}
@@ -353,14 +366,15 @@ export default function MeasurementEdit() {
 					/>
 					<ItemCard
 						icon={<AutoAwesomeIcon />}
-						title="Toiminnot"
-						columns={["Nimi", "Laukaisin"]}
+						title={t("actions.title")}
+						columns={[t("common.name"), t("actions.trigger")]}
 						rows={measurement.actions.map((action) => [
 							action.name,
-							triggerLabels[action.trigger]
+							t(triggerLabels[action.trigger])
 						])}
-						empty="Ei toimintoja."
-						editLabel="Muokkaa toimintoa"
+						empty={t("actions.empty")}
+						addLabel={t("actions.add")}
+						editLabel={(name) => t("actions.edit", { name })}
 						onEdit={(index) => {
 							open(`${path}/actions/${String(index)}`);
 						}}
@@ -370,15 +384,20 @@ export default function MeasurementEdit() {
 					/>
 					<ItemCard
 						icon={<ScheduleIcon />}
-						title="Ajastukset"
-						columns={["Nimi", "Ajankohta", "Arvo"]}
+						title={t("schedules.title")}
+						columns={[
+							t("common.name"),
+							t("schedules.time"),
+							t("common.value")
+						]}
 						rows={measurement.schedules.map((schedule) => [
 							schedule.name,
 							getScheduleTime(schedule),
 							String(schedule.value)
 						])}
-						empty="Ei ajastuksia."
-						editLabel="Muokkaa ajastusta"
+						empty={t("schedules.empty")}
+						addLabel={t("schedules.add")}
+						editLabel={(name) => t("schedules.edit", { name })}
 						onEdit={(index) => {
 							open(`${path}/schedules/${String(index)}`);
 						}}
@@ -389,7 +408,7 @@ export default function MeasurementEdit() {
 					<div className="buttons">
 						<button type="submit">
 							<CheckIcon />
-							<span>Hyväksy</span>
+							<span>{t("common.accept")}</span>
 						</button>
 					</div>
 				</form>

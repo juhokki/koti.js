@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Component, type ReactNode } from "react";
 
 interface ErrorBoundaryProps {
@@ -8,6 +9,32 @@ interface ErrorBoundaryProps {
 
 interface ErrorBoundaryState {
 	failed: boolean;
+}
+
+function ViewError() {
+	const { t } = useTranslation();
+	return (
+		<section className="content">
+			<div className="grid">
+				<div
+					role="alert"
+					className="message error grid-item full-width"
+				>
+					{t("common.viewFailed")}
+				</div>
+				<div className="buttons">
+					<button
+						type="button"
+						onClick={() => {
+							window.location.assign("/");
+						}}
+					>
+						<span>{t("common.home")}</span>
+					</button>
+				</div>
+			</div>
+		</section>
+	);
 }
 
 // Shows an error instead of its content when rendering the content fails.
@@ -33,27 +60,6 @@ export default class ErrorBoundary extends Component<
 			return this.props.children;
 		}
 
-		return (
-			<section className="content">
-				<div className="grid">
-					<div
-						role="alert"
-						className="message error grid-item full-width"
-					>
-						Näkymän näyttäminen epäonnistui.
-					</div>
-					<div className="buttons">
-						<button
-							type="button"
-							onClick={() => {
-								window.location.assign("/");
-							}}
-						>
-							<span>Etusivulle</span>
-						</button>
-					</div>
-				</div>
-			</section>
-		);
+		return <ViewError />;
 	}
 }

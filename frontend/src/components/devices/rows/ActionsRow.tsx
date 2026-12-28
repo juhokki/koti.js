@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import useDeviceNavigation from "../../../hooks/useDeviceNavigation";
 import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
 import { Device } from "../../../../../shared/model";
@@ -8,6 +9,7 @@ interface ActionsRowProps {
 }
 
 export default function ActionsRow(props: ActionsRowProps) {
+	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const { devicePath, search } = useDeviceNavigation(props.device.id);
 	const openActions = () => {
@@ -21,12 +23,12 @@ export default function ActionsRow(props: ActionsRowProps) {
 			<th>
 				<div>
 					<AutoAwesomeIcon />
-					<span>Toiminnot</span>
+					<span>{t("actions.title")}</span>
 				</div>
 			</th>
 			<td>
 				<button style={{ margin: 0 }} onClick={openActions}>
-					Avaa
+					{t("common.open")}
 				</button>
 			</td>
 		</tr>

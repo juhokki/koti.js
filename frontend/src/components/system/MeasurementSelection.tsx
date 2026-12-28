@@ -1,5 +1,6 @@
 import { useContext, useId, useState } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import CheckIcon from "@mui/icons-material/Check";
 import Checkbox from "@mui/material/Checkbox";
 import Icon from "@mui/material/Icon";
@@ -45,6 +46,7 @@ function MeasurementCheckbox({
 
 // Selects the measurements of the device draft from its device type.
 export default function MeasurementSelection() {
+	const { t } = useTranslation();
 	const {
 		draft,
 		setDraft,
@@ -74,7 +76,7 @@ export default function MeasurementSelection() {
 		<section>
 			<ManagementHeader
 				icon="speed"
-				title="Mittapisteet"
+				title={t("measurements.title")}
 				backPath={devicePath}
 			/>
 			<section className="content">
@@ -109,7 +111,7 @@ export default function MeasurementSelection() {
 						</h3>
 						{definitions.length === 0 ? (
 							<div className="centered margin-top">
-								Ei mittapisteitä.
+								{t("measurements.empty")}
 							</div>
 						) : (
 							<table className="margin-top">
@@ -125,7 +127,8 @@ export default function MeasurementSelection() {
 													blocker={measurementRemoveBlocker(
 														draft.id,
 														definition.id,
-														assets
+														assets,
+														t
 													)}
 													onChange={(checked) => {
 														toggle(
@@ -166,7 +169,7 @@ export default function MeasurementSelection() {
 					<div className="buttons">
 						<button type="submit">
 							<CheckIcon />
-							<span>Hyväksy</span>
+							<span>{t("common.accept")}</span>
 						</button>
 					</div>
 				</form>

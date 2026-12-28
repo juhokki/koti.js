@@ -1,5 +1,6 @@
 import { useContext, useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import FingerprintIcon from "@mui/icons-material/Fingerprint";
 import TextFieldsIcon from "@mui/icons-material/TextFields";
 import LanguageIcon from "@mui/icons-material/Language";
@@ -9,10 +10,20 @@ import IconAction from "../common/IconAction";
 import NotificationsIcon from "@mui/icons-material/Notifications";
 import AccountCircleOutlinedIcon from "@mui/icons-material/AccountCircleOutlined";
 import ExitToAppOutlinedIcon from "@mui/icons-material/ExitToAppOutlined";
+import MenuItem from "@mui/material/MenuItem";
+import Select from "@mui/material/Select";
 import Switch from "@mui/material/Switch";
 import socket from "../../socket";
 import { UserContext } from "../../context/UserContext";
+import UserApi from "../../api/UserApi";
 import WebPushApi from "../../api/WebPushApi";
+import { Locale } from "../../../../shared/constants";
+
+// Shown in the languages themselves, so that everyone finds their own.
+const languageNames: Record<Locale, string> = {
+	[Locale.Finnish]: "Suomi",
+	[Locale.English]: "English"
+};
 
 const SERVICE_WORKER_TIMEOUT_MS = 10_000;
 
@@ -37,6 +48,7 @@ async function getServiceWorker(): Promise<ServiceWorkerRegistration> {
 }
 
 export default function User() {
+	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const context = useContext(UserContext);
 	const user = context.user;
@@ -45,6 +57,8 @@ export default function User() {
 	const [error, setError] = useState(false);
 	const [publicKey, setPublicKey] = useState("");
 	const [webPushEnabled, setWebPushEnabled] = useState(false);
+	const [savingLocale, setSavingLocale] = useState(false);
+	const [localeError, setLocaleError] = useState(false);
 
 	const goBack = () => {
 		Promise.resolve(navigate("/")).catch(console.log);
@@ -56,6 +70,25 @@ export default function User() {
 		Promise.resolve(navigate("/login", { replace: true })).catch(
 			console.log
 		);
+	};
+	const changeLocale = (locale: Locale) => {
+		if (!user) {
+			return;
+		}
+
+		setSavingLocale(true);
+		setLocaleError(false);
+		UserApi.setLocale(locale)
+			.then(() => {
+				context.setUser({ ...user, locale });
+			})
+			.catch((e: unknown) => {
+				console.log("Failed to change the language.", e);
+				setLocaleError(true);
+			})
+			.finally(() => {
+				setSavingLocale(false);
+			});
 	};
 	const onWebPushToggled = async (checked: boolean) => {
 		setLoading(true);
@@ -131,13 +164,13 @@ export default function User() {
 			<section className="header">
 				<h2>
 					<div className="left">
-						<IconAction label="Takaisin" onClick={goBack}>
+						<IconAction label={t("common.back")} onClick={goBack}>
 							<ChevronLeftIcon />
 						</IconAction>
 					</div>
 					<div>
 						<PersonIcon />
-						<span>Käyttäjä</span>
+						<span>{t("user.title")}</span>
 					</div>
 					<div className="right"></div>
 				</h2>
@@ -147,7 +180,7 @@ export default function User() {
 					<div className="grid-item">
 						<h3 className="centered underline">
 							<NotificationsIcon />
-							<span>Ilmoitukset</span>
+							<span>{t("user.notifications")}</span>
 						</h3>
 						<table className="margin-top">
 							<tbody>
@@ -155,7 +188,9 @@ export default function User() {
 									<th>
 										<div>
 											<FingerprintIcon />
-											<span>Kytke päälle</span>
+											<span>
+												{t("user.enableNotifications")}
+											</span>
 										</div>
 									</th>
 									<td>
@@ -176,19 +211,19 @@ export default function User() {
 						</table>
 						{!supported && (
 							<div className="centered margin-top">
-								Selain ei tue ilmoituksia.
+								{t("user.notificationsUnsupported")}
 							</div>
 						)}
 						{error && (
 							<div role="alert" className="message error">
-								Ilmoitusten asettaminen ei onnistunut.
+								{t("user.notificationsFailed")}
 							</div>
 						)}
 					</div>
 					<div className="grid-item">
 						<h3 className="centered underline">
 							<AccountCircleOutlinedIcon />
-							<span>Käyttäjä</span>
+							<span>{t("user.title")}</span>
 						</h3>
 						<table className="margin-top">
 							<tbody>
@@ -196,7 +231,7 @@ export default function User() {
 									<th>
 										<div>
 											<TextFieldsIcon />
-											<span>Käyttäjänimi</span>
+											<span>{t("user.username")}</span>
 										</div>
 									</th>
 									<td>
@@ -207,11 +242,43 @@ export default function User() {
 									<th>
 										<div>
 											<LanguageIcon />
-											<span>Kieli</span>
+											<span>{t("user.language")}</span>
 										</div>
 									</th>
 									<td>
-										<span>{user.locale}</span>
+										<Select
+											size="small"
+											fullWidth
+											inputProps={{
+												"aria-label": t("user.language")
+											}}
+											value={user.locale}
+											disabled={savingLocale}
+											onChange={(event) => {
+												changeLocale(
+													event.target.value
+												);
+											}}
+										>
+											{Object.values(Locale).map(
+												(locale) => (
+													<MenuItem
+														key={locale}
+														value={locale}
+													>
+														{languageNames[locale]}
+													</MenuItem>
+												)
+											)}
+										</Select>
+										{localeError && (
+											<div
+												role="alert"
+												className="danger-text"
+											>
+												{t("user.languageFailed")}
+											</div>
+										)}
 									</td>
 								</tr>
 								<tr>
@@ -223,7 +290,7 @@ export default function User() {
 												className="danger clickable"
 											>
 												<ExitToAppOutlinedIcon />
-												<span>Kirjaudu ulos</span>
+												<span>{t("user.logout")}</span>
 											</button>
 										</div>
 									</td>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import IconAction from "../common/IconAction";
 import AddShoppingCartIcon from "@mui/icons-material/AddShoppingCart";
@@ -9,9 +10,11 @@ import Select from "@mui/material/Select";
 import RecipesApi from "../../api/RecipesApi";
 import ShoppingListApi from "../../api/ShoppingListApi";
 import { Recipe, RecipeIngredient } from "../../../../shared/model";
-import { UNITS } from "./RecipeEdit";
+import { isRecipeUnit, RecipeUnit } from "../../../../shared/constants";
+import { unitLabel } from "./units";
 
 export default function RecipeShoppingList() {
+	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const { recipeId } = useParams();
 	const [recipe, setRecipe] = useState<Recipe | null>(null);
@@ -77,7 +80,9 @@ export default function RecipeShoppingList() {
 		const items = ingredients
 			.filter((_, i) => selected.has(i))
 			.map((i) =>
-				`${i.amount} ${i.unit} ${i.name}`.replace(/\s+/g, " ").trim()
+				`${i.amount} ${unitLabel(i.unit, t, i.amount)} ${i.name}`
+					.replace(/\s+/g, " ")
+					.trim()
 			);
 
 		setStatus("loading");
@@ -94,13 +99,13 @@ export default function RecipeShoppingList() {
 			<section className="header">
 				<h2>
 					<div className="left">
-						<IconAction label="Takaisin" onClick={goBack}>
+						<IconAction label={t("common.back")} onClick={goBack}>
 							<ChevronLeftIcon />
 						</IconAction>
 					</div>
 					<div>
 						<AddShoppingCartIcon />
-						<span>Lisää ostoslistaan</span>
+						<span>{t("recipes.addToShoppingList")}</span>
 					</div>
 					<div className="right"></div>
 				</h2>
@@ -113,7 +118,7 @@ export default function RecipeShoppingList() {
 						add();
 					}}
 				>
-					{error && <p>Reseptiä ei löytynyt.</p>}
+					{error && <p>{t("recipes.notFound")}</p>}
 					{!recipe && !error && (
 						<div className="loader-container">
 							<div className="loader"></div>
@@ -123,7 +128,7 @@ export default function RecipeShoppingList() {
 						<>
 							{status === "error" && (
 								<div className="message error">
-									Lisääminen epäonnistui.
+									{t("recipes.addFailed")}
 								</div>
 							)}
 							<div className="grid-item full-width">
@@ -147,7 +152,7 @@ export default function RecipeShoppingList() {
 										/>
 										<input
 											type="text"
-											aria-label="Määrä"
+											aria-label={t("recipes.amount")}
 											value={ingredient.amount}
 											onChange={(e) => {
 												update(
@@ -165,7 +170,7 @@ export default function RecipeShoppingList() {
 											size="small"
 											displayEmpty
 											inputProps={{
-												"aria-label": "Yksikkö"
+												"aria-label": t("common.unit")
 											}}
 											value={ingredient.unit}
 											sx={{
@@ -194,27 +199,29 @@ export default function RecipeShoppingList() {
 										>
 											<MenuItem value="">-</MenuItem>
 											{ingredient.unit &&
-												!(
-													UNITS as readonly string[]
-												).includes(ingredient.unit) && (
+												!isRecipeUnit(
+													ingredient.unit
+												) && (
 													<MenuItem
 														value={ingredient.unit}
 													>
 														{ingredient.unit}
 													</MenuItem>
 												)}
-											{UNITS.map((unit) => (
-												<MenuItem
-													key={unit}
-													value={unit}
-												>
-													{unit}
-												</MenuItem>
-											))}
+											{Object.values(RecipeUnit).map(
+												(unit) => (
+													<MenuItem
+														key={unit}
+														value={unit}
+													>
+														{unitLabel(unit, t)}
+													</MenuItem>
+												)
+											)}
 										</Select>
 										<input
 											type="text"
-											aria-label="Nimi"
+											aria-label={t("common.name")}
 											value={ingredient.name}
 											onChange={(e) => {
 												update(
@@ -241,7 +248,7 @@ export default function RecipeShoppingList() {
 										status === "loading"
 									}
 								>
-									<span>Lisää</span>
+									<span>{t("common.add")}</span>
 								</button>
 							</div>
 						</>

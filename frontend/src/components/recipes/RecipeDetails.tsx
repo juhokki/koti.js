@@ -1,5 +1,6 @@
 import { useContext, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import IconAction from "../common/IconAction";
 import RestaurantMenuIcon from "@mui/icons-material/RestaurantMenu";
@@ -9,8 +10,10 @@ import AddShoppingCartIcon from "@mui/icons-material/AddShoppingCart";
 import RecipesApi from "../../api/RecipesApi";
 import { Recipe } from "../../../../shared/model";
 import { UserContext } from "../../context/UserContext";
+import { unitLabel } from "./units";
 
 export default function RecipeDetails() {
+	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const user = useContext(UserContext).user;
 	const { recipeId } = useParams();
@@ -39,7 +42,7 @@ export default function RecipeDetails() {
 				<h2>
 					<div className="left">
 						<IconAction
-							label="Takaisin"
+							label={t("common.back")}
 							onClick={() => {
 								go("/recipes");
 							}}
@@ -49,14 +52,16 @@ export default function RecipeDetails() {
 					</div>
 					<div>
 						<RestaurantMenuIcon />
-						<span>{recipe ? recipe.title : "Resepti"}</span>
+						<span>
+							{recipe ? recipe.title : t("recipes.recipe")}
+						</span>
 					</div>
 					<div className="right"></div>
 				</h2>
 			</section>
 			<section className="content">
 				<div className="grid">
-					{error && <p>Reseptiä ei löytynyt.</p>}
+					{error && <p>{t("recipes.notFound")}</p>}
 					{!recipe && !error && (
 						<div className="loader-container">
 							<div className="loader"></div>
@@ -66,7 +71,7 @@ export default function RecipeDetails() {
 						<>
 							<div className="grid-item full-width">
 								<h3 className="centered underline">
-									Ainesosat
+									{t("recipes.ingredients")}
 								</h3>
 								<ul>
 									{recipe.ingredients.map((ingredient, i) => (
@@ -80,7 +85,11 @@ export default function RecipeDetails() {
 												}}
 											>
 												{ingredient.amount}{" "}
-												{ingredient.unit}
+												{unitLabel(
+													ingredient.unit,
+													t,
+													ingredient.amount
+												)}
 											</span>
 											{ingredient.name}
 										</li>
@@ -89,7 +98,7 @@ export default function RecipeDetails() {
 							</div>
 							<div className="grid-item full-width">
 								<h3 className="centered underline">
-									Valmistus
+									{t("recipes.steps")}
 								</h3>
 								<ol>
 									{recipe.steps.map((step, i) => (
@@ -119,7 +128,9 @@ export default function RecipeDetails() {
 									}}
 								>
 									<AddShoppingCartIcon />
-									<span>Lisää ostoslistaan</span>
+									<span>
+										{t("recipes.addToShoppingList")}
+									</span>
 								</button>
 								{user?.username === recipe.owner && (
 									<>
@@ -132,7 +143,7 @@ export default function RecipeDetails() {
 											}}
 										>
 											<EditIcon />
-											<span>Muokkaa</span>
+											<span>{t("common.edit")}</span>
 										</button>
 										<button
 											type="button"
@@ -144,7 +155,7 @@ export default function RecipeDetails() {
 											}}
 										>
 											<DeleteIcon />
-											<span>Poista</span>
+											<span>{t("common.delete")}</span>
 										</button>
 									</>
 								)}

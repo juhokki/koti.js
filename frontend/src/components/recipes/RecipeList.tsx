@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import IconAction from "../common/IconAction";
 import RestaurantMenuIcon from "@mui/icons-material/RestaurantMenu";
@@ -8,6 +9,7 @@ import RecipesApi from "../../api/RecipesApi";
 import { Recipe } from "../../../../shared/model";
 
 export default function RecipeList() {
+	const { t, i18n } = useTranslation();
 	const navigate = useNavigate();
 	const [recipes, setRecipes] = useState<Recipe[] | null>(null);
 	const [error, setError] = useState(false);
@@ -19,14 +21,16 @@ export default function RecipeList() {
 	useEffect(() => {
 		RecipesApi.getRecipes()
 			.then((r) => {
-				setRecipes(
-					[...r].sort((a, b) => a.title.localeCompare(b.title, "fi"))
-				);
+				setRecipes(r);
 			})
 			.catch(() => {
 				setError(true);
 			});
 	}, []);
+
+	const sortedRecipes = [...(recipes ?? [])].sort((a, b) =>
+		a.title.localeCompare(b.title, i18n.language)
+	);
 
 	return (
 		<section>
@@ -34,7 +38,7 @@ export default function RecipeList() {
 				<h2>
 					<div className="left">
 						<IconAction
-							label="Takaisin"
+							label={t("common.back")}
 							onClick={() => {
 								go("/");
 							}}
@@ -44,14 +48,14 @@ export default function RecipeList() {
 					</div>
 					<div>
 						<RestaurantMenuIcon />
-						<span>Reseptit</span>
+						<span>{t("recipes.title")}</span>
 					</div>
 					<div className="right"></div>
 				</h2>
 			</section>
 			<section className="content">
 				<div className="grid">
-					{error && <p>Reseptien haku epäonnistui.</p>}
+					{error && <p>{t("recipes.fetchFailed")}</p>}
 					{!recipes && !error && (
 						<div className="loader-container">
 							<div className="loader"></div>
@@ -59,10 +63,10 @@ export default function RecipeList() {
 					)}
 					{recipes?.length === 0 && (
 						<div className="grid-item full-width centered">
-							Ei reseptejä.
+							{t("recipes.empty")}
 						</div>
 					)}
-					{recipes?.map((recipe) => (
+					{sortedRecipes.map((recipe) => (
 						<div
 							key={recipe.id}
 							className="grid-item full-width clickable"
@@ -91,7 +95,7 @@ export default function RecipeList() {
 							}}
 						>
 							<AddIcon />
-							<span>Uusi resepti</span>
+							<span>{t("recipes.new")}</span>
 						</button>
 					</div>
 				</div>

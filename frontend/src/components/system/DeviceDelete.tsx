@@ -1,5 +1,6 @@
 import { useContext } from "react";
 import { useOutletContext } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { AssetsContext } from "../../context/AssetsContext";
 import {
 	deviceDeleteBlocker,
@@ -10,23 +11,24 @@ import { useRestartingSave, withoutItem } from "./assetsConfig";
 
 // Devices used in an asset cannot be deleted.
 export default function DeviceDelete() {
+	const { t } = useTranslation();
 	const { draft, version, path, isNew } =
 		useOutletContext<DeviceDraftContext>();
 	const { assets, devices } = useContext(AssetsContext);
 	const save = useRestartingSave(version);
 	const unavailable = isNew
-		? "Laitetta ei löytynyt."
-		: deviceDeleteBlocker(draft.id, assets);
+		? t("devices.notFound")
+		: deviceDeleteBlocker(draft.id, assets, t);
 	return (
 		<DeleteConfirmation
-			title="Poista laite"
+			title={t("devices.delete")}
 			backPath={path}
 			donePath="/system/devices"
 			unavailable={unavailable}
 			onDelete={() => save(withoutItem(devices, draft.id), assets)}
 		>
 			{!unavailable && (
-				<p>Haluatko varmasti poistaa laitteen {draft.name}?</p>
+				<p>{t("devices.confirmDelete", { name: draft.name })}</p>
 			)}
 		</DeleteConfirmation>
 	);

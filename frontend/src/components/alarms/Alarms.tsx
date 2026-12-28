@@ -1,5 +1,6 @@
 import { useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import IconAction from "../common/IconAction";
 import NotificationsIcon from "@mui/icons-material/Notifications";
@@ -9,6 +10,7 @@ import { timeElapsed } from "../../util/TimeUtil";
 const STARTED_AT_COLUMN_MIN_WIDTH = 800;
 
 export default function Alarms() {
+	const { t } = useTranslation();
 	const [showStartedAt, setShowStartedAt] = useState(
 		() => window.innerWidth > STARTED_AT_COLUMN_MIN_WIDTH
 	);
@@ -49,13 +51,13 @@ export default function Alarms() {
 			<section className="header">
 				<h2>
 					<div className="left">
-						<IconAction label="Takaisin" onClick={goBack}>
+						<IconAction label={t("common.back")} onClick={goBack}>
 							<ChevronLeftIcon />
 						</IconAction>
 					</div>
 					<div>
 						<NotificationsIcon />
-						<span>Hälytykset</span>
+						<span>{t("alarms.title")}</span>
 					</div>
 					<div className="right"></div>
 				</h2>
@@ -65,16 +67,18 @@ export default function Alarms() {
 					<div className="grid-item full-width">
 						{alarms.length === 0 && (
 							<div className="centered">
-								Ei aktiivisia hälytyksiä.
+								{t("alarms.noActive")}
 							</div>
 						)}
 						{alarms.length > 0 && (
 							<table>
 								<thead>
 									<tr className="underline">
-										<th>Kohde</th>
-										<th>Hälytys</th>
-										{showStartedAt && <th>Alkanut</th>}
+										<th>{t("alarms.device")}</th>
+										<th>{t("alarms.alarm")}</th>
+										{showStartedAt && (
+											<th>{t("alarms.started")}</th>
+										)}
 									</tr>
 								</thead>
 								<tbody>
@@ -99,7 +103,8 @@ export default function Alarms() {
 												{showStartedAt && (
 													<td>
 														{timeElapsed(
-															alarm.time
+															alarm.time,
+															t
 														)}
 													</td>
 												)}

@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import {
 	useContext,
 	useEffect,
@@ -6,6 +7,7 @@ import {
 	type SetStateAction
 } from "react";
 import { Outlet, useNavigate, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import AddIcon from "@mui/icons-material/Add";
 import EditIcon from "@mui/icons-material/Edit";
 import DevicesIcon from "@mui/icons-material/Devices";
@@ -54,14 +56,14 @@ function assetNames(assets: Asset[]) {
 
 // Why the device cannot be deleted, or "" if it can. Devices used in an asset
 // cannot be deleted.
-export function deviceDeleteBlocker(id: string, assets: Asset[]) {
+export function deviceDeleteBlocker(id: string, assets: Asset[], t: TFunction) {
 	const users = assets.filter(
 		(asset) =>
 			asset.deviceIds.includes(id) ||
 			asset.summary?.devices.some((entry) => entry.deviceId === id)
 	);
 	return users.length > 0
-		? `Laitetta ei voi poistaa, koska se on käytössä kohteissa: ${assetNames(users)}.`
+		? t("devices.inUse", { assets: assetNames(users) })
 		: "";
 }
 
@@ -70,7 +72,8 @@ export function deviceDeleteBlocker(id: string, assets: Asset[]) {
 export function measurementRemoveBlocker(
 	deviceId: string,
 	measurementId: string,
-	assets: Asset[]
+	assets: Asset[],
+	t: TFunction
 ) {
 	const users = assets.filter((asset) =>
 		asset.summary?.devices.some(
@@ -80,23 +83,26 @@ export function measurementRemoveBlocker(
 		)
 	);
 	return users.length > 0
-		? `Mittapiste on käytössä kohteiden yhteenvedossa: ${assetNames(users)}.`
+		? t("measurements.inUse", { assets: assetNames(users) })
 		: "";
 }
 
 function DeviceList({ devices }: { devices: Device[] }) {
+	const { t, i18n } = useTranslation();
 	const navigate = useNavigate();
 	return (
 		<div className="grid-item full-width">
 			<h3 className="centered underline">
 				<DevicesIcon />
-				<span>Laitteet</span>
+				<span>{t("devices.title")}</span>
 			</h3>
 			<table className="margin-top">
 				<thead>
 					<tr className="underline">
-						<th>Laite</th>
-						<th className="hide-on-small-screen">Integraatio</th>
+						<th>{t("devices.device")}</th>
+						<th className="hide-on-small-screen">
+							{t("devices.integration")}
+						</th>
 						<th></th>
 					</tr>
 				</thead>
@@ -104,8 +110,10 @@ function DeviceList({ devices }: { devices: Device[] }) {
 					{[...devices]
 						.sort(
 							(first, second) =>
-								first.name.localeCompare(second.name, "fi") ||
-								first.id.localeCompare(second.id)
+								first.name.localeCompare(
+									second.name,
+									i18n.language
+								) || first.id.localeCompare(second.id)
 						)
 						.map((device) => (
 							<tr key={device.id}>
@@ -121,7 +129,9 @@ function DeviceList({ devices }: { devices: Device[] }) {
 								<td className="narrow-cell">
 									<button
 										type="button"
-										aria-label={`Muokkaa laitetta ${device.name}`}
+										aria-label={t("devices.edit", {
+											name: device.name
+										})}
 										onClick={() => {
 											Promise.resolve(
 												navigate(
@@ -131,7 +141,7 @@ function DeviceList({ devices }: { devices: Device[] }) {
 										}}
 									>
 										<EditIcon />
-										<span>Muokkaa</span>
+										<span>{t("common.edit")}</span>
 									</button>
 								</td>
 							</tr>
@@ -177,6 +187,7 @@ export default function DeviceManagement({
 }: {
 	create?: boolean;
 }) {
+	const { t } = useTranslation();
 	const { devices, loading: devicesLoading } = useContext(AssetsContext);
 	const { deviceId } = useParams();
 	const navigate = useNavigate();
@@ -225,7 +236,11 @@ export default function DeviceManagement({
 		<section>
 			<ManagementHeader
 				icon="devices"
-				title={deviceId || create ? "Laite" : "Laitteet"}
+				title={
+					deviceId || create
+						? t("devices.device")
+						: t("devices.title")
+				}
 				backPath={deviceId || create ? "/system/devices" : "/system"}
 			/>
 			<section className="content">
@@ -235,14 +250,14 @@ export default function DeviceManagement({
 					</div>
 				) : deviceTypesError ? (
 					<div role="alert" className="message error">
-						Laitetyyppien lataaminen epäonnistui.
+						{t("devices.typesFailed")}
 					</div>
 				) : editing ? (
-					<div className="centered">Laitetta ei löytynyt.</div>
+					<div className="centered">{t("devices.notFound")}</div>
 				) : (
 					<>
 						{devices.length === 0 && (
-							<div className="centered">Ei laitteita.</div>
+							<div className="centered">{t("devices.empty")}</div>
 						)}
 						<div className="grid">
 							{devices.length > 0 && (
@@ -258,7 +273,7 @@ export default function DeviceManagement({
 									}}
 								>
 									<AddIcon />
-									<span>Uusi laite</span>
+									<span>{t("devices.new")}</span>
 								</button>
 							</div>
 						</div>

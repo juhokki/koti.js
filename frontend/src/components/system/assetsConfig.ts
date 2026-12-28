@@ -1,5 +1,9 @@
 import { useContext, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import type { TFunction } from "i18next";
+import { useTranslation } from "react-i18next";
+import ConfigError from "../../api/ConfigError";
+import ConflictError from "../../api/ConflictError";
 import SystemApi from "../../api/SystemApi";
 import { AssetsContext } from "../../context/AssetsContext";
 import type { Asset, Device } from "../../../../shared/model";
@@ -84,9 +88,21 @@ export function useRestartingSave(version: string | undefined) {
 	};
 }
 
-// Saves devices and assets and returns to the list. On failure, error is the
-// server's message.
+// Why saving failed, in the language of the UI if the reason is known.
+function getSaveError(e: unknown, t: TFunction): string {
+	if (e instanceof ConflictError) {
+		return t("assets.conflict");
+	}
+	if (e instanceof ConfigError) {
+		return t(`configErrors.${e.code}`, { replace: e.values });
+	}
+	return e instanceof Error ? e.message : String(e);
+}
+
+// Saves devices and assets and returns to the list. On failure, error is a
+// message with the reason.
 export function useSaveAssets(listPath: string, version: string | undefined) {
+	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const saveAndRestart = useRestartingSave(version);
 	const [saving, setSaving] = useState(false);
@@ -100,7 +116,9 @@ export function useSaveAssets(listPath: string, version: string | undefined) {
 		saveAndRestart(devices, assets)
 			.then(() => navigate(listPath))
 			.catch((e: unknown) => {
-				setError(e instanceof Error ? e.message : String(e));
+				setError(
+					t("common.saveFailed", { reason: getSaveError(e, t) })
+				);
 				setSaving(false);
 			});
 	};

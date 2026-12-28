@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import Icon from "@mui/material/Icon";
 import IconAction from "./IconAction";
@@ -14,13 +15,14 @@ export default function ManagementHeader({
 	title,
 	backPath
 }: ManagementHeaderProps) {
+	const { t } = useTranslation();
 	const navigate = useNavigate();
 	return (
 		<section className="header">
 			<h2>
 				<div className="left">
 					<IconAction
-						label="Takaisin"
+						label={t("common.back")}
 						onClick={() => {
 							Promise.resolve(navigate(backPath)).catch(
 								console.log

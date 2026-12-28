@@ -1,5 +1,6 @@
 import { useContext } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import AccountTreeIcon from "@mui/icons-material/AccountTree";
 import Icon from "@mui/material/Icon";
@@ -20,6 +21,7 @@ export const getDeviceAssets = (assets: Asset[], deviceId: string) =>
 	);
 
 export default function DeviceAssets() {
+	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const location = useLocation();
 	const { assets } = useContext(AssetsContext);
@@ -46,7 +48,7 @@ export default function DeviceAssets() {
 			<section className="header">
 				<h2>
 					<div className="left">
-						<IconAction label="Takaisin" onClick={goBack}>
+						<IconAction label={t("common.back")} onClick={goBack}>
 							<ChevronLeftIcon />
 						</IconAction>
 					</div>
@@ -62,11 +64,11 @@ export default function DeviceAssets() {
 					<div className="grid-item full-width">
 						<h3 className="centered underline">
 							<AccountTreeIcon />
-							<span>Kohteet</span>
+							<span>{t("assets.title")}</span>
 						</h3>
 						{deviceAssets.length === 0 && (
 							<div className="centered margin-top">
-								Laite ei ole missään kohteessa.
+								{t("devices.noAssets")}
 							</div>
 						)}
 						{deviceAssets.length > 0 && (
@@ -93,7 +95,12 @@ export default function DeviceAssets() {
 													{path && (
 														<button
 															type="button"
-															aria-label={`Avaa kohde ${asset.name}`}
+															aria-label={t(
+																"assets.open",
+																{
+																	name: asset.name
+																}
+															)}
 															onClick={() => {
 																Promise.resolve(
 																	navigate(
@@ -109,7 +116,7 @@ export default function DeviceAssets() {
 																);
 															}}
 														>
-															Avaa
+															{t("common.open")}
 														</button>
 													)}
 												</td>

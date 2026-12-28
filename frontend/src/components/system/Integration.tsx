@@ -1,5 +1,6 @@
 import { useContext, useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import IconAction from "../common/IconAction";
 import SettingsIcon from "@mui/icons-material/Settings";
@@ -23,6 +24,7 @@ const getParameterUrl = (value: string | number) => {
 };
 
 export default function Integration() {
+	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const { name } = useParams();
 	const { failedIntegrations = [] } = useContext(AppContext);
@@ -67,7 +69,7 @@ export default function Integration() {
 			<section className="header">
 				<h2>
 					<div className="left">
-						<IconAction label="Takaisin" onClick={goBack}>
+						<IconAction label={t("common.back")} onClick={goBack}>
 							<ChevronLeftIcon />
 						</IconAction>
 					</div>
@@ -79,19 +81,17 @@ export default function Integration() {
 			</section>
 			<section className="content">
 				{error || !info ? (
-					<div className="centered">
-						Tietojen hakeminen ei onnistunut.
-					</div>
+					<div className="centered">{t("common.fetchFailed")}</div>
 				) : (
 					<div className="grid">
 						<div className="grid-item">
 							<h3 className="centered underline">
 								<SettingsIcon />
-								<span>Parametrit</span>
+								<span>{t("system.parameters")}</span>
 							</h3>
 							{info.parameters.length === 0 ? (
 								<div className="centered margin-top">
-									Ei parametreja
+									{t("system.noParameters")}
 								</div>
 							) : (
 								<table className="margin-top">
@@ -128,7 +128,9 @@ export default function Integration() {
 																		)
 																	}
 																>
-																	Avaa
+																	{t(
+																		"common.open"
+																	)}
 																</button>
 															) : (
 																String(

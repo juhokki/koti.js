@@ -1,5 +1,6 @@
 import { useContext } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import RoomPreferencesIcon from "@mui/icons-material/RoomPreferences";
 import NotificationsIcon from "@mui/icons-material/Notifications";
 import ShoppingCartIcon from "@mui/icons-material/ShoppingCart";
@@ -11,6 +12,7 @@ import { UserContext } from "../../context/UserContext";
 import { UserRole } from "../../../../shared/constants";
 
 export default function Home() {
+	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const context = useContext(AlarmsContext);
 	const alarms = context.alarms;
@@ -37,7 +39,7 @@ export default function Home() {
 			<div className="grid-item">
 				<h3 onClick={goToAssets} className="centered clickable">
 					<RoomPreferencesIcon />
-					<span>Kodinohjaus</span>
+					<span>{t("home.homeControl")}</span>
 				</h3>
 			</div>
 			<div className="grid-item">
@@ -50,19 +52,19 @@ export default function Home() {
 					}
 				>
 					<NotificationsIcon />
-					<span>Hälytykset</span>
+					<span>{t("alarms.title")}</span>
 				</h3>
 			</div>
 			<div className="grid-item">
 				<h3 onClick={goToShoppingList} className="centered clickable">
 					<ShoppingCartIcon />
-					<span>Ostoslista</span>
+					<span>{t("shoppingList.title")}</span>
 				</h3>
 			</div>
 			<div className="grid-item">
 				<h3 onClick={goToRecipes} className="centered clickable">
 					<RestaurantMenuIcon />
-					<span>Reseptit</span>
+					<span>{t("recipes.title")}</span>
 				</h3>
 			</div>
 			{user?.role === UserRole.Admin && (
@@ -76,7 +78,7 @@ export default function Home() {
 						}
 					>
 						<SettingsIcon />
-						<span>Järjestelmä</span>
+						<span>{t("system.title")}</span>
 					</h3>
 				</div>
 			)}

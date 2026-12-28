@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import IconAction from "../common/IconAction";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
@@ -39,6 +40,7 @@ function getExtraFields(entry: LogEntry): string | undefined {
 }
 
 export default function Logs() {
+	const { t, i18n } = useTranslation();
 	const navigate = useNavigate();
 	const goBack = () => {
 		Promise.resolve(navigate("/system")).catch(console.log);
@@ -94,13 +96,13 @@ export default function Logs() {
 			<section className="header">
 				<h2>
 					<div className="left">
-						<IconAction label="Takaisin" onClick={goBack}>
+						<IconAction label={t("common.back")} onClick={goBack}>
 							<ChevronLeftIcon />
 						</IconAction>
 					</div>
 					<div>
 						<FeedIcon />
-						<span>Loki</span>
+						<span>{t("logs.title")}</span>
 					</div>
 					<div className="right"></div>
 				</h2>
@@ -109,7 +111,7 @@ export default function Logs() {
 				<h2>
 					<div className="left">
 						<IconAction
-							label="Edellinen päivä"
+							label={t("logs.previousDay")}
 							onClick={() => {
 								changeDay(-1);
 							}}
@@ -117,11 +119,11 @@ export default function Logs() {
 							<ChevronLeftIcon />
 						</IconAction>
 					</div>
-					<div>{shortDate(date)}</div>
+					<div>{shortDate(date, i18n.language)}</div>
 					<div className="right">
 						{!isToday && (
 							<IconAction
-								label="Seuraava päivä"
+								label={t("logs.nextDay")}
 								onClick={() => {
 									changeDay(1);
 								}}
@@ -142,7 +144,9 @@ export default function Logs() {
 								key={levelName}
 								type="button"
 								className={enabled ? "" : "inactive"}
-								aria-label={`${levelName} logs`}
+								aria-label={t("logs.showLevel", {
+									level: levelName
+								})}
 								onClick={() => {
 									setLevels((currentLevels) =>
 										enabled
@@ -160,9 +164,7 @@ export default function Logs() {
 					})}
 				</div>
 				{error && (
-					<div className="centered">
-						Tietojen hakeminen ei onnistunut.
-					</div>
+					<div className="centered">{t("common.fetchFailed")}</div>
 				)}
 				<div className="grid">
 					{!loading &&
@@ -170,7 +172,7 @@ export default function Logs() {
 						entries.length === 0 &&
 						levels.length > 0 && (
 							<div className="grid-item full-width centered">
-								Lokimerkintöjä ei löytynyt valituilla ehdoilla.
+								{t("logs.empty")}
 							</div>
 						)}
 					{entries.map((entry, i) => (
@@ -182,7 +184,9 @@ export default function Logs() {
 									padding: "var(--spacing)"
 								}}
 							>
-								<span>{formatTime(entry.time)}</span>
+								<span>
+									{formatTime(entry.time, i18n.language)}
+								</span>
 								<span style={{ marginLeft: "auto" }}>
 									{levelName(entry.level)}
 								</span>
@@ -209,9 +213,7 @@ export default function Logs() {
 					</div>
 				)}
 				{!loading && !error && levels.length === 0 && (
-					<div className="centered">
-						Valitse vähintään yksi lokitaso.
-					</div>
+					<div className="centered">{t("logs.noLevels")}</div>
 				)}
 			</section>
 		</section>

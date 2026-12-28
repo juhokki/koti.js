@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import ConflictError from "../../api/ConflictError";
 import DeleteButton from "./DeleteButton";
 import ManagementHeader from "./ManagementHeader";
@@ -18,7 +19,7 @@ interface DeleteConfirmationProps {
 	loading?: boolean;
 	// Deletes the item. Without it deleting is not available.
 	onDelete?: () => void | Promise<void>;
-	// Shown when onDelete fails.
+	// Shown when onDelete fails. Defaults to a general message.
 	errorMessage?: string;
 }
 
@@ -31,8 +32,9 @@ export default function DeleteConfirmation({
 	unavailable,
 	loading = false,
 	onDelete,
-	errorMessage = "Poistaminen epäonnistui."
+	errorMessage
 }: DeleteConfirmationProps) {
+	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const [deleting, setDeleting] = useState(false);
 	const [error, setError] = useState("");
@@ -51,10 +53,11 @@ export default function DeleteConfirmation({
 			})
 			.catch((e: unknown) => {
 				console.log(e);
+				const message = errorMessage ?? t("common.deleteFailed");
 				setError(
 					e instanceof ConflictError
-						? `${errorMessage} ${e.message}`
-						: errorMessage
+						? `${message} ${t("assets.conflict")}`
+						: message
 				);
 				setDeleting(false);
 			});
@@ -71,7 +74,9 @@ export default function DeleteConfirmation({
 		content = (
 			<div className="grid">
 				<section className="grid-item full-width">
-					<h3 className="centered underline">Vahvista poisto</h3>
+					<h3 className="centered underline">
+						{t("common.confirmDelete")}
+					</h3>
 					{children}
 					{error && (
 						<div role="alert" className="message error">
@@ -84,9 +89,7 @@ export default function DeleteConfirmation({
 					<DeleteButton
 						disabled={deleting}
 						disabledReason={
-							onDelete
-								? undefined
-								: "Poistaminen ei ole vielä käytettävissä."
+							onDelete ? undefined : t("common.deleteUnavailable")
 						}
 						onClick={remove}
 					/>

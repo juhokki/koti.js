@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import IconAction from "../common/IconAction";
 import SettingsIcon from "@mui/icons-material/Settings";
@@ -7,6 +8,7 @@ import SystemApi from "../../api/SystemApi";
 import { ParametersInfo } from "../../../../shared/api";
 
 export default function Service() {
+	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const { name } = useParams();
 	const goBack = () => {
@@ -49,7 +51,7 @@ export default function Service() {
 			<section className="header">
 				<h2>
 					<div className="left">
-						<IconAction label="Takaisin" onClick={goBack}>
+						<IconAction label={t("common.back")} onClick={goBack}>
 							<ChevronLeftIcon />
 						</IconAction>
 					</div>
@@ -61,19 +63,17 @@ export default function Service() {
 			</section>
 			<section className="content">
 				{error || !info ? (
-					<div className="centered">
-						Tietojen hakeminen ei onnistunut.
-					</div>
+					<div className="centered">{t("common.fetchFailed")}</div>
 				) : (
 					<div className="grid">
 						<div className="grid-item">
 							<h3 className="centered underline">
 								<SettingsIcon />
-								<span>Parametrit</span>
+								<span>{t("system.parameters")}</span>
 							</h3>
 							{info.parameters.length === 0 ? (
 								<div className="centered margin-top">
-									Ei parametreja
+									{t("system.noParameters")}
 								</div>
 							) : (
 								<table className="margin-top">

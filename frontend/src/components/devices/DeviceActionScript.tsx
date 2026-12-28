@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import IconAction from "../common/IconAction";
 import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
@@ -9,6 +10,7 @@ import useDevice from "../../hooks/useDevice";
 import ActionsApi from "../../api/ActionsApi";
 
 export default function DeviceActionScript() {
+	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const location = useLocation();
 	const [searchParams] = useSearchParams();
@@ -71,7 +73,7 @@ export default function DeviceActionScript() {
 			<section className="header">
 				<h2>
 					<div className="left">
-						<IconAction label="Takaisin" onClick={goBack}>
+						<IconAction label={t("common.back")} onClick={goBack}>
 							<ChevronLeftIcon />
 						</IconAction>
 					</div>
@@ -87,11 +89,11 @@ export default function DeviceActionScript() {
 					<div className="grid-item full-width">
 						<h3 className="centered underline">
 							<AutoAwesomeIcon />
-							<span>{action?.name ?? "Skripti"}</span>
+							<span>{action?.name ?? t("actions.script")}</span>
 						</h3>
 						{!action && (
 							<div className="centered margin-top">
-								Ei skriptiä.
+								{t("actions.noScript")}
 							</div>
 						)}
 						{action && (
@@ -108,7 +110,7 @@ export default function DeviceActionScript() {
 										disabled={running}
 									>
 										<PlayArrowIcon />
-										<span>Suorita nyt</span>
+										<span>{t("actions.run")}</span>
 									</button>
 								</div>
 								{running && (

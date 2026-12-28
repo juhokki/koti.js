@@ -14,11 +14,16 @@ import { UserRole } from "../../../../shared/constants";
 import type { User } from "../../../../shared/model";
 
 const mockCheckSubscription = vi.hoisted(() => vi.fn());
+const mockSetLocale = vi.hoisted(() => vi.fn());
 const mockGetPublicKey = vi.hoisted(() => vi.fn());
 const mockSubscribe = vi.hoisted(() => vi.fn());
 const mockCancelSubscription = vi.hoisted(() => vi.fn());
 const mockDisconnect = vi.hoisted(() => vi.fn());
 const mockUnsubscribe = vi.hoisted(() => vi.fn().mockResolvedValue(true));
+
+vi.mock("../../../src/api/UserApi", () => ({
+	default: { setLocale: mockSetLocale }
+}));
 
 vi.mock("../../../src/api/WebPushApi", () => ({
 	default: {
@@ -117,7 +122,9 @@ test("Displays user details and enabled status for an existing subscription", as
 	renderUser();
 
 	expect(await screen.findByText("alice")).toBeTruthy();
-	expect(screen.getByText("fi")).toBeTruthy();
+	expect(screen.getByRole("combobox", { name: "Kieli" }).textContent).toBe(
+		"Suomi"
+	);
 	await waitFor(() => {
 		expect(screen.getByRole<HTMLInputElement>("switch").checked).toBe(true);
 	});
@@ -242,4 +249,40 @@ test("Logout clears the user and token and disconnects the socket", async () => 
 	expect(setUser).toHaveBeenCalledWith(null);
 	expect(localStorage.getItem("jwt")).toBeNull();
 	expect(mockDisconnect).toHaveBeenCalledOnce();
+});
+
+function chooseLanguage(name: string) {
+	fireEvent.mouseDown(screen.getByRole("combobox", { name: "Kieli" }));
+	fireEvent.click(screen.getByRole("option", { name }));
+}
+
+test("Changes the language of the user", async () => {
+	vi.unstubAllGlobals();
+	mockSetLocale.mockResolvedValueOnce(undefined);
+	const { setUser } = renderUser();
+
+	chooseLanguage("English");
+
+	await waitFor(() => {
+		expect(setUser).toHaveBeenCalledWith({ ...user, locale: "en" });
+	});
+	expect(mockSetLocale).toHaveBeenCalledWith("en");
+	expect(screen.queryByRole("alert")).toBeNull();
+});
+
+test("Keeps the language when changing it fails", async () => {
+	vi.unstubAllGlobals();
+	vi.spyOn(console, "log").mockImplementation(() => undefined);
+	mockSetLocale.mockRejectedValueOnce(new Error("offline"));
+	const { setUser } = renderUser();
+
+	chooseLanguage("English");
+
+	expect((await screen.findByRole("alert")).textContent).toBe(
+		"Kielen vaihtaminen epäonnistui."
+	);
+	expect(setUser).not.toHaveBeenCalled();
+	expect(screen.getByRole("combobox", { name: "Kieli" }).textContent).toBe(
+		"Suomi"
+	);
 });

@@ -7,6 +7,7 @@ import {
 	screen
 } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
+import i18next from "../../src/i18n";
 import * as Messages from "../../src/constants/Messages";
 import { STATUS_OK } from "../../src/constants/HTTPStatus";
 import {
@@ -332,4 +333,21 @@ test("No restart screen is shown when the server is back before the save is acce
 	emit(Messages.ASSETS, [asset]);
 	fireEvent.click(screen.getByRole("button", { name: "Accept" }));
 	expect(restarting()).toBe("false");
+});
+
+test("The language follows the received user", () => {
+	mockSocketOn.mockImplementation(
+		(event: string, callback: (...args: unknown[]) => void) => {
+			handlers.set(event, callback);
+		}
+	);
+	renderProviders();
+
+	act(() => {
+		handlers.get(Messages.USER)?.({ ...user, locale: "en" });
+	});
+
+	expect(i18next.language).toBe("en");
+	expect(localStorage.getItem("locale")).toBe("en");
+	localStorage.clear();
 });

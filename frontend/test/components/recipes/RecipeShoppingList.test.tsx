@@ -1,6 +1,7 @@
 import { vi, it, expect, afterEach } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { setLanguage } from "../../../src/i18n";
 import RecipeShoppingList from "../../../src/components/recipes/RecipeShoppingList";
 
 afterEach(() => {
@@ -12,8 +13,8 @@ const recipe = {
 	id: "1",
 	title: "Pancakes",
 	ingredients: [
-		{ amount: "2", unit: "dl", name: "flour" },
-		{ amount: "1", unit: "kpl", name: "egg" }
+		{ amount: "2", unit: "deciliter", name: "flour" },
+		{ amount: "1", unit: "piece", name: "egg" }
 	],
 	steps: ["Mix"],
 	owner: "alice"
@@ -79,4 +80,17 @@ it("Shows an error message when adding fails", async () => {
 	fireEvent.click(screen.getByText("Lisää"));
 
 	expect(await screen.findByText("Lisääminen epäonnistui.")).toBeTruthy();
+});
+
+it("Shows and adds the units in English", async () => {
+	setLanguage("en");
+	mockAppendItems.mockResolvedValue(undefined);
+	renderPage();
+
+	await screen.findByDisplayValue("flour");
+	expect(screen.getByText("pcs")).toBeTruthy();
+	fireEvent.click(screen.getByText("Add"));
+
+	expect(mockAppendItems).toHaveBeenCalledWith(["2 dl flour", "1 pcs egg"]);
+	expect(await screen.findByText("shopping list")).toBeTruthy();
 });

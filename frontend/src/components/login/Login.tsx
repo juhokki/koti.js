@@ -1,11 +1,13 @@
 import { SubmitEvent, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import PersonIcon from "@mui/icons-material/Person";
 import LockIcon from "@mui/icons-material/Lock";
 import socket from "../../socket";
 import LoginApi from "../../api/LoginApi";
 
 export default function Login() {
+	const { t } = useTranslation();
 	const [error, setError] = useState(false);
 	const [loading, setLoading] = useState(false);
 	const [username, setUsername] = useState("");
@@ -60,9 +62,7 @@ export default function Login() {
 			</section>
 			<section className="content">
 				{error && (
-					<div className="message error">
-						Kirjautuminen epäonnistui
-					</div>
+					<div className="message error">{t("login.failed")}</div>
 				)}
 				<form className="grid" onSubmit={handleSubmit}>
 					<div className="grid-item">
@@ -78,7 +78,7 @@ export default function Login() {
 									setUsername(e.target.value);
 								}}
 								type="text"
-								placeholder="Käyttäjätunnus"
+								placeholder={t("login.username")}
 								autoComplete="username"
 								style={{ flexGrow: 1, minWidth: 0 }}
 							/>
@@ -95,13 +95,13 @@ export default function Login() {
 									setPassword(e.target.value);
 								}}
 								type="password"
-								placeholder="Salasana"
+								placeholder={t("login.password")}
 								autoComplete="current-password"
 								style={{ flexGrow: 1, minWidth: 0 }}
 							/>
 						</div>
 						<div className="buttons">
-							<button type="submit">Kirjaudu</button>
+							<button type="submit">{t("login.submit")}</button>
 						</div>
 					</div>
 				</form>

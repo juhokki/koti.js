@@ -1,5 +1,6 @@
 import { useContext } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import IconAction from "../common/IconAction";
 import NotificationsIcon from "@mui/icons-material/Notifications";
@@ -10,6 +11,7 @@ import { timeElapsed } from "../../util/TimeUtil";
 import { alarmTypeLabels } from "../system/MeasurementItemEdit";
 
 export default function DeviceAlarms() {
+	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const location = useLocation();
 	const { device, devicePath, returnPath } = useDevice();
@@ -38,7 +40,7 @@ export default function DeviceAlarms() {
 			<section className="header">
 				<h2>
 					<div className="left">
-						<IconAction label="Takaisin" onClick={goBack}>
+						<IconAction label={t("common.back")} onClick={goBack}>
 							<ChevronLeftIcon />
 						</IconAction>
 					</div>
@@ -54,28 +56,28 @@ export default function DeviceAlarms() {
 					<div className="grid-item full-width">
 						<h3 className="centered underline">
 							<NotificationsIcon />
-							<span>Hälytykset</span>
+							<span>{t("alarms.title")}</span>
 						</h3>
 						{measurements.length === 0 && (
 							<div className="centered margin-top">
-								Ei hälytyksiä.
+								{t("alarms.empty")}
 							</div>
 						)}
 						{measurements.length > 0 && (
 							<table className="margin-top">
 								<thead>
 									<tr className="underline">
-										<th>Hälytys</th>
+										<th>{t("alarms.alarm")}</th>
 										<th className="hide-on-small-screen">
-											Mittaus
+											{t("measurements.measurement")}
 										</th>
 										<th className="hide-on-small-screen">
-											Tyyppi
+											{t("common.type")}
 										</th>
 										<th className="hide-on-small-screen">
-											Raja-arvo
+											{t("alarms.limit")}
 										</th>
-										<th>Tila</th>
+										<th>{t("alarms.state")}</th>
 									</tr>
 								</thead>
 								<tbody>
@@ -99,19 +101,27 @@ export default function DeviceAlarms() {
 														{measurement.name}
 													</td>
 													<td className="hide-on-small-screen">
-														{
+														{t(
 															alarmTypeLabels[
 																alarm.type
 															]
-														}
+														)}
 													</td>
 													<td className="hide-on-small-screen">
 														{alarm.limit}
 													</td>
 													<td>
 														{active
-															? `Alkanut ${timeElapsed(active.time)}`
-															: "OK"}
+															? t(
+																	"alarms.startedAgo",
+																	{
+																		time: timeElapsed(
+																			active.time,
+																			t
+																		)
+																	}
+																)
+															: t("alarms.ok")}
 													</td>
 												</tr>
 											);

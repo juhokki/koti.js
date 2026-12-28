@@ -1,5 +1,7 @@
+import type { TFunction } from "i18next";
 import { useContext, useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import AccountTreeIcon from "@mui/icons-material/AccountTree";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import IconAction from "../common/IconAction";
@@ -11,7 +13,7 @@ import SystemApi from "../../api/SystemApi";
 import { SystemState } from "../../../../shared/api";
 import { AppContext } from "../../context/AppContext";
 
-function formatUptime(uptime: number): string {
+function formatUptime(uptime: number, t: TFunction): string {
 	const totalSeconds = Math.floor(uptime);
 	const days = Math.floor(totalSeconds / 86400);
 	const hours = Math.floor((totalSeconds % 86400) / 3600);
@@ -21,18 +23,23 @@ function formatUptime(uptime: number): string {
 		.map((value) => String(value).padStart(2, "0"))
 		.join(":");
 
-	return days > 0 ? `${String(days)} pv ${time}` : time;
+	return days > 0 ? t("system.uptimeDays", { days, time }) : time;
 }
 
-function formatFreeDiskPercentage(free: number, size: number): string {
+function formatFreeDiskPercentage(
+	free: number,
+	size: number,
+	t: TFunction
+): string {
 	if (size <= 0) {
-		return "Ei saatavilla";
+		return t("system.notAvailable");
 	}
 
 	return `${String(Math.round((free / size) * 100))} %`;
 }
 
 export default function System() {
+	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const { failedIntegrations = [] } = useContext(AppContext);
 	const goBack = () => {
@@ -86,21 +93,22 @@ export default function System() {
 				<section className="header">
 					<h2>
 						<div className="left">
-							<IconAction label="Takaisin" onClick={goBack}>
+							<IconAction
+								label={t("common.back")}
+								onClick={goBack}
+							>
 								<ChevronLeftIcon />
 							</IconAction>
 						</div>
 						<div>
 							<SettingsIcon />
-							<span>Järjestelmä</span>
+							<span>{t("system.title")}</span>
 						</div>
 						<div className="right"></div>
 					</h2>
 				</section>
 				<section className="content">
-					<div className="centered">
-						Tietojen hakeminen ei onnistunut.
-					</div>
+					<div className="centered">{t("common.fetchFailed")}</div>
 				</section>
 			</section>
 		);
@@ -111,13 +119,13 @@ export default function System() {
 			<section className="header">
 				<h2>
 					<div className="left">
-						<IconAction label="Takaisin" onClick={goBack}>
+						<IconAction label={t("common.back")} onClick={goBack}>
 							<ChevronLeftIcon />
 						</IconAction>
 					</div>
 					<div>
 						<SettingsIcon />
-						<span>Järjestelmä</span>
+						<span>{t("system.title")}</span>
 					</div>
 					<div className="right"></div>
 				</h2>
@@ -127,42 +135,44 @@ export default function System() {
 					<div className="grid-item">
 						<h3 className="centered underline">
 							<TimerIcon />
-							<span>Palvelin</span>
+							<span>{t("system.server")}</span>
 						</h3>
 						<table className="margin-top">
 							<tbody>
 								<tr>
 									<th className="centered">
-										<span>Käynnissä</span>
+										<span>{t("system.uptime")}</span>
 									</th>
 									<td className="centered">
 										<span>
 											{formatUptime(
-												uptime ?? stats.uptime
+												uptime ?? stats.uptime,
+												t
 											)}
 										</span>
 									</td>
 								</tr>
 								<tr>
 									<th className="centered">
-										<span>Levytila vapaana</span>
+										<span>{t("system.freeDisk")}</span>
 									</th>
 									<td className="centered">
 										<span>
 											{formatFreeDiskPercentage(
 												stats.disk.free,
-												stats.disk.size
+												stats.disk.size,
+												t
 											)}
 										</span>
 									</td>
 								</tr>
 								<tr>
 									<th className="centered">
-										<span>Loki</span>
+										<span>{t("logs.title")}</span>
 									</th>
 									<td className="centered">
 										<button
-											aria-label="Avaa lokit"
+											aria-label={t("logs.open")}
 											style={{ margin: 0 }}
 											onClick={() => {
 												Promise.resolve(
@@ -170,7 +180,7 @@ export default function System() {
 												).catch(console.log);
 											}}
 										>
-											Avaa
+											{t("common.open")}
 										</button>
 									</td>
 								</tr>
@@ -180,12 +190,12 @@ export default function System() {
 					<div className="grid-item">
 						<h3 className="centered underline">
 							<AccountTreeIcon />
-							<span>Kohteiden hallinta</span>
+							<span>{t("system.assetManagement")}</span>
 						</h3>
 						<table className="margin-top">
 							<tbody>
 								<tr>
-									<th>Kohteet</th>
+									<th>{t("assets.title")}</th>
 									<td>
 										<button
 											type="button"
@@ -195,14 +205,14 @@ export default function System() {
 													navigate("/system/assets")
 												).catch(console.log);
 											}}
-											aria-label="Avaa kohteet"
+											aria-label={t("system.openAssets")}
 										>
-											Avaa
+											{t("common.open")}
 										</button>
 									</td>
 								</tr>
 								<tr>
-									<th>Laitteet</th>
+									<th>{t("devices.title")}</th>
 									<td>
 										<button
 											type="button"
@@ -212,9 +222,9 @@ export default function System() {
 													navigate("/system/devices")
 												).catch(console.log);
 											}}
-											aria-label="Avaa laitteet"
+											aria-label={t("system.openDevices")}
 										>
-											Avaa
+											{t("common.open")}
 										</button>
 									</td>
 								</tr>
@@ -230,7 +240,7 @@ export default function System() {
 							}
 						>
 							<ExtensionIcon />
-							<span>Integraatiot</span>
+							<span>{t("system.integrations")}</span>
 						</h3>
 						<table className="margin-top">
 							<tbody>
@@ -263,7 +273,7 @@ export default function System() {
 													).catch(console.log);
 												}}
 											>
-												Avaa
+												{t("common.open")}
 											</button>
 										</td>
 									</tr>
@@ -274,7 +284,7 @@ export default function System() {
 					<div className="grid-item">
 						<h3 className="centered underline">
 							<BuildIcon />
-							<span>Palvelut</span>
+							<span>{t("system.services")}</span>
 						</h3>
 						<table className="margin-top">
 							<tbody>
@@ -307,7 +317,7 @@ export default function System() {
 													).catch(console.log);
 												}}
 											>
-												Avaa
+												{t("common.open")}
 											</button>
 										</td>
 									</tr>

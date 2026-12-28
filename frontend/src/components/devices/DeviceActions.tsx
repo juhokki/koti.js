@@ -1,4 +1,6 @@
+import type { ParseKeys } from "i18next";
 import { useLocation, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import IconAction from "../common/IconAction";
 import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
@@ -6,12 +8,14 @@ import Icon from "@mui/material/Icon";
 import useDevice from "../../hooks/useDevice";
 import { ActionTrigger } from "../../../../shared/constants";
 
-export const triggerLabels: Record<ActionTrigger, string> = {
-	[ActionTrigger.OnChange]: "Arvon muuttuessa",
-	[ActionTrigger.OnInitialValue]: "Alkuarvon saapuessa"
+// Translation keys of the texts.
+export const triggerLabels: Record<ActionTrigger, ParseKeys> = {
+	[ActionTrigger.OnChange]: "actions.onChange",
+	[ActionTrigger.OnInitialValue]: "actions.onInitialValue"
 };
 
 export default function DeviceActions() {
+	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const location = useLocation();
 	const { device, devicePath, returnPath } = useDevice();
@@ -48,7 +52,7 @@ export default function DeviceActions() {
 			<section className="header">
 				<h2>
 					<div className="left">
-						<IconAction label="Takaisin" onClick={goBack}>
+						<IconAction label={t("common.back")} onClick={goBack}>
 							<ChevronLeftIcon />
 						</IconAction>
 					</div>
@@ -65,10 +69,10 @@ export default function DeviceActions() {
 						<div className="grid-item full-width">
 							<h3 className="centered underline">
 								<AutoAwesomeIcon />
-								<span>Toiminnot</span>
+								<span>{t("actions.title")}</span>
 							</h3>
 							<div className="centered margin-top">
-								Ei toimintoja.
+								{t("actions.empty")}
 							</div>
 						</div>
 					)}
@@ -85,17 +89,23 @@ export default function DeviceActions() {
 								<table className="margin-top">
 									<tbody>
 										<tr>
-											<th>Mittaus</th>
+											<th>
+												{t("measurements.measurement")}
+											</th>
 											<td>{measurement.name}</td>
 										</tr>
 										<tr>
-											<th>Laukaisin</th>
+											<th>{t("actions.trigger")}</th>
 											<td>
-												{triggerLabels[action.trigger]}
+												{t(
+													triggerLabels[
+														action.trigger
+													]
+												)}
 											</td>
 										</tr>
 										<tr>
-											<th>Skripti</th>
+											<th>{t("actions.script")}</th>
 											<td>
 												<button
 													onClick={() => {
@@ -105,7 +115,7 @@ export default function DeviceActions() {
 														);
 													}}
 												>
-													Näytä
+													{t("actions.show")}
 												</button>
 											</td>
 										</tr>

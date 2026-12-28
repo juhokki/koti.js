@@ -1,5 +1,6 @@
 import { PointerEvent, SubmitEvent, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import IconAction from "../common/IconAction";
 import RestaurantMenuIcon from "@mui/icons-material/RestaurantMenu";
@@ -11,19 +12,9 @@ import MenuItem from "@mui/material/MenuItem";
 import Select from "@mui/material/Select";
 import RecipesApi from "../../api/RecipesApi";
 import { RecipeIngredient } from "../../../../shared/model";
+import { RecipeUnit } from "../../../../shared/constants";
+import { unitLabel } from "./units";
 
-export const UNITS = [
-	"g",
-	"kg",
-	"dl",
-	"l",
-	"tl",
-	"rkl",
-	"%",
-	"kpl",
-	"prk",
-	"ps"
-] as const;
 const DEFAULT_UNIT = "";
 
 interface IngredientDraft {
@@ -39,6 +30,7 @@ const emptyIngredient: IngredientDraft = {
 };
 
 export default function RecipeEdit() {
+	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const { recipeId } = useParams();
 	const [title, setTitle] = useState("");
@@ -158,7 +150,7 @@ export default function RecipeEdit() {
 				<h2>
 					<div className="left">
 						<IconAction
-							label="Takaisin"
+							label={t("common.back")}
 							onClick={() => {
 								go(
 									recipeId
@@ -173,7 +165,7 @@ export default function RecipeEdit() {
 					<div>
 						<RestaurantMenuIcon />
 						<span>
-							{recipeId ? "Muokkaa reseptiä" : "Uusi resepti"}
+							{recipeId ? t("recipes.edit") : t("recipes.new")}
 						</span>
 					</div>
 					<div className="right"></div>
@@ -189,13 +181,13 @@ export default function RecipeEdit() {
 						<>
 							{error && (
 								<div className="message error">
-									Tallennus epäonnistui.
+									{t("recipes.saveFailed")}
 								</div>
 							)}
 							<input
 								type="text"
 								className="full-width margin-top margin-bottom margin-left margin-right"
-								placeholder="Reseptin nimi"
+								placeholder={t("recipes.name")}
 								value={title}
 								required
 								onChange={(e) => {
@@ -204,7 +196,7 @@ export default function RecipeEdit() {
 							/>
 							<div className="grid-item full-width">
 								<h3 className="centered underline">
-									Ainesosat
+									{t("recipes.ingredients")}
 								</h3>
 								{ingredients.map((ingredient, i) => (
 									<div
@@ -217,7 +209,7 @@ export default function RecipeEdit() {
 									>
 										<input
 											type="text"
-											placeholder="Määrä"
+											placeholder={t("recipes.amount")}
 											value={ingredient.amount}
 											onChange={(e) => {
 												updateIngredient(
@@ -262,18 +254,22 @@ export default function RecipeEdit() {
 											<MenuItem value={DEFAULT_UNIT}>
 												-
 											</MenuItem>
-											{UNITS.map((unit) => (
-												<MenuItem
-													key={unit}
-													value={unit}
-												>
-													{unit}
-												</MenuItem>
-											))}
+											{Object.values(RecipeUnit).map(
+												(unit) => (
+													<MenuItem
+														key={unit}
+														value={unit}
+													>
+														{unitLabel(unit, t)}
+													</MenuItem>
+												)
+											)}
 										</Select>
 										<input
 											type="text"
-											placeholder="Ainesosa"
+											placeholder={t(
+												"recipes.ingredient"
+											)}
 											value={ingredient.name}
 											onChange={(e) => {
 												updateIngredient(
@@ -311,12 +307,12 @@ export default function RecipeEdit() {
 									}}
 								>
 									<AddIcon />
-									<span>Lisää ainesosa</span>
+									<span>{t("recipes.addIngredient")}</span>
 								</button>
 							</div>
 							<div className="grid-item full-width">
 								<h3 className="centered underline">
-									Valmistus
+									{t("recipes.steps")}
 								</h3>
 								{steps.map((step, i) => (
 									<div
@@ -352,7 +348,7 @@ export default function RecipeEdit() {
 										/>
 										<input
 											type="text"
-											placeholder="Vaihe"
+											placeholder={t("recipes.step")}
 											value={step}
 											onChange={(e) => {
 												setSteps(
@@ -388,13 +384,13 @@ export default function RecipeEdit() {
 									}}
 								>
 									<AddIcon />
-									<span>Lisää vaihe</span>
+									<span>{t("recipes.addStep")}</span>
 								</button>
 							</div>
 							<div className="buttons full-width">
 								<button type="submit">
 									<SaveIcon />
-									<span>Tallenna</span>
+									<span>{t("common.save")}</span>
 								</button>
 							</div>
 						</>

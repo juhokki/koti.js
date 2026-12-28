@@ -1,4 +1,5 @@
 import { useLocation, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import IconAction from "../common/IconAction";
 import ScheduleIcon from "@mui/icons-material/Schedule";
@@ -17,6 +18,7 @@ export const getScheduleTime = (schedule: ScheduleConfig) =>
 		: (schedule.options as SuncalcScheduleOptions).property;
 
 export default function DeviceSchedules() {
+	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const location = useLocation();
 	const { device, devicePath, returnPath } = useDevice();
@@ -44,7 +46,7 @@ export default function DeviceSchedules() {
 			<section className="header">
 				<h2>
 					<div className="left">
-						<IconAction label="Takaisin" onClick={goBack}>
+						<IconAction label={t("common.back")} onClick={goBack}>
 							<ChevronLeftIcon />
 						</IconAction>
 					</div>
@@ -60,24 +62,24 @@ export default function DeviceSchedules() {
 					<div className="grid-item full-width">
 						<h3 className="centered underline">
 							<ScheduleIcon />
-							<span>Ajastukset</span>
+							<span>{t("schedules.title")}</span>
 						</h3>
 						{measurements.length === 0 && (
 							<div className="centered margin-top">
-								Ei ajastuksia.
+								{t("schedules.empty")}
 							</div>
 						)}
 						{measurements.length > 0 && (
 							<table className="margin-top">
 								<thead>
 									<tr className="underline">
-										<th>Ajastus</th>
+										<th>{t("schedules.schedule")}</th>
 										<th className="hide-on-small-screen">
-											Mittaus
+											{t("measurements.measurement")}
 										</th>
-										<th>Ajankohta</th>
+										<th>{t("schedules.time")}</th>
 										<th className="hide-on-small-screen">
-											Arvo
+											{t("common.value")}
 										</th>
 									</tr>
 								</thead>

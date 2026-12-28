@@ -1,5 +1,6 @@
 import { useState, useContext, useEffect, SubmitEvent } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import update from "immutability-helper";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import IconAction from "../common/IconAction";
@@ -10,6 +11,7 @@ import { ShoppingListContext } from "../../context/ShoppingListContext";
 import { ShoppingList } from "../../../../shared/model";
 
 export default function ShoppingListView() {
+	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const context = useContext(ShoppingListContext);
 	const shoppingList = context.shoppingList;
@@ -115,13 +117,13 @@ export default function ShoppingListView() {
 			<section className="header">
 				<h2>
 					<div className="left">
-						<IconAction label="Takaisin" onClick={goBack}>
+						<IconAction label={t("common.back")} onClick={goBack}>
 							<ChevronLeftIcon />
 						</IconAction>
 					</div>
 					<div>
 						<ShoppingCartIcon />
-						<span>Ostoslista</span>
+						<span>{t("shoppingList.title")}</span>
 					</div>
 					<div className="right"></div>
 				</h2>
@@ -130,7 +132,7 @@ export default function ShoppingListView() {
 				<div className="grid">
 					{shoppingListItems.length === 0 && (
 						<div className="grid-item full-width centered">
-							Ostoslista on tyhjä.
+							{t("shoppingList.empty")}
 						</div>
 					)}
 					{shoppingListItems.map((item) => (
@@ -160,7 +162,7 @@ export default function ShoppingListView() {
 							role="alert"
 							className="message error grid-item full-width"
 						>
-							Lista oli muuttunut, yritä uudelleen.
+							{t("shoppingList.conflict")}
 						</div>
 					)}
 					<form
@@ -173,7 +175,7 @@ export default function ShoppingListView() {
 								setNewItem(e.target.value);
 							}}
 							type="text"
-							placeholder="Lisää ostettava asia"
+							placeholder={t("shoppingList.addItem")}
 							className="full-width"
 						/>
 					</form>
@@ -185,7 +187,7 @@ export default function ShoppingListView() {
 								className="danger"
 							>
 								<DeleteIcon />
-								<span>Poista ostetut</span>
+								<span>{t("shoppingList.deleteBought")}</span>
 							</button>
 						)}
 					</div>

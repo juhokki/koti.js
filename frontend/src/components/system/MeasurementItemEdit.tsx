@@ -1,5 +1,7 @@
+import type { ParseKeys } from "i18next";
 import { useId, useState, type ReactNode } from "react";
 import { useNavigate, useOutletContext, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import CheckIcon from "@mui/icons-material/Check";
 import InfoIcon from "@mui/icons-material/Info";
 import MenuItem from "@mui/material/MenuItem";
@@ -25,15 +27,16 @@ import DeleteConfirmation from "../common/DeleteConfirmation";
 import FormRow from "../common/FormRow";
 import ManagementHeader from "../common/ManagementHeader";
 
-export const alarmTypeLabels: Record<AlarmType, string> = {
-	[AlarmType.ValueUpperLimit]: "Yläraja",
-	[AlarmType.ValueLowerLimit]: "Alaraja",
-	[AlarmType.Stale]: "Vanhentunut arvo"
+// Translation keys of the texts.
+export const alarmTypeLabels: Record<AlarmType, ParseKeys> = {
+	[AlarmType.ValueUpperLimit]: "alarms.upperLimit",
+	[AlarmType.ValueLowerLimit]: "alarms.lowerLimit",
+	[AlarmType.Stale]: "alarms.stale"
 };
 
-const scheduleTypeLabels: Record<ScheduleType, string> = {
-	[ScheduleType.Cron]: "Cron",
-	[ScheduleType.Suncalc]: "Auringon mukaan"
+const scheduleTypeLabels: Record<ScheduleType, ParseKeys> = {
+	[ScheduleType.Cron]: "schedules.cron",
+	[ScheduleType.Suncalc]: "schedules.suncalc"
 };
 
 // Sun times of suncalc.
@@ -60,36 +63,36 @@ const kinds: Record<
 	ItemKind,
 	{
 		icon: string;
-		title: string;
-		newTitle: string;
-		deleteTitle: string;
-		notFound: string;
-		question: (name: string) => string;
+		title: ParseKeys;
+		newTitle: ParseKeys;
+		deleteTitle: ParseKeys;
+		notFound: ParseKeys;
+		question: `${ItemKind}.confirmDelete`;
 	}
 > = {
 	alarms: {
 		icon: "notifications",
-		title: "Hälytys",
-		newTitle: "Uusi hälytys",
-		deleteTitle: "Poista hälytys",
-		notFound: "Hälytystä ei löytynyt.",
-		question: (name) => `Haluatko varmasti poistaa hälytyksen ${name}?`
+		title: "alarms.alarm",
+		newTitle: "alarms.new",
+		deleteTitle: "alarms.delete",
+		notFound: "alarms.notFound",
+		question: "alarms.confirmDelete"
 	},
 	actions: {
 		icon: "auto_awesome",
-		title: "Toiminto",
-		newTitle: "Uusi toiminto",
-		deleteTitle: "Poista toiminto",
-		notFound: "Toimintoa ei löytynyt.",
-		question: (name) => `Haluatko varmasti poistaa toiminnon ${name}?`
+		title: "actions.action",
+		newTitle: "actions.new",
+		deleteTitle: "actions.delete",
+		notFound: "actions.notFound",
+		question: "actions.confirmDelete"
 	},
 	schedules: {
 		icon: "schedule",
-		title: "Ajastus",
-		newTitle: "Uusi ajastus",
-		deleteTitle: "Poista ajastus",
-		notFound: "Ajastusta ei löytynyt.",
-		question: (name) => `Haluatko varmasti poistaa ajastuksen ${name}?`
+		title: "schedules.schedule",
+		newTitle: "schedules.new",
+		deleteTitle: "schedules.delete",
+		notFound: "schedules.notFound",
+		question: "schedules.confirmDelete"
 	}
 };
 
@@ -153,13 +156,17 @@ function ItemForm({
 	onSubmit: () => void;
 	children: ReactNode;
 }) {
+	const { t } = useTranslation();
 	const kind = kinds[item.kind];
 	if (!item.found) {
 		return (
 			<section>
-				<ManagementHeader title={kind.title} backPath={item.editPath} />
+				<ManagementHeader
+					title={t(kind.title)}
+					backPath={item.editPath}
+				/>
 				<section className="content">
-					<div className="centered">{kind.notFound}</div>
+					<div className="centered">{t(kind.notFound)}</div>
 				</section>
 			</section>
 		);
@@ -170,8 +177,8 @@ function ItemForm({
 				icon={kind.icon}
 				title={
 					item.isNew
-						? kind.newTitle
-						: (item.existing?.name ?? kind.title)
+						? t(kind.newTitle)
+						: (item.existing?.name ?? t(kind.title))
 				}
 				backPath={item.editPath}
 			/>
@@ -186,7 +193,7 @@ function ItemForm({
 					<div className="grid-item full-width">
 						<h3 className="centered underline">
 							<InfoIcon />
-							<span>Tiedot</span>
+							<span>{t("common.details")}</span>
 						</h3>
 						{error && (
 							<div role="alert" className="message error">
@@ -207,7 +214,7 @@ function ItemForm({
 						)}
 						<button type="submit">
 							<CheckIcon />
-							<span>Hyväksy</span>
+							<span>{t("common.accept")}</span>
 						</button>
 					</div>
 				</form>
@@ -288,6 +295,7 @@ function parseNumber(value: string) {
 }
 
 export function AlarmEdit() {
+	const { t } = useTranslation();
 	const item = useItem("alarms");
 	const id = useId();
 	const alarm: AlarmConfig | undefined = item.existing;
@@ -307,11 +315,11 @@ export function AlarmEdit() {
 				const value = parseNumber(limit);
 				const interval = parseNumber(minInterval);
 				if (!name.trim()) {
-					setError("Nimi on pakollinen.");
+					setError(t("common.nameRequired"));
 				} else if (value === undefined) {
-					setError("Raja-arvon on oltava numero.");
+					setError(t("alarms.limitInvalid"));
 				} else if (minInterval.trim() && (interval ?? -1) < 0) {
-					setError("Vähimmäisvälin on oltava vähintään 0.");
+					setError(t("alarms.minIntervalInvalid"));
 				} else {
 					item.save({
 						name: name.trim(),
@@ -324,24 +332,26 @@ export function AlarmEdit() {
 		>
 			<TextRow
 				id={`${id}-name`}
-				label="Nimi"
+				label={t("common.name")}
 				value={name}
 				onChange={setName}
 			/>
 			<SelectRow
 				id={`${id}-type`}
-				label="Tyyppi"
+				label={t("common.type")}
 				value={type}
 				options={Object.values(AlarmType).map((value) => [
 					value,
-					alarmTypeLabels[value]
+					t(alarmTypeLabels[value])
 				])}
 				onChange={setType}
 			/>
 			<TextRow
 				id={`${id}-limit`}
 				label={
-					type === AlarmType.Stale ? "Raja-arvo (ms)" : "Raja-arvo"
+					type === AlarmType.Stale
+						? t("alarms.limitMs")
+						: t("alarms.limit")
 				}
 				type="number"
 				value={limit}
@@ -349,9 +359,9 @@ export function AlarmEdit() {
 			/>
 			<TextRow
 				id={`${id}-min-interval`}
-				label="Ilmoitusten vähimmäisväli (ms)"
+				label={t("alarms.minInterval")}
 				type="number"
-				placeholder="Aina"
+				placeholder={t("alarms.always")}
 				value={minInterval}
 				onChange={setMinInterval}
 			/>
@@ -370,48 +380,38 @@ function scriptError(script: string) {
 	}
 }
 
-// Functions the server gives to action scripts as `this`.
+// Functions the server gives to action scripts as `this`. Translation keys of
+// the call and its description.
 const scriptFunctions = [
-	[
-		"this.getValue(laiteId, mittausId)",
-		"Palauttaa mittauksen viimeisimmän arvon."
-	],
-	["this.controlValue(laiteId, mittausId, arvo)", "Ohjaa mittauksen arvoa."],
-	[
-		"this.sendPushNotification(otsikko, viesti)",
-		"Lähettää ilmoituksen käyttäjille, jotka ovat tilanneet ilmoitukset."
-	],
-	[
-		"this.setDeviceMeasurementDisabledStatus(laiteId, mittausId, poissa)",
-		"Poistaa mittauksen käytöstä (true) tai ottaa sen käyttöön (false)."
-	]
-];
-
-const scriptExample =
-	'this.controlValue("lamppu", "1-6-0", !this.getValue("lamppu", "1-6-0"));';
+	"actions.hint.getValue",
+	"actions.hint.controlValue",
+	"actions.hint.sendPushNotification",
+	"actions.hint.setDisabled"
+] as const;
 
 function ScriptHint({ id }: { id: string }) {
+	const { t } = useTranslation();
 	return (
 		<div id={id} className="hint grid-sub-item">
-			<p>
-				JavaScript-koodi, joka suoritetaan, kun toiminto laukeaa.
-				Käytettävissä olevat funktiot:
-			</p>
+			<p>{t("actions.hint.intro")}</p>
 			<ul>
-				{scriptFunctions.map(([call, description]) => (
-					<li key={call}>
-						<code>{call}</code> {description}
+				{scriptFunctions.map((key) => (
+					<li key={key}>
+						<code>{t(`${key}.call`)}</code>{" "}
+						{t(`${key}.description`)}
 					</li>
 				))}
 			</ul>
 			<p>
-				Esimerkki: <code>{scriptExample}</code>
+				{t("actions.hint.example")}{" "}
+				<code>{t("actions.hint.exampleCode")}</code>
 			</p>
 		</div>
 	);
 }
 
 export function ActionEdit() {
+	const { t } = useTranslation();
 	const item = useItem("actions");
 	const id = useId();
 	const action: ActionConfig | undefined = item.existing;
@@ -427,11 +427,15 @@ export function ActionEdit() {
 			error={error}
 			onSubmit={() => {
 				if (!name.trim()) {
-					setError("Nimi on pakollinen.");
+					setError(t("common.nameRequired"));
 				} else if (!script.trim()) {
-					setError("Skripti on pakollinen.");
+					setError(t("actions.scriptRequired"));
 				} else if (scriptError(script)) {
-					setError(`Skriptissä on virhe: ${scriptError(script)}`);
+					setError(
+						t("actions.scriptInvalid", {
+							error: scriptError(script)
+						})
+					);
 				} else {
 					item.save({ name: name.trim(), trigger, script });
 				}
@@ -439,21 +443,21 @@ export function ActionEdit() {
 		>
 			<TextRow
 				id={`${id}-name`}
-				label="Nimi"
+				label={t("common.name")}
 				value={name}
 				onChange={setName}
 			/>
 			<SelectRow
 				id={`${id}-trigger`}
-				label="Laukaisin"
+				label={t("actions.trigger")}
 				value={trigger}
 				options={Object.values(ActionTrigger).map((value) => [
 					value,
-					triggerLabels[value]
+					t(triggerLabels[value])
 				])}
 				onChange={setTrigger}
 			/>
-			<FormRow id={`${id}-script`} label="Skripti">
+			<FormRow id={`${id}-script`} label={t("actions.script")}>
 				<textarea
 					id={`${id}-script`}
 					rows={10}
@@ -478,6 +482,7 @@ function valueText(value: ValueType | undefined, type: MeasurementType) {
 }
 
 export function ScheduleEdit() {
+	const { t } = useTranslation();
 	const item = useItem("schedules");
 	const id = useId();
 	const schedule: ScheduleConfig | undefined = item.existing;
@@ -502,13 +507,13 @@ export function ScheduleEdit() {
 	const [error, setError] = useState("");
 	const submit = () => {
 		if (!name.trim()) {
-			setError("Nimi on pakollinen.");
+			setError(t("common.nameRequired"));
 			return;
 		}
 		let options: CronScheduleOptions | SuncalcScheduleOptions;
 		if (type === ScheduleType.Cron) {
 			if (!expression.trim()) {
-				setError("Lauseke on pakollinen.");
+				setError(t("schedules.expressionRequired"));
 				return;
 			}
 			options = { expression: expression.trim() };
@@ -516,7 +521,7 @@ export function ScheduleEdit() {
 			const latitude = parseNumber(lat);
 			const longitude = parseNumber(lng);
 			if (latitude === undefined || longitude === undefined) {
-				setError("Leveys- ja pituusasteen on oltava numeroita.");
+				setError(t("schedules.locationInvalid"));
 				return;
 			}
 			options = { lat: latitude, lng: longitude, property };
@@ -527,7 +532,7 @@ export function ScheduleEdit() {
 		} else if (measurementType !== MeasurementType.String) {
 			const number = parseNumber(value);
 			if (number === undefined) {
-				setError("Arvon on oltava numero.");
+				setError(t("schedules.valueInvalid"));
 				return;
 			}
 			scheduled = number;
@@ -538,24 +543,24 @@ export function ScheduleEdit() {
 		<ItemForm item={item} error={error} onSubmit={submit}>
 			<TextRow
 				id={`${id}-name`}
-				label="Nimi"
+				label={t("common.name")}
 				value={name}
 				onChange={setName}
 			/>
 			<SelectRow
 				id={`${id}-type`}
-				label="Tyyppi"
+				label={t("common.type")}
 				value={type}
 				options={Object.values(ScheduleType).map((value) => [
 					value,
-					scheduleTypeLabels[value]
+					t(scheduleTypeLabels[value])
 				])}
 				onChange={setType}
 			/>
 			{type === ScheduleType.Cron ? (
 				<TextRow
 					id={`${id}-expression`}
-					label="Lauseke"
+					label={t("schedules.expression")}
 					value={expression}
 					onChange={setExpression}
 				/>
@@ -563,21 +568,21 @@ export function ScheduleEdit() {
 				<>
 					<SelectRow
 						id={`${id}-property`}
-						label="Ajankohta"
+						label={t("schedules.time")}
 						value={property}
 						options={sunTimes.map((time) => [time, time])}
 						onChange={setProperty}
 					/>
 					<TextRow
 						id={`${id}-lat`}
-						label="Leveysaste"
+						label={t("schedules.latitude")}
 						type="number"
 						value={lat}
 						onChange={setLat}
 					/>
 					<TextRow
 						id={`${id}-lng`}
-						label="Pituusaste"
+						label={t("schedules.longitude")}
 						type="number"
 						value={lng}
 						onChange={setLng}
@@ -587,18 +592,18 @@ export function ScheduleEdit() {
 			{measurementType === MeasurementType.Boolean ? (
 				<SelectRow
 					id={`${id}-value`}
-					label="Arvo"
+					label={t("common.value")}
 					value={value}
 					options={[
-						["true", "Päällä"],
-						["false", "Pois"]
+						["true", t("common.on")],
+						["false", t("common.off")]
 					]}
 					onChange={setValue}
 				/>
 			) : (
 				<TextRow
 					id={`${id}-value`}
-					label="Arvo"
+					label={t("common.value")}
 					type={
 						measurementType === MeasurementType.String
 							? "text"
@@ -613,18 +618,19 @@ export function ScheduleEdit() {
 }
 
 export function MeasurementItemDelete({ kind }: { kind: ItemKind }) {
+	const { t } = useTranslation();
 	const item = useItem(kind);
 	const texts = kinds[kind];
 	return (
 		<DeleteConfirmation
-			title={texts.deleteTitle}
+			title={t(texts.deleteTitle)}
 			backPath={item.itemPath}
 			donePath={item.editPath}
-			unavailable={texts.notFound}
+			unavailable={t(texts.notFound)}
 			onDelete={item.isNew ? undefined : item.remove}
 		>
 			{item.existing && !item.isNew && (
-				<p>{texts.question(item.existing.name)}</p>
+				<p>{t(texts.question, { name: item.existing.name })}</p>
 			)}
 		</DeleteConfirmation>
 	);

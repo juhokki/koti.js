@@ -8,6 +8,7 @@ export default defineConfig((configEnv) =>
 			test: {
 				environment: "jsdom",
 				clearMocks: true,
+				setupFiles: ["test/setup.ts"],
 				coverage: {
 					provider: "istanbul",
 					include: ["src/"]

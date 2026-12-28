@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import MeasurementRow from "../devices/rows/MeasurementRow";
 import { Device, Measurement } from "../../../../shared/model";
 
@@ -12,13 +13,14 @@ interface SummaryViewProps {
 }
 
 export default function SummaryView(props: SummaryViewProps) {
+	const { t } = useTranslation();
 	return (
 		<div className="grid-item">
 			<table>
 				<thead>
 					<tr className="underline">
-						<th>Kohde</th>
-						<th>Arvo</th>
+						<th>{t("assets.summaryItem")}</th>
+						<th>{t("common.value")}</th>
 					</tr>
 				</thead>
 				<tbody>

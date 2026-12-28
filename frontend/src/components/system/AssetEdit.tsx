@@ -1,5 +1,6 @@
 import { useContext, useId, type ReactNode } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import AccountTreeIcon from "@mui/icons-material/AccountTree";
 import ChecklistIcon from "@mui/icons-material/Checklist";
 import DevicesIcon from "@mui/icons-material/Devices";
@@ -33,21 +34,24 @@ function SummaryCard({
 	devices: Device[];
 	onSelect: () => void;
 }) {
+	const { t } = useTranslation();
 	return (
 		<div className="grid-item full-width">
 			<h3 className="centered underline">
 				<SummarizeIcon />
-				<span>Yhteenveto</span>
+				<span>{t("assets.summary")}</span>
 			</h3>
 			{entries.length === 0 ? (
-				<div className="centered margin-top">Ei mittauksia.</div>
+				<div className="centered margin-top">
+					{t("assets.noMeasurements")}
+				</div>
 			) : (
 				<table className="margin-top">
 					<thead>
 						<tr className="underline">
-							<th>Nimi</th>
-							<th>Laite</th>
-							<th>Mittaukset</th>
+							<th>{t("common.name")}</th>
+							<th>{t("devices.device")}</th>
+							<th>{t("assets.measurements")}</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -74,11 +78,11 @@ function SummaryCard({
 			<div className="buttons">
 				<button
 					type="button"
-					aria-label="Valitse yhteenvedon mittaukset"
+					aria-label={t("assets.selectSummary")}
 					onClick={onSelect}
 				>
 					<ChecklistIcon />
-					<span>Valitse</span>
+					<span>{t("common.select")}</span>
 				</button>
 			</div>
 		</div>
@@ -93,6 +97,7 @@ function RelationCard({
 	column,
 	items,
 	empty,
+	selectLabel,
 	onSelect
 }: {
 	icon: ReactNode;
@@ -101,8 +106,11 @@ function RelationCard({
 	column: string;
 	items: { id: string; name: string; icon: string }[];
 	empty: string;
+	// Accessible label of the select button.
+	selectLabel: string;
 	onSelect: () => void;
 }) {
+	const { t } = useTranslation();
 	return (
 		<div className="grid-item full-width">
 			<h3 className="centered underline">
@@ -135,11 +143,11 @@ function RelationCard({
 			<div className="buttons">
 				<button
 					type="button"
-					aria-label={`Valitse ${title.toLowerCase()}`}
+					aria-label={selectLabel}
 					onClick={onSelect}
 				>
 					<ChecklistIcon />
-					<span>Valitse</span>
+					<span>{t("common.select")}</span>
 				</button>
 			</div>
 		</div>
@@ -158,6 +166,7 @@ function resolve(
 }
 
 export default function AssetEdit() {
+	const { t } = useTranslation();
 	const {
 		draft,
 		setDraft,
@@ -173,7 +182,8 @@ export default function AssetEdit() {
 		isNew && draft.name
 			? idError(
 					draft.id,
-					assets.map((asset) => asset.id)
+					assets.map((asset) => asset.id),
+					t
 				)
 			: "";
 	const saving = useSaveAssets("/system/assets", version);
@@ -181,9 +191,10 @@ export default function AssetEdit() {
 		(isNew &&
 			idError(
 				draft.id,
-				assets.map((asset) => asset.id)
+				assets.map((asset) => asset.id),
+				t
 			)) ||
-		(!draft.name && "Nimi on pakollinen.") ||
+		(!draft.name && t("common.nameRequired")) ||
 		"";
 	const open = (path: string) => {
 		Promise.resolve(navigate(path)).catch(console.log);
@@ -193,7 +204,7 @@ export default function AssetEdit() {
 		<section>
 			<ManagementHeader
 				icon={draft.icon}
-				title={isNew ? draft.name || "Uusi kohde" : draft.name}
+				title={isNew ? draft.name || t("assets.new") : draft.name}
 				backPath="/system/assets"
 			/>
 			<section className="content">
@@ -209,7 +220,7 @@ export default function AssetEdit() {
 					<div className="grid-item full-width">
 						<h3 className="centered underline">
 							<InfoIcon />
-							<span>Tiedot</span>
+							<span>{t("common.details")}</span>
 						</h3>
 						{error && (
 							<div role="alert" className="message error">
@@ -219,7 +230,10 @@ export default function AssetEdit() {
 						<table className="margin-top">
 							<tbody>
 								<IdField id={`${id}-id`} value={draft.id} />
-								<FormRow id={`${id}-name`} label="Nimi">
+								<FormRow
+									id={`${id}-name`}
+									label={t("common.name")}
+								>
 									<input
 										id={`${id}-name`}
 										type="text"
@@ -238,7 +252,10 @@ export default function AssetEdit() {
 										}}
 									/>
 								</FormRow>
-								<FormRow id={`${id}-icon`} label="Kuvake">
+								<FormRow
+									id={`${id}-icon`}
+									label={t("common.icon")}
+								>
 									<input
 										id={`${id}-icon`}
 										type="text"
@@ -256,20 +273,22 @@ export default function AssetEdit() {
 					</div>
 					<RelationCard
 						icon={<AccountTreeIcon />}
-						title="Alikohteet"
-						column="Kohde"
+						title={t("assets.links")}
+						column={t("assets.asset")}
 						items={resolve(draft.links, assets)}
-						empty="Ei alikohteita."
+						empty={t("assets.noLinks")}
+						selectLabel={t("assets.selectLinks")}
 						onSelect={() => {
 							open(`${assetPath}/links`);
 						}}
 					/>
 					<RelationCard
 						icon={<DevicesIcon />}
-						title="Laitteet"
-						column="Laite"
+						title={t("devices.title")}
+						column={t("devices.device")}
 						items={resolve(draft.deviceIds, devices)}
-						empty="Ei laitteita."
+						empty={t("devices.empty")}
+						selectLabel={t("assets.selectDevices")}
 						onSelect={() => {
 							open(`${assetPath}/devices`);
 						}}
@@ -286,13 +305,17 @@ export default function AssetEdit() {
 							role="alert"
 							className="message error grid-item full-width"
 						>
-							Tallentaminen epäonnistui: {saving.error}
+							{saving.error}
 						</div>
 					)}
 					<div className="buttons">
 						{!isNew && (
 							<DeleteButton
-								disabledReason={deleteBlocker(draft.id, assets)}
+								disabledReason={deleteBlocker(
+									draft.id,
+									assets,
+									t
+								)}
 								onClick={() => {
 									open(`${assetPath}/delete`);
 								}}

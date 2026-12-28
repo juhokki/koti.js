@@ -1,20 +1,22 @@
+import type { TFunction } from "i18next";
+
 // Validation message for the ID of a new asset or device. The case is kept,
 // since integrations such as Shelly match devices by their own upper case IDs,
 // but IDs that differ only by case are not allowed. "new" is reserved for the
 // creation page.
-export function idError(id: string, existingIds: string[]) {
+export function idError(id: string, existingIds: string[], t: TFunction) {
 	const lowerCaseId = id.toLowerCase();
 	if (!id) {
-		return "ID on pakollinen.";
+		return t("ids.required");
 	}
 	if (!/^[a-z0-9-]+$/i.test(id)) {
-		return "ID:ssä saa olla vain kirjaimia a-z ja A-Z, numeroita ja viivoja (-).";
+		return t("ids.invalid");
 	}
 	if (
 		lowerCaseId === "new" ||
 		existingIds.some((existing) => existing.toLowerCase() === lowerCaseId)
 	) {
-		return "ID on jo käytössä.";
+		return t("ids.inUse");
 	}
 	return "";
 }

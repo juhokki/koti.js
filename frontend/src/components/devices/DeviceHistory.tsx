@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import Icon from "@mui/material/Icon";
@@ -11,6 +12,7 @@ import { DeviceChartData } from "../../interface/DeviceChartData";
 import { getEndOfWeek, getStartOfWeek, shortDate } from "../../util/TimeUtil";
 
 export default function DeviceHistory() {
+	const { t, i18n } = useTranslation();
 	const navigate = useNavigate();
 	const location = useLocation();
 	const { device, devicePath, deviceId, returnPath } = useDevice();
@@ -113,7 +115,7 @@ export default function DeviceHistory() {
 			<section className="header">
 				<h2>
 					<div className="left">
-						<IconAction label="Takaisin" onClick={goBack}>
+						<IconAction label={t("common.back")} onClick={goBack}>
 							<ChevronLeftIcon />
 						</IconAction>
 					</div>
@@ -128,7 +130,7 @@ export default function DeviceHistory() {
 				<h2>
 					<div className="left">
 						<IconAction
-							label="Edellinen viikko"
+							label={t("devices.previousWeek")}
 							onClick={() => {
 								changeWeek(-1);
 							}}
@@ -137,11 +139,12 @@ export default function DeviceHistory() {
 						</IconAction>
 					</div>
 					<div>
-						{shortDate(startDate)} - {shortDate(endDate)}
+						{shortDate(startDate, i18n.language)} -{" "}
+						{shortDate(endDate, i18n.language)}
 					</div>
 					<div className="right">
 						<IconAction
-							label="Seuraava viikko"
+							label={t("devices.nextWeek")}
 							onClick={() => {
 								changeWeek(1);
 							}}
@@ -161,14 +164,14 @@ export default function DeviceHistory() {
 					{!loading && error && (
 						<div className="grid-item full-width">
 							<div className="centered">
-								Tietojen hakeminen ei onnistunut.
+								{t("common.fetchFailed")}
 							</div>
 						</div>
 					)}
 					{!loading && !error && charts.length === 0 && (
 						<div className="grid-item full-width">
 							<div className="centered">
-								Arvoja ei löytynyt haetulla aikavälillä.
+								{t("devices.noValues")}
 							</div>
 						</div>
 					)}

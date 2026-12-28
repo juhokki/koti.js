@@ -18,7 +18,7 @@ vi.mock("../../../src/api/RecipesApi", () => ({
 const savedRecipe = {
 	id: "recipe-1",
 	title: "Soup",
-	ingredients: [{ amount: "1", unit: "l", name: "water" }],
+	ingredients: [{ amount: "1", unit: "liter", name: "water" }],
 	steps: ["Boil"]
 };
 

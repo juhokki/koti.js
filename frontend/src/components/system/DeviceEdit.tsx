@@ -1,5 +1,6 @@
 import { useContext, useId } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import ChecklistIcon from "@mui/icons-material/Checklist";
 import InfoIcon from "@mui/icons-material/Info";
 import EditIcon from "@mui/icons-material/Edit";
@@ -30,6 +31,7 @@ import SaveButton from "../common/SaveButton";
 import { useSaveAssets, withItem } from "./assetsConfig";
 
 export default function DeviceEdit() {
+	const { t } = useTranslation();
 	const {
 		draft,
 		setDraft,
@@ -46,7 +48,8 @@ export default function DeviceEdit() {
 		isNew && (draft.name || draft.id)
 			? idError(
 					draft.id,
-					devices.map((device) => device.id)
+					devices.map((device) => device.id),
+					t
 				)
 			: "";
 	const saving = useSaveAssets("/system/devices", version);
@@ -54,9 +57,10 @@ export default function DeviceEdit() {
 		(isNew &&
 			idError(
 				draft.id,
-				devices.map((device) => device.id)
+				devices.map((device) => device.id),
+				t
 			)) ||
-		(!draft.name && "Nimi on pakollinen.") ||
+		(!draft.name && t("common.nameRequired")) ||
 		"";
 	const definition = findDeviceType(
 		deviceTypes,
@@ -66,7 +70,7 @@ export default function DeviceEdit() {
 	// Measurements used in an asset summary must stay, so the device can only
 	// be changed to a type that has them.
 	const requiredMeasurements = draft.measurements.filter((measurement) =>
-		measurementRemoveBlocker(draft.id, measurement.id, assets)
+		measurementRemoveBlocker(draft.id, measurement.id, assets, t)
 	);
 	const allowedTypes = (integration: IntegrationType) =>
 		(
@@ -90,21 +94,21 @@ export default function DeviceEdit() {
 		(type) => !allowedTypes(draft.integration).includes(type)
 	);
 	// One note below the selects explains their disabled options.
-	const limitedOptions =
+	const limitedHint =
 		integrationsLimited && typesLimited
-			? "integraatiot ja laitetyypit, joissa ne ovat,"
+			? "devices.limitedBoth"
 			: integrationsLimited
-				? "integraatiot, joiden laitetyypeissä ne ovat,"
+				? "devices.limitedIntegrations"
 				: typesLimited
-					? "laitetyypit, joissa ne ovat,"
-					: "";
+					? "devices.limitedTypes"
+					: undefined;
 	const requiredHint =
-		limitedOptions &&
-		`Mittapisteet ${requiredMeasurements
-			.map((measurement) => measurement.name)
-			.join(
-				", "
-			)} ovat käytössä kohteiden yhteenvedossa, joten vain ${limitedOptions} ovat valittavissa.`;
+		limitedHint &&
+		t(limitedHint, {
+			measurements: requiredMeasurements
+				.map((measurement) => measurement.name)
+				.join(", ")
+		});
 	const changeType = (
 		integration: IntegrationType,
 		type: DeviceTypeDefinition | undefined
@@ -120,7 +124,7 @@ export default function DeviceEdit() {
 		<section>
 			<ManagementHeader
 				icon={draft.icon}
-				title={isNew ? draft.name || "Uusi laite" : draft.name}
+				title={isNew ? draft.name || t("devices.new") : draft.name}
 				backPath="/system/devices"
 			/>
 			<section className="content">
@@ -136,7 +140,7 @@ export default function DeviceEdit() {
 					<div className="grid-item full-width">
 						<h3 className="centered underline">
 							<InfoIcon />
-							<span>Tiedot</span>
+							<span>{t("common.details")}</span>
 						</h3>
 						{error && (
 							<div role="alert" className="message error">
@@ -145,7 +149,7 @@ export default function DeviceEdit() {
 						)}
 						{!definition && (
 							<div role="alert" className="message error">
-								Tuntematon laitetyyppi {draft.type}.
+								{t("devices.unknownType", { type: draft.type })}
 							</div>
 						)}
 						<table className="margin-top">
@@ -161,7 +165,10 @@ export default function DeviceEdit() {
 										}
 									})}
 								/>
-								<FormRow id={`${id}-name`} label="Nimi">
+								<FormRow
+									id={`${id}-name`}
+									label={t("common.name")}
+								>
 									<input
 										id={`${id}-name`}
 										type="text"
@@ -186,7 +193,10 @@ export default function DeviceEdit() {
 										}}
 									/>
 								</FormRow>
-								<FormRow id={`${id}-icon`} label="Kuvake">
+								<FormRow
+									id={`${id}-icon`}
+									label={t("common.icon")}
+								>
 									<input
 										id={`${id}-icon`}
 										type="text"
@@ -201,7 +211,7 @@ export default function DeviceEdit() {
 								</FormRow>
 								<FormRow
 									id={`${id}-integration`}
-									label="Integraatio"
+									label={t("devices.integration")}
 								>
 									<Select
 										labelId={`${id}-integration-label`}
@@ -233,7 +243,10 @@ export default function DeviceEdit() {
 										))}
 									</Select>
 								</FormRow>
-								<FormRow id={`${id}-type`} label="Laitetyyppi">
+								<FormRow
+									id={`${id}-type`}
+									label={t("devices.deviceType")}
+								>
 									<Select
 										labelId={`${id}-type-label`}
 										size="small"
@@ -276,25 +289,25 @@ export default function DeviceEdit() {
 					<div className="grid-item full-width">
 						<h3 className="centered underline">
 							<SpeedIcon />
-							<span>Mittapisteet</span>
+							<span>{t("measurements.title")}</span>
 						</h3>
 						{draft.measurements.length === 0 ? (
 							<div className="centered margin-top">
-								Ei mittapisteitä.
+								{t("measurements.empty")}
 							</div>
 						) : (
 							<table className="margin-top">
 								<thead>
 									<tr className="underline">
-										<th>Nimi</th>
+										<th>{t("common.name")}</th>
 										<th className="hide-on-small-screen">
 											ID
 										</th>
 										<th className="hide-on-small-screen">
-											Tyyppi
+											{t("common.type")}
 										</th>
 										<th className="hide-on-small-screen">
-											Yksikkö
+											{t("common.unit")}
 										</th>
 										<th></th>
 									</tr>
@@ -315,7 +328,12 @@ export default function DeviceEdit() {
 											<td className="narrow-cell">
 												<button
 													type="button"
-													aria-label={`Muokkaa mittapistettä ${measurement.name}`}
+													aria-label={t(
+														"measurements.edit",
+														{
+															name: measurement.name
+														}
+													)}
 													onClick={() => {
 														open(
 															`${devicePath}/measurements/${encodeURIComponent(measurement.id)}/edit`
@@ -323,7 +341,9 @@ export default function DeviceEdit() {
 													}}
 												>
 													<EditIcon />
-													<span>Muokkaa</span>
+													<span>
+														{t("common.edit")}
+													</span>
 												</button>
 											</td>
 										</tr>
@@ -334,14 +354,14 @@ export default function DeviceEdit() {
 						<div className="buttons">
 							<button
 								type="button"
-								aria-label="Valitse mittapisteet"
+								aria-label={t("measurements.select")}
 								disabled={!definition}
 								onClick={() => {
 									open(`${devicePath}/measurements`);
 								}}
 							>
 								<ChecklistIcon />
-								<span>Valitse</span>
+								<span>{t("common.select")}</span>
 							</button>
 						</div>
 					</div>
@@ -350,7 +370,7 @@ export default function DeviceEdit() {
 							role="alert"
 							className="message error grid-item full-width"
 						>
-							Tallentaminen epäonnistui: {saving.error}
+							{saving.error}
 						</div>
 					)}
 					<div className="buttons">
@@ -358,7 +378,8 @@ export default function DeviceEdit() {
 							<DeleteButton
 								disabledReason={deviceDeleteBlocker(
 									draft.id,
-									assets
+									assets,
+									t
 								)}
 								onClick={() => {
 									open(`${devicePath}/delete`);

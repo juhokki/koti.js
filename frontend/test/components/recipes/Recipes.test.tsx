@@ -14,7 +14,7 @@ afterEach(cleanup);
 const recipe = {
 	id: "1",
 	title: "Pancakes",
-	ingredients: [{ amount: "2", unit: "dl", name: "flour" }],
+	ingredients: [{ amount: "2", unit: "deciliter", name: "flour" }],
 	steps: ["Mix", "Fry"],
 	owner: "alice"
 };

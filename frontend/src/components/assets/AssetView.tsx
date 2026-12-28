@@ -1,5 +1,6 @@
 import { useContext } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import IconAction from "../common/IconAction";
 import Icon from "@mui/material/Icon";
@@ -9,6 +10,7 @@ import useAssetPath from "../../hooks/useAssetPath";
 import SummaryView from "./SummaryView";
 
 export default function AssetView() {
+	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const location = useLocation();
 	const [searchParams] = useSearchParams();
@@ -33,7 +35,7 @@ export default function AssetView() {
 		);
 	}
 	if (!asset) {
-		return <section className="content">Kohdetta ei löytynyt.</section>;
+		return <section className="content">{t("assets.notFound")}</section>;
 	}
 
 	const links = asset.links
@@ -73,7 +75,7 @@ export default function AssetView() {
 			<section className="header">
 				<h2>
 					<div className="left">
-						<IconAction label="Takaisin" onClick={goBack}>
+						<IconAction label={t("common.back")} onClick={goBack}>
 							<ChevronLeftIcon />
 						</IconAction>
 					</div>

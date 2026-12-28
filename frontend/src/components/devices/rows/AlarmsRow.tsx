@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import useDeviceNavigation from "../../../hooks/useDeviceNavigation";
 import NotificationsIcon from "@mui/icons-material/Notifications";
 import { Device } from "../../../../../shared/model";
@@ -8,6 +9,7 @@ interface AlarmsRowProps {
 }
 
 export default function AlarmsRow(props: AlarmsRowProps) {
+	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const { devicePath, search } = useDeviceNavigation(props.device.id);
 	const openAlarms = () => {
@@ -21,12 +23,12 @@ export default function AlarmsRow(props: AlarmsRowProps) {
 			<th>
 				<div>
 					<NotificationsIcon />
-					<span>Hälytykset</span>
+					<span>{t("alarms.title")}</span>
 				</div>
 			</th>
 			<td>
 				<button style={{ margin: 0 }} onClick={openAlarms}>
-					Avaa
+					{t("common.open")}
 				</button>
 			</td>
 		</tr>

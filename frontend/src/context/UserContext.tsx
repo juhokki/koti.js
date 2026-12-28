@@ -1,6 +1,7 @@
 import React, { createContext, useState, useEffect } from "react";
 import socket from "../socket";
 import * as Messages from "../constants/Messages";
+import { setLanguage } from "../i18n";
 import { User } from "../../../shared/model";
 
 interface UserContextType {
@@ -24,6 +25,14 @@ const UserContextProvider: React.FC<{ children: React.ReactNode }> = ({
 			socket.off(Messages.USER);
 		};
 	});
+
+	// Logging out keeps the language for the login page.
+	const locale = user?.locale;
+	useEffect(() => {
+		if (locale) {
+			setLanguage(locale);
+		}
+	}, [locale]);
 
 	return (
 		<UserContext.Provider value={{ user, setUser }}>

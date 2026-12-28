@@ -1,34 +1,33 @@
-export function timeElapsed(timestamp: number) {
+import type { TFunction } from "i18next";
+import { getDateLocale } from "../i18n";
+
+const MINUTE_MS = 60_000;
+const HOUR_MS = 60 * MINUTE_MS;
+const DAY_MS = 24 * HOUR_MS;
+
+export function timeElapsed(timestamp: number, t: TFunction) {
 	if (timestamp <= 0) {
-		return "Ei arvoa";
+		return t("time.never");
 	}
 
-	const now = Date.now();
-	const elapsed = now - timestamp;
+	const elapsed = Date.now() - timestamp;
 
-	let elapsedString;
-
-	if (elapsed < 60000) {
-		elapsedString = "Hetki sitten";
-	} else if (elapsed < 3600000) {
-		const minutes = Math.floor(elapsed / 60000);
-		elapsedString = `${minutes.toString()} minuutti${minutes > 1 ? "a" : ""} sitten`;
-	} else if (elapsed < 86400000) {
-		const hours = Math.floor(elapsed / 3600000);
-		elapsedString = `${hours.toString()} tunti${hours > 1 ? "a" : ""} sitten`;
-	} else {
-		const days = Math.floor(elapsed / 86400000);
-		elapsedString = `${days.toString()} päivä${days > 1 ? "ä" : ""} sitten`;
+	if (elapsed < MINUTE_MS) {
+		return t("time.justNow");
+	} else if (elapsed < HOUR_MS) {
+		return t("time.minutesAgo", { count: Math.floor(elapsed / MINUTE_MS) });
+	} else if (elapsed < DAY_MS) {
+		return t("time.hoursAgo", { count: Math.floor(elapsed / HOUR_MS) });
 	}
 
-	return elapsedString;
+	return t("time.daysAgo", { count: Math.floor(elapsed / DAY_MS) });
 }
 
-export function shortDate(date: Date) {
-	const day = date.getDate();
-	const month = date.getMonth() + 1;
-
-	return `${day.toString()}.${month.toString()}.`;
+export function shortDate(date: Date, language: string) {
+	return date.toLocaleDateString(getDateLocale(language), {
+		day: "numeric",
+		month: "numeric"
+	});
 }
 
 export function getStartOfDay(date: Date) {
@@ -60,8 +59,8 @@ export function getEndOfWeek(date: Date) {
 	return getEndOfDay(endOfWeek);
 }
 
-export function formatTime(timestamp: number) {
-	return new Date(timestamp).toLocaleTimeString("fi-FI", {
+export function formatTime(timestamp: number, language: string) {
+	return new Date(timestamp).toLocaleTimeString(getDateLocale(language), {
 		hour12: false
 	});
 }

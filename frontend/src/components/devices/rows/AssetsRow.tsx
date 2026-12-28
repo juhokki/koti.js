@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import useDeviceNavigation from "../../../hooks/useDeviceNavigation";
 import AccountTreeIcon from "@mui/icons-material/AccountTree";
 import { Device } from "../../../../../shared/model";
@@ -8,6 +9,7 @@ interface AssetsRowProps {
 }
 
 export default function AssetsRow(props: AssetsRowProps) {
+	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const { devicePath, search } = useDeviceNavigation(props.device.id);
 	const openAssets = () => {
@@ -21,12 +23,12 @@ export default function AssetsRow(props: AssetsRowProps) {
 			<th>
 				<div>
 					<AccountTreeIcon />
-					<span>Kohteet</span>
+					<span>{t("assets.title")}</span>
 				</div>
 			</th>
 			<td>
 				<button style={{ margin: 0 }} onClick={openAssets}>
-					Avaa
+					{t("common.open")}
 				</button>
 			</td>
 		</tr>

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useContext, useState, useEffect } from "react";
 import Slider from "@mui/material/Slider";
 import Switch from "@mui/material/Switch";
@@ -21,6 +22,7 @@ interface ValueViewProps {
 }
 
 export default function ValueView(props: ValueViewProps) {
+	const { t } = useTranslation();
 	const device = props.device;
 	const measurement = props.measurement;
 	const type = measurement.type;
@@ -81,7 +83,7 @@ export default function ValueView(props: ValueViewProps) {
 
 	const failure = failed && (
 		<div className="danger-text" role="alert">
-			Ohjaus epäonnistui
+			{t("devices.controlFailed")}
 		</div>
 	);
 
@@ -94,7 +96,7 @@ export default function ValueView(props: ValueViewProps) {
 	}
 
 	if (!value) {
-		return <span>Ei arvoa</span>;
+		return <span>{t("devices.noValue")}</span>;
 	}
 
 	if (measurement.controllable) {
@@ -151,7 +153,7 @@ export default function ValueView(props: ValueViewProps) {
 								}
 							);
 						}}
-						aria-label="Value slider"
+						aria-label={t("devices.valueSlider")}
 					/>
 					{failure}
 				</>
@@ -188,11 +190,13 @@ export default function ValueView(props: ValueViewProps) {
 				</span>
 			);
 		} else if (type === MeasurementType.Boolean) {
-			return <span>{value.value ? "Päällä" : "Pois"}</span>;
+			return (
+				<span>{value.value ? t("common.on") : t("common.off")}</span>
+			);
 		} else {
 			return <span>{value.value}</span>;
 		}
 	}
 
-	return <span>Puuttuva arvon toteutus!</span>;
+	return <span>{t("devices.unsupportedValue")}</span>;
 }

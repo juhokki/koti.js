@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useContext, useState, useEffect } from "react";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import { ValuesContext } from "../../../context/ValuesContext";
@@ -10,6 +11,7 @@ interface DeviceLastUpdatedRowProps {
 }
 
 export default function DeviceLastUpdatedRow(props: DeviceLastUpdatedRowProps) {
+	const { t } = useTranslation();
 	const device = props.device;
 	const measurements = device.measurements;
 	const valueKeys = measurements.map((measurement) =>
@@ -22,7 +24,7 @@ export default function DeviceLastUpdatedRow(props: DeviceLastUpdatedRowProps) {
 	const [lastUpdated, setLastUpdated] = useState(
 		Math.max(...values.map((value) => value.time))
 	);
-	const timeElapsedString = timeElapsed(lastUpdated);
+	const timeElapsedString = timeElapsed(lastUpdated, t);
 
 	useEffect(() => {
 		const listener = (value: Value) => {
@@ -47,7 +49,7 @@ export default function DeviceLastUpdatedRow(props: DeviceLastUpdatedRowProps) {
 			<th>
 				<div>
 					<RefreshIcon />
-					<span>Päivitetty</span>
+					<span>{t("devices.updated")}</span>
 				</div>
 			</th>
 			<td>

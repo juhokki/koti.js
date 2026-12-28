@@ -1,5 +1,6 @@
 import { useContext, useState } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import AddIcon from "@mui/icons-material/Add";
 import CheckIcon from "@mui/icons-material/Check";
 import DeleteIcon from "@mui/icons-material/Delete";
@@ -52,6 +53,7 @@ export function summaryFrom(rows: Row[]): Summary | null {
 
 // Selects the device measurements shown in the asset summary and their names.
 export default function AssetSummarySelection() {
+	const { t } = useTranslation();
 	const { draft, setDraft, path } = useOutletContext<AssetDraftContext>();
 	const { devices } = useContext(AssetsContext);
 	const navigate = useNavigate();
@@ -86,7 +88,7 @@ export default function AssetSummarySelection() {
 		<section>
 			<ManagementHeader
 				icon="summarize"
-				title="Yhteenveto"
+				title={t("assets.summary")}
 				backPath={path}
 			/>
 			<section className="content">
@@ -102,9 +104,7 @@ export default function AssetSummarySelection() {
 									!row.measurementId
 							)
 						) {
-							setError(
-								"Anna jokaiselle riville nimi, laite ja mittaus."
-							);
+							setError(t("assets.summaryIncomplete"));
 							return;
 						}
 						setDraft((current) => ({
@@ -122,7 +122,7 @@ export default function AssetSummarySelection() {
 						)}
 						{rows.length === 0 ? (
 							<div className="centered margin-top">
-								Ei mittauksia.
+								{t("assets.noMeasurements")}
 							</div>
 						) : (
 							<table>
@@ -135,8 +135,13 @@ export default function AssetSummarySelection() {
 													<div className="field-group">
 														<input
 															type="text"
-															aria-label={`Nimi ${number}`}
-															placeholder="Nimi"
+															aria-label={t(
+																"assets.rowName",
+																{ number }
+															)}
+															placeholder={t(
+																"common.name"
+															)}
 															value={row.name}
 															onChange={(
 																event
@@ -152,7 +157,13 @@ export default function AssetSummarySelection() {
 															<Select
 																size="small"
 																inputProps={{
-																	"aria-label": `Laite ${number}`
+																	"aria-label":
+																		t(
+																			"assets.rowDevice",
+																			{
+																				number
+																			}
+																		)
 																}}
 																value={
 																	row.deviceId
@@ -189,7 +200,13 @@ export default function AssetSummarySelection() {
 															<Select
 																size="small"
 																inputProps={{
-																	"aria-label": `Mittaus ${number}`
+																	"aria-label":
+																		t(
+																			"assets.rowMeasurement",
+																			{
+																				number
+																			}
+																		)
 																}}
 																value={
 																	row.measurementId
@@ -240,7 +257,10 @@ export default function AssetSummarySelection() {
 													<button
 														type="button"
 														className="danger"
-														aria-label={`Poista rivi ${number}`}
+														aria-label={t(
+															"assets.deleteRow",
+															{ number }
+														)}
 														onClick={() => {
 															setRows(
 																rows.filter(
@@ -257,7 +277,9 @@ export default function AssetSummarySelection() {
 														<span className="hide-on-small-screen">
 															<DeleteIcon />
 														</span>
-														<span>Poista</span>
+														<span>
+															{t("common.delete")}
+														</span>
 													</button>
 												</td>
 											</tr>
@@ -284,14 +306,14 @@ export default function AssetSummarySelection() {
 								}}
 							>
 								<AddIcon />
-								<span>Lisää</span>
+								<span>{t("common.add")}</span>
 							</button>
 						</div>
 					</div>
 					<div className="buttons">
 						<button type="submit">
 							<CheckIcon />
-							<span>Hyväksy</span>
+							<span>{t("common.accept")}</span>
 						</button>
 					</div>
 				</form>

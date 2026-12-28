@@ -1,10 +1,13 @@
 import type {
+	ConfigErrorBody,
 	ParametersInfo,
 	SaveAssetsConfigRequest,
 	SystemState,
 	IntegrationDeviceTypes
 } from "../../../shared/api";
 import type { AssetConfig, DeviceConfig } from "../../../shared/config";
+import { isConfigErrorCode } from "../../../shared/constants";
+import ConfigError from "./ConfigError";
 import ConflictError from "./ConflictError";
 import AuthUtil from "../util/AuthUtil";
 
@@ -25,8 +28,8 @@ class SystemApi {
 
 	// Saves all devices and assets. The server restarts to take them into use.
 	// The version is that of the assets the changes are based on. Throws a
-	// ConflictError if they have changed on the server, and otherwise with the
-	// server's message if it rejects them.
+	// ConflictError if they have changed on the server, and a ConfigError if the
+	// server finds an error in them.
 	async saveAssetsConfig(
 		devices: DeviceConfig[],
 		assets: AssetConfig[],
@@ -49,15 +52,20 @@ class SystemApi {
 		const response = await fetch(url, options);
 
 		if (response.status === 409) {
-			throw new ConflictError(
-				"Kohteita tai laitteita on muutettu muualla. Palaa listaan ja avaa muokkaus uudelleen."
-			);
+			throw new ConflictError();
 		}
 
 		if (!response.ok) {
-			const body = (await response.json().catch(() => null)) as {
-				message?: string;
-			} | null;
+			const body = (await response
+				.json()
+				.catch(() => null)) as Partial<ConfigErrorBody> | null;
+			if (isConfigErrorCode(body?.code)) {
+				throw new ConfigError(
+					body.code,
+					body.message ?? body.code,
+					body.values
+				);
+			}
 			throw new Error(
 				body?.message ??
 					`Request failed with status ${String(response.status)}`

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import i18next from "../../src/i18n";
 import AuthUtil from "../../src/util/AuthUtil";
 import CssUtil from "../../src/util/CssUtil";
 import {
@@ -52,23 +53,34 @@ test("Formats elapsed time across all display ranges", () => {
 	vi.useFakeTimers();
 	vi.setSystemTime(now);
 
-	expect(timeElapsed(0)).toBe("Ei arvoa");
-	expect(timeElapsed(now - 30_000)).toBe("Hetki sitten");
-	expect(timeElapsed(now - 60_000)).toBe("1 minuutti sitten");
-	expect(timeElapsed(now - 120_000)).toBe("2 minuuttia sitten");
-	expect(timeElapsed(now - 3_600_000)).toBe("1 tunti sitten");
-	expect(timeElapsed(now - 7_200_000)).toBe("2 tuntia sitten");
-	expect(timeElapsed(now - 86_400_000)).toBe("1 päivä sitten");
-	expect(timeElapsed(now - 172_800_000)).toBe("2 päivää sitten");
+	expect(timeElapsed(0, i18next.t)).toBe("Ei arvoa");
+	expect(timeElapsed(now - 30_000, i18next.t)).toBe("Hetki sitten");
+	expect(timeElapsed(now - 60_000, i18next.t)).toBe("1 minuutti sitten");
+	expect(timeElapsed(now - 120_000, i18next.t)).toBe("2 minuuttia sitten");
+	expect(timeElapsed(now - 3_600_000, i18next.t)).toBe("1 tunti sitten");
+	expect(timeElapsed(now - 7_200_000, i18next.t)).toBe("2 tuntia sitten");
+	expect(timeElapsed(now - 86_400_000, i18next.t)).toBe("1 päivä sitten");
+	expect(timeElapsed(now - 172_800_000, i18next.t)).toBe("2 päivää sitten");
+});
+
+test("Formats elapsed time in English", async () => {
+	const now = new Date(2024, 0, 3, 12).getTime();
+	vi.useFakeTimers();
+	vi.setSystemTime(now);
+	await i18next.changeLanguage("en");
+
+	expect(timeElapsed(now - 30_000, i18next.t)).toBe("Just now");
+	expect(timeElapsed(now - 60_000, i18next.t)).toBe("1 minute ago");
+	expect(timeElapsed(now - 172_800_000, i18next.t)).toBe("2 days ago");
 });
 
 test("Formats short dates and clock times", () => {
 	const date = new Date(2024, 8, 7, 14, 5, 6);
 
-	expect(shortDate(date)).toBe("7.9.");
-	expect(formatTime(date.getTime())).toBe(
-		date.toLocaleTimeString("fi-FI", { hour12: false })
-	);
+	expect(shortDate(date, "fi")).toBe("7.9.");
+	expect(shortDate(date, "en")).toBe("07/09");
+	expect(formatTime(date.getTime(), "fi")).toBe("14.05.06");
+	expect(formatTime(date.getTime(), "en")).toBe("14:05:06");
 });
 
 test("Returns day and month boundaries without mutating the input", () => {

@@ -8,6 +8,8 @@ import {
 	within
 } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
+import i18next from "../../../src/i18n";
+import ConfigError from "../../../src/api/ConfigError";
 import ConflictError from "../../../src/api/ConflictError";
 import Integration from "../../../src/components/system/Integration";
 import Logs from "../../../src/components/system/Logs";
@@ -587,29 +589,38 @@ test("Asset form edits local relationships without mutating the shared catalog a
 	).toBeTruthy();
 });
 
-test("A rejected save shows the server's message and keeps the draft", async () => {
-	mockSaveAssetsConfig.mockRejectedValueOnce(
-		new Error('Device "missing" not found.')
-	);
-	renderManagement("/system/assets/house", [
-		managementAsset("root", ["house"]),
-		managementAsset("house")
-	]);
-	fireEvent.change(screen.getByLabelText("Nimi"), {
-		target: { value: "Draft house" }
-	});
-	fireEvent.click(screen.getByRole("button", { name: "Tallenna" }));
-	expect((await screen.findByRole("alert")).textContent).toBe(
-		'Tallentaminen epäonnistui: Device "missing" not found.'
-	);
-	expect(screen.getByLabelText<HTMLInputElement>("Nimi").value).toBe(
-		"Draft house"
-	);
-	expect(
-		screen.getByRole<HTMLButtonElement>("button", { name: "Tallenna" })
-			.disabled
-	).toBe(false);
-});
+test.each([
+	{
+		error: new ConfigError("deviceNotFound", "Not found.", {
+			device: "missing"
+		}),
+		reason: 'Laitetta "missing" ei löydy.'
+	},
+	{ error: new Error("Disk full"), reason: "Disk full" }
+])(
+	"A rejected save shows $reason and keeps the draft",
+	async ({ error, reason }) => {
+		mockSaveAssetsConfig.mockRejectedValueOnce(error);
+		renderManagement("/system/assets/house", [
+			managementAsset("root", ["house"]),
+			managementAsset("house")
+		]);
+		fireEvent.change(screen.getByLabelText("Nimi"), {
+			target: { value: "Draft house" }
+		});
+		fireEvent.click(screen.getByRole("button", { name: "Tallenna" }));
+		expect((await screen.findByRole("alert")).textContent).toBe(
+			`Tallentaminen epäonnistui: ${reason}`
+		);
+		expect(screen.getByLabelText<HTMLInputElement>("Nimi").value).toBe(
+			"Draft house"
+		);
+		expect(
+			screen.getByRole<HTMLButtonElement>("button", { name: "Tallenna" })
+				.disabled
+		).toBe(false);
+	}
+);
 
 test("A draft is saved with the version it was opened with", async () => {
 	const management = (version: string) => (
@@ -629,7 +640,7 @@ test("A draft is saved with the version it was opened with", async () => {
 			</MemoryRouter>
 		</AssetsContext.Provider>
 	);
-	const conflict = new ConflictError("Changed elsewhere.");
+	const conflict = new ConflictError();
 	vi.spyOn(console, "log").mockImplementation(() => undefined);
 	const { rerender } = render(management("version-1"));
 	rerender(management("version-2"));
@@ -637,7 +648,7 @@ test("A draft is saved with the version it was opened with", async () => {
 	mockSaveAssetsConfig.mockRejectedValueOnce(conflict);
 	fireEvent.click(screen.getByRole("button", { name: "Tallenna" }));
 	expect((await screen.findByRole("alert")).textContent).toBe(
-		"Tallentaminen epäonnistui: Changed elsewhere."
+		"Tallentaminen epäonnistui: Kohteita tai laitteita on muutettu muualla. Palaa listaan ja avaa muokkaus uudelleen."
 	);
 	expect(mockSaveAssetsConfig).toHaveBeenLastCalledWith(
 		expect.any(Array),
@@ -649,7 +660,7 @@ test("A draft is saved with the version it was opened with", async () => {
 	mockSaveAssetsConfig.mockRejectedValueOnce(conflict);
 	fireEvent.click(await screen.findByRole("button", { name: "Poista" }));
 	expect((await screen.findByRole("alert")).textContent).toBe(
-		"Poistaminen epäonnistui. Changed elsewhere."
+		"Poistaminen epäonnistui. Kohteita tai laitteita on muutettu muualla. Palaa listaan ja avaa muokkaus uudelleen."
 	);
 });
 
@@ -2138,7 +2149,7 @@ test("Logs displays fetched entries and refetches when a level changes", async (
 	expect(container.querySelectorAll(".grid-sub-item")).toHaveLength(1);
 	expect(screen.getByText("reading received")).toBeTruthy();
 	expect(mockGetLogs).toHaveBeenCalledTimes(1);
-	fireEvent.click(screen.getByRole("button", { name: "info logs" }));
+	fireEvent.click(screen.getByRole("button", { name: "Näytä taso info" }));
 
 	await waitFor(() => {
 		expect(mockGetLogs).toHaveBeenCalledTimes(2);
@@ -2184,11 +2195,50 @@ test("Logs handles failed requests and empty level selection", async () => {
 		"Lokimerkintöjä ei löytynyt valituilla ehdoilla."
 	);
 	expect(noMessages.closest(".grid-item")).not.toBeNull();
-	fireEvent.click(screen.getByRole("button", { name: "info logs" }));
-	fireEvent.click(screen.getByRole("button", { name: "warn logs" }));
-	fireEvent.click(screen.getByRole("button", { name: "error logs" }));
+	fireEvent.click(screen.getByRole("button", { name: "Näytä taso info" }));
+	fireEvent.click(screen.getByRole("button", { name: "Näytä taso warn" }));
+	fireEvent.click(screen.getByRole("button", { name: "Näytä taso error" }));
 
 	expect(
 		await screen.findByText("Valitse vähintään yksi lokitaso.")
 	).toBeTruthy();
+});
+
+test("The management views are shown in English", async () => {
+	await i18next.changeLanguage("en");
+	const { container } = renderManagement("/system/assets/house", [
+		managementAsset("root", ["house"]),
+		managementAsset("house")
+	]);
+
+	expect(screen.getByLabelText("Name")).toBeTruthy();
+	expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
+	expect(
+		screen.getByRole("button", { name: "Select sub-assets" })
+	).toBeTruthy();
+	fireEvent.mouseOver(
+		screen.getByRole("button", { name: "Delete" }).closest("span") ??
+			container
+	);
+	expect(
+		await screen.findByText(
+			"The asset cannot be deleted because it is a sub-asset of: root."
+		)
+	).toBeTruthy();
+	expect(container.textContent).not.toMatch(/[äö]/);
+});
+
+test("The alarm form is shown in English", async () => {
+	await i18next.changeLanguage("en");
+	renderManagement("/system/devices/standalone");
+	fireEvent.click(
+		await screen.findByRole("button", {
+			name: "Edit measurement Temperature"
+		})
+	);
+	fireEvent.click(screen.getByRole("button", { name: "Add alarm" }));
+	fireEvent.click(screen.getByRole("button", { name: "Accept" }));
+
+	expect(screen.getByRole("alert").textContent).toBe("Name is required.");
+	expect(screen.getByText("Upper limit")).toBeTruthy();
 });

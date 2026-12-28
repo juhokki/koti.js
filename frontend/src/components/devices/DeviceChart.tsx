@@ -1,4 +1,5 @@
-import { useContext, useMemo } from "react";
+import { useTranslation } from "react-i18next";
+import { useMemo } from "react";
 import { Line } from "react-chartjs-2";
 import {
 	Chart,
@@ -10,7 +11,7 @@ import {
 	ChartOptions
 } from "chart.js";
 import "chartjs-adapter-luxon";
-import { UserContext } from "../../context/UserContext";
+import { getDateLocale } from "../../i18n";
 import CssUtil from "../../util/CssUtil";
 import { MeasurementType } from "../../../../shared/constants";
 import { Measurement } from "../../../../shared/model";
@@ -198,6 +199,7 @@ export function getHighlightIndexes(
 }
 
 export default function DeviceChart(props: DeviceChartProps) {
+	const { t, i18n } = useTranslation();
 	const measurement = props.measurement;
 	const source = props.data;
 	const isBooleanMeasurement = measurement.type === MeasurementType.Boolean;
@@ -215,8 +217,6 @@ export default function DeviceChart(props: DeviceChartProps) {
 	Chart.defaults.font.family = fontFamily;
 
 	const pointActiveSize = 6;
-	const context = useContext(UserContext);
-	const user = context.user;
 	const { data, highlightedPoints } = useMemo(() => {
 		const sourcePoints = isBooleanMeasurement
 			? getBooleanStateChanges(source.datasets[0].data)
@@ -241,7 +241,7 @@ export default function DeviceChart(props: DeviceChartProps) {
 	}, [source, isBooleanMeasurement]);
 
 	const options: ChartOptions<"line"> = {
-		locale: user?.locale,
+		locale: getDateLocale(i18n.language),
 		animation: false,
 		datasets: {
 			line: {
@@ -274,7 +274,9 @@ export default function DeviceChart(props: DeviceChartProps) {
 				callbacks: {
 					label: function (context) {
 						if (isBooleanMeasurement) {
-							return context.parsed.y === 1 ? "Päällä" : "Pois";
+							return context.parsed.y === 1
+								? t("common.on")
+								: t("common.off");
 						}
 
 						return `${context.parsed.y?.toFixed(1) ?? ""} ${measurement.unit}`;
@@ -293,9 +295,9 @@ export default function DeviceChart(props: DeviceChartProps) {
 					callback: (value, index, ticks) => {
 						if (isBooleanMeasurement) {
 							if (Number(value) === 1) {
-								return "Päällä";
+								return t("common.on");
 							}
-							return Number(value) === 0 ? "Pois" : "";
+							return Number(value) === 0 ? t("common.off") : "";
 						}
 
 						return String(value) + ` ${measurement.unit}`;

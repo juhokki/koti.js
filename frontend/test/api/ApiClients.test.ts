@@ -3,9 +3,11 @@ import LoginApi from "../../src/api/LoginApi";
 import LogsApi from "../../src/api/LogsApi";
 import RecipesApi from "../../src/api/RecipesApi";
 import ShoppingListApi from "../../src/api/ShoppingListApi";
+import ConfigError from "../../src/api/ConfigError";
 import ConflictError from "../../src/api/ConflictError";
 import SystemApi from "../../src/api/SystemApi";
 import ValuesApi from "../../src/api/ValuesApi";
+import UserApi from "../../src/api/UserApi";
 import WebPushApi from "../../src/api/WebPushApi";
 import type { RecipeInput } from "../../../shared/model";
 
@@ -90,7 +92,7 @@ test("RecipesApi covers list, detail, create, update, and delete requests", asyn
 	};
 	const input: RecipeInput = {
 		title: "Soup",
-		ingredients: [{ amount: "1", unit: "l", name: "water" }],
+		ingredients: [{ amount: "1", unit: "liter", name: "water" }],
 		steps: ["Boil"]
 	};
 	mockFetch.mockResolvedValue(createResponse(recipe));
@@ -284,11 +286,21 @@ test.each([
 	}
 );
 
-test("SystemApi saves devices and assets and reports the server's message", async () => {
+test("SystemApi saves devices and assets and reports the server's errors", async () => {
 	mockFetch
 		.mockResolvedValueOnce(createResponse(null, 204))
 		.mockResolvedValueOnce(
-			createResponse({ message: 'Device "lamp" not found.' }, 400)
+			createResponse(
+				{
+					message: 'Device "lamp" not found.',
+					code: "deviceNotFound",
+					values: { device: "lamp" }
+				},
+				400
+			)
+		)
+		.mockResolvedValueOnce(
+			createResponse({ message: "New reason", code: "newCode" }, 400)
 		)
 		.mockResolvedValueOnce(createResponse(null, 409));
 
@@ -307,7 +319,14 @@ test("SystemApi saves devices and assets and reports the server's message", asyn
 	});
 	await expect(
 		SystemApi.saveAssetsConfig([], [], "version-1")
-	).rejects.toThrow('Device "lamp" not found.');
+	).rejects.toThrow(
+		new ConfigError("deviceNotFound", 'Device "lamp" not found.', {
+			device: "lamp"
+		})
+	);
+	await expect(
+		SystemApi.saveAssetsConfig([], [], "version-1")
+	).rejects.toThrow(new Error("New reason"));
 	await expect(
 		SystemApi.saveAssetsConfig([], [], "version-1")
 	).rejects.toThrow(ConflictError);
@@ -329,5 +348,23 @@ test("WebPushApi gets the public key", async () => {
 	await expect(WebPushApi.getPublicKey()).resolves.toBe("public-key");
 	await expect(WebPushApi.getPublicKey()).rejects.toThrow(
 		"Failed to get public key"
+	);
+});
+
+test("UserApi saves the locale", async () => {
+	mockFetch
+		.mockResolvedValueOnce(createResponse(null, 204))
+		.mockResolvedValueOnce(createResponse(null, 500));
+
+	await UserApi.setLocale("en");
+	expect(mockFetch).toHaveBeenCalledWith(
+		"/api/user/locale",
+		expect.objectContaining({
+			method: "PUT",
+			body: JSON.stringify({ locale: "en" })
+		})
+	);
+	await expect(UserApi.setLocale("en")).rejects.toThrow(
+		"Request failed with status 500"
 	);
 });

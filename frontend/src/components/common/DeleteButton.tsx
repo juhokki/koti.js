@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import DeleteIcon from "@mui/icons-material/Delete";
 import DisabledTooltip from "./DisabledTooltip";
 
@@ -15,6 +16,7 @@ export default function DeleteButton({
 	disabledReason,
 	disabled = false
 }: DeleteButtonProps) {
+	const { t } = useTranslation();
 	const button = (
 		<button
 			type="button"
@@ -23,7 +25,7 @@ export default function DeleteButton({
 			onClick={onClick}
 		>
 			<DeleteIcon />
-			<span>Poista</span>
+			<span>{t("common.delete")}</span>
 		</button>
 	);
 	if (!disabledReason) {

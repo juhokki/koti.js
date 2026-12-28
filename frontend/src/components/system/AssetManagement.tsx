@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import {
 	useContext,
 	useState,
@@ -5,6 +6,7 @@ import {
 	type SetStateAction
 } from "react";
 import { Outlet, useNavigate, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import AccountTreeIcon from "@mui/icons-material/AccountTree";
 import AddIcon from "@mui/icons-material/Add";
 import EditIcon from "@mui/icons-material/Edit";
@@ -59,16 +61,18 @@ export function names(ids: string[], items: { id: string; name: string }[]) {
 
 // Why the asset cannot be deleted, or "" if it can. The root asset and
 // sub-assets of other assets cannot be deleted.
-export function deleteBlocker(id: string, assets: Asset[]) {
+export function deleteBlocker(id: string, assets: Asset[], t: TFunction) {
 	if (id === "root") {
-		return "Juurikohdetta ei voi poistaa.";
+		return t("assets.rootNotDeletable");
 	}
 	const parents = assets.filter((asset) => asset.links.includes(id));
 	if (parents.length > 0) {
-		return `Kohdetta ei voi poistaa, koska se on alikohteena kohteissa: ${names(
-			parents.map((parent) => parent.id),
-			assets
-		)}.`;
+		return t("assets.inUse", {
+			assets: names(
+				parents.map((parent) => parent.id),
+				assets
+			)
+		});
 	}
 	return "";
 }
@@ -95,18 +99,21 @@ function AssetDraft({ asset, isNew }: { asset: Asset; isNew: boolean }) {
 }
 
 function AssetList({ assets }: { assets: Asset[] }) {
+	const { t } = useTranslation();
 	const navigate = useNavigate();
 	return (
 		<div className="grid-item full-width">
 			<h3 className="centered underline">
 				<AccountTreeIcon />
-				<span>Kohteet</span>
+				<span>{t("assets.title")}</span>
 			</h3>
 			<table className="margin-top">
 				<thead>
 					<tr className="underline">
-						<th>Kohde</th>
-						<th className="hide-on-small-screen">Alikohteet</th>
+						<th>{t("assets.asset")}</th>
+						<th className="hide-on-small-screen">
+							{t("assets.links")}
+						</th>
 						<th></th>
 					</tr>
 				</thead>
@@ -125,7 +132,9 @@ function AssetList({ assets }: { assets: Asset[] }) {
 							<td className="narrow-cell">
 								<button
 									type="button"
-									aria-label={`Muokkaa kohdetta ${asset.name}`}
+									aria-label={t("assets.edit", {
+										name: asset.name
+									})}
 									onClick={() => {
 										Promise.resolve(
 											navigate(
@@ -135,7 +144,7 @@ function AssetList({ assets }: { assets: Asset[] }) {
 									}}
 								>
 									<EditIcon />
-									<span>Muokkaa</span>
+									<span>{t("common.edit")}</span>
 								</button>
 							</td>
 						</tr>
@@ -151,6 +160,7 @@ export default function AssetManagement({
 }: {
 	create?: boolean;
 }) {
+	const { t } = useTranslation();
 	const { assets, loading } = useContext(AssetsContext);
 	const { assetId } = useParams();
 	const navigate = useNavigate();
@@ -165,7 +175,9 @@ export default function AssetManagement({
 		<section>
 			<ManagementHeader
 				icon="account_tree"
-				title={assetId || create ? "Kohde" : "Kohteet"}
+				title={
+					assetId || create ? t("assets.asset") : t("assets.title")
+				}
 				backPath={assetId || create ? "/system/assets" : "/system"}
 			/>
 			<section className="content">
@@ -174,11 +186,11 @@ export default function AssetManagement({
 						<div className="loader"></div>
 					</div>
 				) : assetId ? (
-					<div className="centered">Kohdetta ei löytynyt.</div>
+					<div className="centered">{t("assets.notFound")}</div>
 				) : (
 					<>
 						{assets.length === 0 && (
-							<div className="centered">Ei kohteita.</div>
+							<div className="centered">{t("assets.empty")}</div>
 						)}
 						<div className="grid">
 							{assets.length > 0 && <AssetList assets={assets} />}
@@ -192,7 +204,7 @@ export default function AssetManagement({
 									}}
 								>
 									<AddIcon />
-									<span>Uusi kohde</span>
+									<span>{t("assets.new")}</span>
 								</button>
 							</div>
 						</div>

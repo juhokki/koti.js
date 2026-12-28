@@ -216,7 +216,7 @@ test("Controllable number sliders use configured steps as marks and bounds", () 
 		createValue("temperature", 20)
 	);
 	const slider = screen.getByRole<HTMLInputElement>("slider", {
-		name: "Value slider"
+		name: "Arvon säädin"
 	});
 
 	expect(slider.min).toBe("10");
@@ -235,7 +235,7 @@ test("Controllable number sliders retain min and max without steps", () => {
 		createValue("temperature", 20)
 	);
 	const slider = screen.getByRole<HTMLInputElement>("slider", {
-		name: "Value slider"
+		name: "Arvon säädin"
 	});
 
 	expect(slider.min).toBe("0");

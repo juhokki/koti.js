@@ -1,5 +1,6 @@
 import { useContext, useId, useState } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import CheckIcon from "@mui/icons-material/Check";
 import Checkbox from "@mui/material/Checkbox";
 import Icon from "@mui/material/Icon";
@@ -13,6 +14,7 @@ interface AssetSelectionProps {
 
 // Selects the sub-assets or devices of the asset draft.
 export default function AssetSelection({ field }: AssetSelectionProps) {
+	const { t, i18n } = useTranslation();
 	const {
 		draft,
 		setDraft,
@@ -26,12 +28,12 @@ export default function AssetSelection({ field }: AssetSelectionProps) {
 		Promise.resolve(navigate(assetPath)).catch(console.log);
 	};
 	const links = field === "links";
-	const title = links ? "Alikohteet" : "Laitteet";
+	const title = links ? t("assets.links") : t("devices.title");
 	const items = links
 		? orderAssets(assets).filter((asset) => asset.id !== draft.id)
 		: [...devices].sort(
 				(first, second) =>
-					first.name.localeCompare(second.name, "fi") ||
+					first.name.localeCompare(second.name, i18n.language) ||
 					first.id.localeCompare(second.id)
 			);
 	const toggle = (itemId: string, checked: boolean) => {
@@ -67,7 +69,7 @@ export default function AssetSelection({ field }: AssetSelectionProps) {
 						</h3>
 						{items.length === 0 ? (
 							<div className="centered margin-top">
-								{links ? "Ei kohteita." : "Ei laitteita."}
+								{links ? t("assets.empty") : t("devices.empty")}
 							</div>
 						) : (
 							<table className="margin-top">
@@ -107,7 +109,7 @@ export default function AssetSelection({ field }: AssetSelectionProps) {
 					<div className="buttons">
 						<button type="submit">
 							<CheckIcon />
-							<span>Hyväksy</span>
+							<span>{t("common.accept")}</span>
 						</button>
 					</div>
 				</form>
