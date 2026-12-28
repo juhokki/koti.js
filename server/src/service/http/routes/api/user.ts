@@ -1,17 +1,21 @@
 import type {
+	SetLocaleRequest,
 	SubscribeStatus,
 	WebPushKey
 } from "../../../../../../shared/api.ts";
 import { Router, type Request, type Response } from "express";
 import type ServiceLocator from "../../../ServiceLocator.ts";
 import {
+	HTTP_BAD_REQUEST,
 	HTTP_INTERNAL_SERVER_ERROR,
+	HTTP_NO_CONTENT,
 	HTTP_OK
 } from "../../../../constants/Http.ts";
 import type { PutWebPushSubscriptionRequest } from "../../requests/PutWebPushSubscriptionRequest.ts";
 import type { PostWebPushSubscriptionRequest } from "../../requests/PostWebPushSubscriptionRequest.ts";
 import type { DeleteWebPushSubscriptionRequest } from "../../requests/DeleteWebPushSubscriptionRequest.ts";
 import type { AuthenticatedRequest } from "../../requests/AuthenticatedRequest.ts";
+import { isLocale } from "../../../../../../shared/constants.ts";
 import logger from "../../../../util/logger.ts";
 
 export function getUser(
@@ -33,6 +37,25 @@ export function getUser(
 export default function (services: ServiceLocator) {
 	const router = Router();
 	const userService = services.getUserService();
+
+	router.put("/user/locale", (req: Request, res: Response) => {
+		const { locale } = (req.body ?? {}) as Partial<
+			Record<keyof SetLocaleRequest, unknown>
+		>;
+
+		if (!isLocale(locale)) {
+			res.sendStatus(HTTP_BAD_REQUEST);
+			return;
+		}
+
+		try {
+			userService.setUserLocale(getUser(req).username, locale);
+			res.sendStatus(HTTP_NO_CONTENT);
+		} catch (e) {
+			logger.error(e, "Failed to change locale.");
+			res.sendStatus(HTTP_INTERNAL_SERVER_ERROR);
+		}
+	});
 
 	// The public key that browsers need for a subscription.
 	router.get("/user/web-push", (req: Request, res: Response) => {

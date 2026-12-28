@@ -4,6 +4,7 @@ import Asset from "../../model/Asset.ts";
 import Device from "../../model/Device.ts";
 import Measurement from "../../model/Measurement.ts";
 import {
+	ConfigErrorCode,
 	DeviceOnlineStatus,
 	type IntegrationType,
 	isIntegrationType
@@ -22,6 +23,7 @@ import {
 import logger from "../../util/logger.ts";
 import type { Parameter } from "../../../../shared/api.ts";
 import ConfigChangedError from "./ConfigChangedError.ts";
+import ConfigError from "./ConfigError.ts";
 import validateMeasurementItems from "./validateMeasurementItems.ts";
 
 function findAsset(assets: Asset[], assetId: string): Asset {
@@ -38,7 +40,11 @@ function findDevice(devices: Device[], deviceId: string): Device {
 	const device = devices.find((device: Device) => device.id === deviceId);
 
 	if (!device) {
-		throw new Error(`Device "${deviceId}" not found.`);
+		throw new ConfigError(
+			ConfigErrorCode.DeviceNotFound,
+			`Device "${deviceId}" not found.`,
+			{ device: deviceId }
+		);
 	}
 
 	return device;
@@ -50,7 +56,11 @@ function findMeasurement(device: Device, measurementId: string): Measurement {
 	);
 
 	if (!measurement) {
-		throw new Error(`Measurement "${measurementId}" not found.`);
+		throw new ConfigError(
+			ConfigErrorCode.MeasurementNotFound,
+			`Measurement "${measurementId}" not found.`,
+			{ device: device.id, measurement: measurementId }
+		);
 	}
 
 	return measurement;
@@ -220,7 +230,10 @@ export default class AssetService extends ServiceBase {
 		const ids = assets.map((asset: Asset) => asset.id);
 
 		if (ids.length !== new Set(ids).size) {
-			throw new Error("Duplicate asset id found");
+			throw new ConfigError(
+				ConfigErrorCode.DuplicateAssetId,
+				"Duplicate asset id found"
+			);
 		}
 	}
 
@@ -228,8 +241,10 @@ export default class AssetService extends ServiceBase {
 		for (const asset of assets) {
 			for (const linkedAssetId of asset.links) {
 				if (!assets.some((a: Asset) => a.id === linkedAssetId)) {
-					throw new Error(
-						`Linked asset "${linkedAssetId}" of asset "${asset.id}" not found.`
+					throw new ConfigError(
+						ConfigErrorCode.LinkedAssetNotFound,
+						`Linked asset "${linkedAssetId}" of asset "${asset.id}" not found.`,
+						{ linkedAsset: linkedAssetId, asset: asset.id }
 					);
 				}
 			}
@@ -241,8 +256,11 @@ export default class AssetService extends ServiceBase {
 
 		const visit = (asset: Asset, path: string[]) => {
 			if (path.includes(asset.id)) {
-				throw new Error(
-					`Asset cycle found: ${[...path, asset.id].join(" -> ")}`
+				const cycle = [...path, asset.id].join(" -> ");
+				throw new ConfigError(
+					ConfigErrorCode.AssetCycle,
+					`Asset cycle found: ${cycle}`,
+					{ cycle }
 				);
 			}
 
@@ -268,7 +286,10 @@ export default class AssetService extends ServiceBase {
 
 		// Device id must be unique.
 		if (deviceIds.length !== uniqueDeviceIds.length) {
-			throw new Error("Duplicate device id found");
+			throw new ConfigError(
+				ConfigErrorCode.DuplicateDeviceId,
+				"Duplicate device id found"
+			);
 		}
 	}
 
@@ -276,9 +297,15 @@ export default class AssetService extends ServiceBase {
 	// type, asked from its integration. Throws on configuration the definition
 	// does not allow.
 	createDevice(config: DeviceConfig): Device {
-		const fail = (message: string) =>
-			new Error(
-				`Invalid configuration for device "${config.id}": ${message}`
+		const fail = (
+			code: ConfigErrorCode,
+			message: string,
+			values: Record<string, string> = {}
+		) =>
+			new ConfigError(
+				code,
+				`Invalid configuration for device "${config.id}": ${message}`,
+				{ device: config.id, ...values }
 			);
 
 		// The values come from a file, so check them before use.
@@ -287,12 +314,17 @@ export default class AssetService extends ServiceBase {
 
 		if (integration === undefined) {
 			throw fail(
+				ConfigErrorCode.MissingIntegration,
 				`missing "integration". "type" is the device type of the integration.`
 			);
 		}
 
 		if (!isIntegrationType(integration)) {
-			throw fail(`unknown integration ${JSON.stringify(integration)}.`);
+			throw fail(
+				ConfigErrorCode.UnknownIntegration,
+				`unknown integration ${JSON.stringify(integration)}.`,
+				{ integration: config.integration }
+			);
 		}
 
 		const definition = IntegrationService.getDeviceTypes(integration).find(
@@ -301,7 +333,9 @@ export default class AssetService extends ServiceBase {
 
 		if (!definition) {
 			throw fail(
-				`unknown device type ${JSON.stringify(type)} for integration "${integration}".`
+				ConfigErrorCode.UnknownDeviceType,
+				`unknown device type ${JSON.stringify(type)} for integration "${integration}".`,
+				{ type: config.type, integration }
 			);
 		}
 
@@ -313,12 +347,18 @@ export default class AssetService extends ServiceBase {
 
 			if (!measurementDefinition) {
 				throw fail(
-					`unknown measurement "${measurementConfig.id}" for device type "${definition.type}".`
+					ConfigErrorCode.UnknownMeasurement,
+					`unknown measurement "${measurementConfig.id}" for device type "${definition.type}".`,
+					{ measurement: measurementConfig.id, type: definition.type }
 				);
 			}
 
 			if (seen.has(measurementConfig.id)) {
-				throw fail(`duplicate measurement "${measurementConfig.id}".`);
+				throw fail(
+					ConfigErrorCode.DuplicateMeasurement,
+					`duplicate measurement "${measurementConfig.id}".`,
+					{ measurement: measurementConfig.id }
+				);
 			}
 			seen.add(measurementConfig.id);
 
@@ -327,7 +367,9 @@ export default class AssetService extends ServiceBase {
 				!measurementDefinition.controllable
 			) {
 				throw fail(
-					`measurement "${measurementConfig.id}" cannot be controllable.`
+					ConfigErrorCode.NotControllable,
+					`measurement "${measurementConfig.id}" cannot be controllable.`,
+					{ measurement: measurementConfig.id }
 				);
 			}
 

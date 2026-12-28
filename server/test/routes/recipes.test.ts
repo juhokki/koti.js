@@ -42,7 +42,7 @@ const settings = { frontend: "/test", port: 0 } satisfies HttpServiceSettings;
 const auth = "Bearer token";
 const validRecipe = {
 	title: "Soup",
-	ingredients: [{ amount: "1", unit: "l", name: "water" }],
+	ingredients: [{ amount: "1", unit: "liter", name: "water" }],
 	steps: ["Boil"]
 };
 const storedRecipe = { id: "1", ...validRecipe, owner: "test" };

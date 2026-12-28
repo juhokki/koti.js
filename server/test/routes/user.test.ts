@@ -10,6 +10,7 @@ import type UserService from "../../src/service/user/UserService.js";
 
 const mockGetSubscriptionStatus = vi.fn();
 const mockAddSubscription = vi.fn();
+const mockSetLocale = vi.fn();
 const mockDeleteSubscription = vi.fn();
 const user = { username: "test", locale: "fi" };
 const services = new ServiceLocator(
@@ -19,6 +20,7 @@ const services = new ServiceLocator(
 			{
 				getUserSubscriptionStatus: mockGetSubscriptionStatus,
 				addUserSubscription: mockAddSubscription,
+				setUserLocale: mockSetLocale,
 				deleteUserSubscription: mockDeleteSubscription
 			} as unknown as UserService
 		],
@@ -155,4 +157,29 @@ test("Rejects requests without an authenticated user", async () => {
 		.send(subscription);
 
 	expect(response.status).toBe(500);
+});
+
+test("Changes the locale of the authenticated user", async () => {
+	const app = createApp();
+
+	/* eslint-disable */
+	const saved = await (request(app) as TestAgent)
+		.put("/user/locale")
+		.send({ locale: "en", username: "other" });
+	const invalid = await (request(app) as TestAgent)
+		.put("/user/locale")
+		.send({ locale: "sv" });
+	mockSetLocale.mockImplementationOnce(() => {
+		throw new Error("User not found");
+	});
+	const failed = await (request(app) as TestAgent)
+		.put("/user/locale")
+		.send({ locale: "fi" });
+	/* eslint-enable */
+
+	expect(saved.status).toBe(204);
+	expect(mockSetLocale).toHaveBeenNthCalledWith(1, user.username, "en");
+	expect(invalid.status).toBe(400);
+	expect(failed.status).toBe(500);
+	expect(mockSetLocale).toHaveBeenCalledTimes(2);
 });

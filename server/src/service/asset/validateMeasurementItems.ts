@@ -3,6 +3,7 @@ import { getTimes } from "suncalc";
 import {
 	ActionTrigger,
 	AlarmType,
+	ConfigErrorCode,
 	ScheduleType
 } from "../../../../shared/constants.ts";
 import type {
@@ -13,6 +14,7 @@ import type {
 	AlarmConfig,
 	ScheduleConfig
 } from "../../../../shared/config.ts";
+import ConfigError from "./ConfigError.ts";
 
 const sunTimes = Object.keys(getTimes(new Date(), 0, 0));
 
@@ -25,55 +27,90 @@ function isBetween(value: unknown, min: number, max: number): boolean {
 }
 
 function validateAction(action: ActionConfig, place: string) {
-	const fail = (message: string, cause?: unknown) =>
-		new Error(
+	const fail = (
+		code: ConfigErrorCode,
+		message: string,
+		value = "",
+		cause?: unknown
+	) =>
+		new ConfigError(
+			code,
 			`Invalid ${message} in action "${action.name}" of "${place}".`,
-			{ cause }
+			{ name: action.name, place, value },
+			cause
 		);
 
 	if (!isOneOf(ActionTrigger, action.trigger)) {
-		throw fail(`trigger "${action.trigger}"`);
+		throw fail(
+			ConfigErrorCode.InvalidActionTrigger,
+			`trigger "${action.trigger}"`,
+			action.trigger
+		);
 	}
 
 	if (typeof action.script !== "string") {
-		throw fail("script");
+		throw fail(ConfigErrorCode.InvalidActionScript, "script");
 	}
 
 	try {
 		new Function(action.script); // eslint-disable-line
 	} catch (e) {
-		throw fail(`script (${e instanceof Error ? e.message : String(e)})`, e);
+		const reason = e instanceof Error ? e.message : String(e);
+		throw fail(
+			ConfigErrorCode.ActionScriptSyntaxError,
+			`script (${reason})`,
+			reason,
+			e
+		);
 	}
 }
 
 function validateAlarm(alarm: AlarmConfig, place: string) {
-	const fail = (message: string) =>
-		new Error(`Invalid ${message} in alarm "${alarm.name}" of "${place}".`);
+	const fail = (code: ConfigErrorCode, message: string, value: string) =>
+		new ConfigError(
+			code,
+			`Invalid ${message} "${value}" in alarm "${alarm.name}" of "${place}".`,
+			{ name: alarm.name, place, value }
+		);
 
 	if (!isOneOf(AlarmType, alarm.type)) {
-		throw fail(`type "${alarm.type}"`);
+		throw fail(ConfigErrorCode.InvalidAlarmType, "type", alarm.type);
 	}
 
 	if (!Number.isFinite(alarm.limit)) {
-		throw fail(`limit "${String(alarm.limit)}"`);
+		throw fail(
+			ConfigErrorCode.InvalidAlarmLimit,
+			"limit",
+			String(alarm.limit)
+		);
 	}
 
 	if (
 		alarm.minInterval !== undefined &&
 		!isBetween(alarm.minInterval, 0, Number.MAX_VALUE)
 	) {
-		throw fail(`minInterval "${String(alarm.minInterval)}"`);
+		throw fail(
+			ConfigErrorCode.InvalidAlarmMinInterval,
+			"minInterval",
+			String(alarm.minInterval)
+		);
 	}
 }
 
 function validateSchedule(schedule: ScheduleConfig, place: string) {
-	const fail = (message: string) =>
-		new Error(
-			`Invalid ${message} in schedule "${schedule.name}" of "${place}".`
+	const fail = (code: ConfigErrorCode, message: string, value = "") =>
+		new ConfigError(
+			code,
+			`Invalid ${message} in schedule "${schedule.name}" of "${place}".`,
+			{ name: schedule.name, place, value }
 		);
 
 	if (!isOneOf(ScheduleType, schedule.type)) {
-		throw fail(`type "${schedule.type}"`);
+		throw fail(
+			ConfigErrorCode.InvalidScheduleType,
+			`type "${schedule.type}"`,
+			schedule.type
+		);
 	}
 
 	if (schedule.type === ScheduleType.Cron) {
@@ -81,7 +118,10 @@ function validateSchedule(schedule: ScheduleConfig, place: string) {
 			Partial<CronScheduleOptions> | undefined;
 
 		if (!cron.validate(options?.expression ?? "")) {
-			throw fail("cron expression");
+			throw fail(
+				ConfigErrorCode.InvalidCronExpression,
+				"cron expression"
+			);
 		}
 
 		return;
@@ -94,11 +134,16 @@ function validateSchedule(schedule: ScheduleConfig, place: string) {
 		!isBetween(options?.lat, -90, 90) ||
 		!isBetween(options?.lng, -180, 180)
 	) {
-		throw fail("location");
+		throw fail(ConfigErrorCode.InvalidLocation, "location");
 	}
 
 	if (!sunTimes.includes(String(options?.property))) {
-		throw fail(`sun time "${String(options?.property)}"`);
+		const property = String(options?.property);
+		throw fail(
+			ConfigErrorCode.InvalidSunTime,
+			`sun time "${property}"`,
+			property
+		);
 	}
 }
 

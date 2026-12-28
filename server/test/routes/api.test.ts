@@ -13,6 +13,7 @@ import type DataService from "../../src/service/data/DataService.js";
 import getApiRouter from "../../src/service/http/routes/api/index.js";
 import { IntegrationType } from "../../../shared/constants.ts";
 import ConfigChangedError from "../../src/service/asset/ConfigChangedError.js";
+import ConfigError from "../../src/service/asset/ConfigError.js";
 import IntegrationService from "../../src/service/integration/IntegrationService.js";
 import type ServiceBase from "../../src/service/ServiceBase.js";
 import ServiceLocator from "../../src/service/ServiceLocator.js";
@@ -372,9 +373,17 @@ test("Saves devices and assets", async () => {
 		.put("/system/assets-config")
 		.send({ devices });
 	mockSaveConfig.mockImplementationOnce(() => {
-		throw new Error('Device "lamp" not found.');
+		throw new ConfigError("deviceNotFound", 'Device "lamp" not found.', {
+			device: "lamp"
+		});
 	});
 	const invalid = await (request(app) as TestAgent)
+		.put("/system/assets-config")
+		.send({ devices, assets, version });
+	mockSaveConfig.mockImplementationOnce(() => {
+		throw new Error("Disk full");
+	});
+	const failed = await (request(app) as TestAgent)
 		.put("/system/assets-config")
 		.send({ devices, assets, version });
 	const saved = await (request(app) as TestAgent)
@@ -396,12 +405,17 @@ test("Saves devices and assets", async () => {
 	expect(missing.status).toBe(400);
 	expect(invalid.status).toBe(400);
 	expect(invalid.body).toStrictEqual({
-		message: 'Device "lamp" not found.'
+		message: 'Device "lamp" not found.',
+		code: "deviceNotFound",
+		values: { device: "lamp" }
 	});
+	expect(failed.status).toBe(400);
+	expect(failed.body).toStrictEqual({ message: "Disk full" });
 	expect(saved.status).toBe(204);
 	expect(changed.status).toBe(409);
 	expect(restarting.status).toBe(409);
 	expect(mockSaveConfig.mock.calls).toEqual([
+		[devices, assets, version],
 		[devices, assets, version],
 		[devices, assets, version],
 		[devices, assets, "version-0"]

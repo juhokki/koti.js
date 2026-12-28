@@ -3,7 +3,7 @@ import { type PushSubscription } from "web-push";
 import crypto from "crypto";
 import ServiceBase from "../ServiceBase.ts";
 import User from "../../model/User.ts";
-import { UserRole } from "../../../../shared/constants.ts";
+import { isLocale, Locale, UserRole } from "../../../../shared/constants.ts";
 import FailedLogins from "./FailedLogins.ts";
 import TooManyLoginsError from "./TooManyLoginsError.ts";
 import type UserServiceSettings from "./UserServiceSettings.ts";
@@ -37,6 +37,12 @@ export default class UserService extends ServiceBase {
 			if (!Object.values(UserRole).includes(userConfig.role)) {
 				throw new Error(
 					`Invalid configuration for user "${userConfig.username}": "role" must be one of ${Object.values(UserRole).join(", ")}.`
+				);
+			}
+
+			if (!isLocale(userConfig.locale)) {
+				throw new Error(
+					`Invalid configuration for user "${userConfig.username}": "locale" must be one of ${Object.values(Locale).join(", ")}.`
 				);
 			}
 
@@ -180,6 +186,18 @@ export default class UserService extends ServiceBase {
 
 	compareUsernames(a: string, b: string): boolean {
 		return a.localeCompare(b, undefined, { sensitivity: "accent" }) === 0;
+	}
+
+	setUserLocale(username: string, locale: Locale): void {
+		const user = this.getUser(username);
+
+		if (!user) {
+			throw new Error("User not found");
+		}
+
+		user.locale = locale;
+		this.saveUserChanges();
+		logger.debug({ username: user.username, locale }, "Changed locale.");
 	}
 
 	getUserSubscriptionStatus(

@@ -85,3 +85,75 @@ export const UserRole = {
 } as const;
 
 export type UserRole = (typeof UserRole)[keyof typeof UserRole];
+
+// Units of recipe ingredients. The UI has a text for each.
+export const RecipeUnit = {
+	Gram: "gram",
+	Kilogram: "kilogram",
+	Milliliter: "milliliter",
+	Centiliter: "centiliter",
+	Deciliter: "deciliter",
+	Liter: "liter",
+	Teaspoon: "teaspoon",
+	Tablespoon: "tablespoon",
+	Percent: "percent",
+	Piece: "piece",
+	Package: "package",
+	Bag: "bag",
+	Box: "box",
+	Jar: "jar",
+	Can: "can",
+	Bottle: "bottle"
+} as const;
+
+export type RecipeUnit = (typeof RecipeUnit)[keyof typeof RecipeUnit];
+
+export function isRecipeUnit(value: unknown): value is RecipeUnit {
+	return Object.values<unknown>(RecipeUnit).includes(value);
+}
+
+// Languages of the UI.
+export const Locale = {
+	Finnish: "fi",
+	English: "en"
+} as const;
+
+export type Locale = (typeof Locale)[keyof typeof Locale];
+
+export function isLocale(value: unknown): value is Locale {
+	return Object.values<unknown>(Locale).includes(value);
+}
+
+// Reasons for rejecting the configuration of devices and assets. The UI has a
+// text for each, with the values given in ConfigErrorBody.
+export const ConfigErrorCode = {
+	DeviceNotFound: "deviceNotFound",
+	MeasurementNotFound: "measurementNotFound",
+	LinkedAssetNotFound: "linkedAssetNotFound",
+	AssetCycle: "assetCycle",
+	DuplicateAssetId: "duplicateAssetId",
+	DuplicateDeviceId: "duplicateDeviceId",
+	MissingIntegration: "missingIntegration",
+	UnknownIntegration: "unknownIntegration",
+	UnknownDeviceType: "unknownDeviceType",
+	UnknownMeasurement: "unknownMeasurement",
+	DuplicateMeasurement: "duplicateMeasurement",
+	NotControllable: "notControllable",
+	InvalidActionTrigger: "invalidActionTrigger",
+	InvalidActionScript: "invalidActionScript",
+	ActionScriptSyntaxError: "actionScriptSyntaxError",
+	InvalidAlarmType: "invalidAlarmType",
+	InvalidAlarmLimit: "invalidAlarmLimit",
+	InvalidAlarmMinInterval: "invalidAlarmMinInterval",
+	InvalidScheduleType: "invalidScheduleType",
+	InvalidCronExpression: "invalidCronExpression",
+	InvalidLocation: "invalidLocation",
+	InvalidSunTime: "invalidSunTime"
+} as const;
+
+export type ConfigErrorCode =
+	(typeof ConfigErrorCode)[keyof typeof ConfigErrorCode];
+
+export function isConfigErrorCode(value: unknown): value is ConfigErrorCode {
+	return Object.values<unknown>(ConfigErrorCode).includes(value);
+}

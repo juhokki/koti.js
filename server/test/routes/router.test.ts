@@ -118,6 +118,7 @@ test.each([
 	{ role: "api", method: "put", path: "/api/values", status: 403 },
 	{ role: "api", method: "get", path: "/api/recipes", status: 403 },
 	{ role: "api", method: "get", path: "/api/system", status: 403 },
+	{ role: "api", method: "put", path: "/api/user/locale", status: 403 },
 	{ role: "user", method: "get", path: "/api/system", status: 403 },
 	{ role: "user", method: "get", path: "/API/System/logs", status: 403 },
 	{

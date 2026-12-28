@@ -48,7 +48,7 @@ test("UserService is created", () => {
 });
 
 test("Can be started and stopped", async () => {
-	const users = [{ username: "test", role: "user" }];
+	const users = [{ username: "test", role: "user", locale: "fi" }];
 
 	mockReadFileSync.mockReturnValue(JSON.stringify(users));
 
@@ -217,6 +217,7 @@ test("Fetches user subscription status", async () => {
 		{
 			username: username,
 			role: "user",
+			locale: "fi",
 			subscriptions: ["test"]
 		}
 	];
@@ -253,6 +254,7 @@ test("Add user subscription", async () => {
 		{
 			username: username,
 			role: "user",
+			locale: "fi",
 			subscriptions: []
 		}
 	];
@@ -294,6 +296,7 @@ test("Remove user subscription", async () => {
 		{
 			username: username,
 			role: "user",
+			locale: "fi",
 			subscriptions: ["test"]
 		}
 	];
@@ -345,7 +348,12 @@ test("Rejects subscription changes for unknown users", () => {
 test("Does not save when the subscription to delete is absent", () => {
 	mockReadFileSync.mockReturnValue(
 		JSON.stringify([
-			{ username: "test", role: "user", subscriptions: ["other"] }
+			{
+				username: "test",
+				role: "user",
+				locale: "fi",
+				subscriptions: ["other"]
+			}
 		])
 	);
 	const service = new UserService(services, settings);
@@ -458,4 +466,34 @@ test("A successful login clears the failures", () => {
 			).toThrow("failed.");
 		}
 	}
+});
+
+test.each([undefined, "sv"])(
+	"A user with the locale %s stops the start",
+	(locale) => {
+		mockReadFileSync.mockReturnValue(
+			JSON.stringify([{ username: "test", role: "api", locale }])
+		);
+
+		expect(() => new UserService(services, settings)).toThrow(
+			'Invalid configuration for user "test": "locale" must be one of fi, en.'
+		);
+	}
+);
+
+test("Changes and saves the locale of a user", () => {
+	mockReadFileSync.mockReturnValue(
+		JSON.stringify([{ username: "test", role: "user", locale: "fi" }])
+	);
+	const service = new UserService(services, settings);
+
+	service.setUserLocale("test", "en");
+
+	expect(service.getUser("test")?.locale).toBe("en");
+	expect(JSON.parse(mockWriteFileSync.mock.calls[0]?.[1] as string)).toEqual([
+		expect.objectContaining({ username: "test", locale: "en" })
+	]);
+	expect(() => {
+		service.setUserLocale("missing", "en");
+	}).toThrow("User not found");
 });

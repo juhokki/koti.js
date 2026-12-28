@@ -1,6 +1,6 @@
 // Request and response bodies of the HTTP API.
 import type { AssetConfig, DeviceConfig } from "./config.ts";
-import type { IntegrationType } from "./constants.ts";
+import type { ConfigErrorCode, IntegrationType, Locale } from "./constants.ts";
 import type { DeviceTypeDefinition, Value } from "./model.ts";
 
 export interface LoginRequest {
@@ -31,6 +31,16 @@ export interface SaveAssetsConfigRequest {
 	assets: AssetConfig[];
 	// Version of the assets and devices the changes are based on.
 	version: string | undefined;
+}
+
+// Sent when the devices and assets are rejected.
+export interface ConfigErrorBody {
+	// In English, also for the log.
+	message: string;
+	// Missing when the reason is not in the configuration, e.g. a full disk.
+	code?: ConfigErrorCode;
+	// Values for the text of the code, e.g. the ID of the device.
+	values?: Record<string, string>;
 }
 
 export interface IntegrationDeviceTypes {
@@ -68,6 +78,10 @@ export interface WebPushKey {
 
 export interface SubscribeStatus {
 	status: boolean;
+}
+
+export interface SetLocaleRequest {
+	locale: Locale;
 }
 
 export interface AppendShoppingListItemsRequest {

@@ -1,16 +1,23 @@
 import crypto from "crypto";
-import { UserRole } from "../../shared/constants.ts";
+import { isLocale, Locale, UserRole } from "../../shared/constants.ts";
 import type ServicesConfig from "../src/service/ServicesConfig.ts";
 import { readConfigFile } from "../src/util/FileUtil.ts";
 
 const username = process.argv[2];
 const password = process.argv[3];
 const role = process.argv[4];
+const locale = process.argv[5] ?? Locale.Finnish;
 const roles: string[] = Object.values(UserRole);
 
-if (!username || !password || !role || !roles.includes(role)) {
+if (
+	!username ||
+	!password ||
+	!role ||
+	!roles.includes(role) ||
+	!isLocale(locale)
+) {
 	throw new Error(
-		`Incorrect arguments [username, password, role (${roles.join(", ")})]`
+		`Incorrect arguments [username, password, role (${roles.join(", ")}), locale (${Object.values(Locale).join(", ")}, default ${Locale.Finnish})]`
 	);
 }
 
@@ -23,9 +30,5 @@ const hash = crypto
 
 console.log(
 	"Add created user to users.json",
-	JSON.stringify(
-		{ username, hash, locale: "fi", role, subscriptions: [] },
-		null,
-		4
-	)
+	JSON.stringify({ username, hash, locale, role, subscriptions: [] }, null, 4)
 );

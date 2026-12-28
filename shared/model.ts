@@ -5,6 +5,7 @@ import type {
 	DeviceOnlineStatus,
 	DeviceType,
 	IntegrationType,
+	Locale,
 	MeasurementType,
 	UserRole
 } from "./constants.ts";
@@ -101,12 +102,14 @@ export interface Alarm {
 // The user who has logged in.
 export interface User {
 	username: string;
-	locale: string;
+	// Language of the UI.
+	locale: Locale;
 	role: UserRole;
 }
 
 export interface RecipeIngredient {
 	amount: string;
+	// A RecipeUnit, or "" for none. Other units are shown as they are.
 	unit: string;
 	name: string;
 }

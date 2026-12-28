@@ -647,19 +647,25 @@ test.each([
 			}
 		],
 		assets: [],
-		error: 'unknown measurement "missing"'
+		error: 'unknown measurement "missing"',
+		code: "unknownMeasurement",
+		values: { device: "lamp", measurement: "missing", type: "MatterLight" }
 	},
 	{
 		name: "missing asset device",
 		devices: [],
 		assets: [roomConfig],
-		error: 'Device "lamp" not found.'
+		error: 'Device "lamp" not found.',
+		code: "deviceNotFound",
+		values: { device: "lamp" }
 	},
 	{
 		name: "duplicate device",
 		devices: [lampConfig(), lampConfig()],
 		assets: [],
-		error: "Duplicate device id found"
+		error: "Duplicate device id found",
+		code: "duplicateDeviceId",
+		values: {}
 	},
 	{
 		name: "script syntax error",
@@ -669,7 +675,13 @@ test.each([
 			])
 		],
 		assets: [],
-		error: /Invalid script \(.+\) in action "Broken" of "lamp\/1-6-0"/
+		error: /Invalid script \(.+\) in action "Broken" of "lamp\/1-6-0"/,
+		code: "actionScriptSyntaxError",
+		values: {
+			name: "Broken",
+			place: "lamp/1-6-0",
+			value: expect.stringMatching(/.+/) as string
+		}
 	},
 	{
 		name: "invalid cron expression",
@@ -692,7 +704,9 @@ test.each([
 			} as unknown as DeviceConfig
 		],
 		assets: [],
-		error: 'Invalid cron expression in schedule "Morning" of "lamp/1-6-0".'
+		error: 'Invalid cron expression in schedule "Morning" of "lamp/1-6-0".',
+		code: "invalidCronExpression",
+		values: { name: "Morning", place: "lamp/1-6-0", value: "" }
 	},
 	{
 		name: "unknown action trigger",
@@ -700,25 +714,33 @@ test.each([
 			lampConfig([{ name: "Log", trigger: "onchange", script: "" }])
 		],
 		assets: [],
-		error: 'Invalid trigger "onchange" in action "Log" of "lamp/1-6-0".'
+		error: 'Invalid trigger "onchange" in action "Log" of "lamp/1-6-0".',
+		code: "invalidActionTrigger",
+		values: { name: "Log", place: "lamp/1-6-0", value: "onchange" }
 	},
 	{
 		name: "missing script",
 		devices: [lampConfig([{ name: "Log", trigger: "onChange" }])],
 		assets: [],
-		error: 'Invalid script in action "Log" of "lamp/1-6-0".'
+		error: 'Invalid script in action "Log" of "lamp/1-6-0".',
+		code: "invalidActionScript",
+		values: { name: "Log", place: "lamp/1-6-0", value: "" }
 	},
 	{
 		name: "unknown alarm type",
 		devices: [lampWith({ alarms: [{ name: "Hot", type: "x", limit: 1 }] })],
 		assets: [],
-		error: 'Invalid type "x" in alarm "Hot" of "lamp/1-6-0".'
+		error: 'Invalid type "x" in alarm "Hot" of "lamp/1-6-0".',
+		code: "invalidAlarmType",
+		values: { name: "Hot", place: "lamp/1-6-0", value: "x" }
 	},
 	{
 		name: "alarm without a limit",
 		devices: [lampWith({ alarms: [{ name: "Old", type: "stale" }] })],
 		assets: [],
-		error: 'Invalid limit "undefined" in alarm "Old" of "lamp/1-6-0".'
+		error: 'Invalid limit "undefined" in alarm "Old" of "lamp/1-6-0".',
+		code: "invalidAlarmLimit",
+		values: { name: "Old", place: "lamp/1-6-0", value: "undefined" }
 	},
 	...[-1, "60000"].map((minInterval) => ({
 		name: `alarm with the interval ${JSON.stringify(minInterval)}`,
@@ -728,13 +750,17 @@ test.each([
 			})
 		],
 		assets: [],
-		error: `Invalid minInterval "${String(minInterval)}" in alarm "Old" of "lamp/1-6-0".`
+		error: `Invalid minInterval "${String(minInterval)}" in alarm "Old" of "lamp/1-6-0".`,
+		code: "invalidAlarmMinInterval",
+		values: { name: "Old", place: "lamp/1-6-0", value: String(minInterval) }
 	})),
 	{
 		name: "unknown schedule type",
 		devices: [lampWith({ schedules: [{ name: "Dusk", type: "moon" }] })],
 		assets: [],
-		error: 'Invalid type "moon" in schedule "Dusk" of "lamp/1-6-0".'
+		error: 'Invalid type "moon" in schedule "Dusk" of "lamp/1-6-0".',
+		code: "invalidScheduleType",
+		values: { name: "Dusk", place: "lamp/1-6-0", value: "moon" }
 	},
 	{
 		name: "sun schedule without a location",
@@ -750,7 +776,9 @@ test.each([
 			})
 		],
 		assets: [],
-		error: 'Invalid location in schedule "Dusk" of "lamp/1-6-0".'
+		error: 'Invalid location in schedule "Dusk" of "lamp/1-6-0".',
+		code: "invalidLocation",
+		values: { name: "Dusk", place: "lamp/1-6-0", value: "" }
 	},
 	{
 		name: "unknown sun time",
@@ -766,11 +794,13 @@ test.each([
 			})
 		],
 		assets: [],
-		error: 'Invalid sun time "sundown" in schedule "Dusk" of "lamp/1-6-0".'
+		error: 'Invalid sun time "sundown" in schedule "Dusk" of "lamp/1-6-0".',
+		code: "invalidSunTime",
+		values: { name: "Dusk", place: "lamp/1-6-0", value: "sundown" }
 	}
 ])(
 	"Rejects saving with $name without writing",
-	({ devices, assets, error }) => {
+	({ devices, assets, error, code, values }) => {
 		const restartServices = new ServiceLocator();
 		const requestRestart = vi.spyOn(restartServices, "requestRestart");
 		mockReadFileSync.mockReturnValueOnce(JSON.stringify([]));
@@ -779,9 +809,11 @@ test.each([
 		mockCopyFileSync.mockClear();
 		mockWriteFileSync.mockClear();
 
-		expect(() => {
+		const save = () => {
 			service.saveConfig(devices, assets, service.version);
-		}).toThrow(error);
+		};
+		expect(save).toThrow(error);
+		expect(save).toThrow(expect.objectContaining({ code, values }));
 		expect(mockCopyFileSync).not.toHaveBeenCalled();
 		expect(mockWriteFileSync).not.toHaveBeenCalled();
 		expect(requestRestart).not.toHaveBeenCalled();

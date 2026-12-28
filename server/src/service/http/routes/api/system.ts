@@ -1,4 +1,5 @@
 import type {
+	ConfigErrorBody,
 	IntegrationDeviceTypes,
 	ParametersInfo,
 	SaveAssetsConfigRequest,
@@ -20,6 +21,7 @@ import {
 } from "../../../../../../shared/constants.ts";
 import IntegrationService from "../../../integration/IntegrationService.ts";
 import ConfigChangedError from "../../../asset/ConfigChangedError.ts";
+import ConfigError from "../../../asset/ConfigError.ts";
 import type {
 	DeviceConfig,
 	AssetConfig
@@ -156,8 +158,12 @@ export default function (services: ServiceLocator) {
 						? HTTP_CONFLICT
 						: HTTP_BAD_REQUEST
 				).send({
-					message: e instanceof Error ? e.message : String(e)
-				});
+					message: e instanceof Error ? e.message : String(e),
+					...(e instanceof ConfigError && {
+						code: e.code,
+						values: e.values
+					})
+				} satisfies ConfigErrorBody);
 				return;
 			}
 
