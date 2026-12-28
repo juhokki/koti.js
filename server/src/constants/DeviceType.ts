@@ -4,6 +4,7 @@ const DeviceType = {
 	RuuviTag: "RuuviTag",
 	RuuviAir: "RuuviAir",
 	Doorbell: "Doorbell",
+	SonoffRfBridge: "SonoffRfBridge",
 	ShellyPlugS: "SHPLG-S",
 	ShellyButton2: "SHBTN-2",
 	MatterLight: "MatterLight",

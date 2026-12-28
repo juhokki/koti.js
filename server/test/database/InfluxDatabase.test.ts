@@ -165,7 +165,15 @@ test("Writes values", async () => {
 	await database.start();
 	await database.write(values);
 
-	expect(mockWrite).toHaveBeenCalled();
+	expect(mockWrite).toHaveBeenLastCalledWith(expect.any(Array), {});
+
+	await new InfluxDatabase({ ...settings, retentionPolicy: "rp_inf" }).write(
+		values
+	);
+
+	expect(mockWrite).toHaveBeenLastCalledWith(expect.any(Array), {
+		retentionPolicy: "rp_inf"
+	});
 });
 
 test("Write errors are passed on and an unavailable database is recognized", async () => {

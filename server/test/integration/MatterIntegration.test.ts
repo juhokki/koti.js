@@ -641,3 +641,13 @@ test("reconnects after connection loss and cancels pending retries on stop", asy
 	await vi.advanceTimersByTimeAsync(5_000);
 	expect(client.startListening.mock.calls).toHaveLength(2);
 });
+
+test("Hue and saturation are limited to the range of Matter", () => {
+	const measurements = MatterIntegration.getDeviceTypes()[0]?.measurements;
+
+	for (const id of ["1-768-0", "1-768-1"]) {
+		expect(measurements).toContainEqual(
+			expect.objectContaining({ id, min: 0, max: 254 })
+		);
+	}
+});

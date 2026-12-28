@@ -93,9 +93,12 @@ export default class InfluxDatabase implements Database {
 			};
 		});
 
-		await this.influxdb.writePoints(points, {
-			retentionPolicy: "rp_inf"
-		});
+		const { retentionPolicy } = this.options;
+
+		await this.influxdb.writePoints(
+			points,
+			retentionPolicy === undefined ? {} : { retentionPolicy }
+		);
 	}
 
 	isUnavailableError(error: unknown) {

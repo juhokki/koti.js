@@ -1,6 +1,6 @@
 # REST API integration
 
-Receives values that other programs post to the server, such as [ruuvi-sensor](../../../../../ruuvi-sensor/), [python-ruuvi-sensor](../../../../../python-ruuvi-sensor/) and [rtl433-doorbell-relay](../../../../../rtl433-doorbell-relay/).
+Receives values that other programs post to the server, such as [ruuvi-sensor](../../../../../ruuvi-sensor/), [python-ruuvi-sensor](../../../../../python-ruuvi-sensor/), [rtl433-doorbell-relay](../../../../../rtl433-doorbell-relay/) and [sonoff-rf-bridge-r2](../../../../../sonoff-rf-bridge-r2/).
 
 ## Configuration
 
@@ -15,16 +15,16 @@ Receives values that other programs post to the server, such as [ruuvi-sensor](.
 
 ## Device types
 
-| Type       | Measurements                                                       |
-| ---------- | ------------------------------------------------------------------ |
-| `RuuviTag` | `temperature`, `humidity`, `pressure`, `battery`                   |
-| `RuuviAir` | `temperature`, `humidity`, `pressure`, `pm25`, `co2`, `voc`, `nox` |
-| `Doorbell` | `ring`                                                             |
+| Type             | Measurements                                                       |
+| ---------------- | ------------------------------------------------------------------ |
+| `RuuviTag`       | `temperature`, `humidity`, `pressure`, `battery`                   |
+| `RuuviAir`       | `temperature`, `humidity`, `pressure`, `pm25`, `co2`, `voc`, `nox` |
+| `Doorbell`       | `ring`                                                             |
+| `SonoffRfBridge` | `sync`, `low`, `high`, `code`, `received`                          |
 
 ## Posting values
 
-1. Log in with `POST /user/login` and the body `{ "username": "...", "password": "..." }`. The response is a token.
-2. Send the values with `POST /api/values` and the header `Authorization: Bearer <token>`:
+Send the values with `POST /api/values` and HTTP Basic authentication. Use an account with the `api` role, which can only send values:
 
 ```json
 [{ "deviceId": "my-ruuvitag", "measurementId": "temperature", "value": 21.5 }]

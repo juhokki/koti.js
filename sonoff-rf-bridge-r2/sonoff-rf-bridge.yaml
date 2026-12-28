@@ -48,14 +48,18 @@ rf_bridge:
             Content-Type: application/json
             Authorization: !secret api_authorization
           body:  !lambda |-
-            return ((std::string)
-            "["+
-            "{\"deviceId\": \"sonoff-rf-bridge\", \"measurementId\": \"sync\", \"value\": " + format_hex(data.sync) + "},"+
-            "{\"deviceId\": \"sonoff-rf-bridge\", \"measurementId\": \"low\", \"value\": " + format_hex(data.low) + "},"+
-            "{\"deviceId\": \"sonoff-rf-bridge\", \"measurementId\": \"high\", \"value\": " + format_hex(data.high) + "},"+
-            "{\"deviceId\": \"sonoff-rf-bridge\", \"measurementId\": \"code\", \"value\": " + format_hex(data.code) + "},"+
-            "]"
-            ).c_str();
+            // The codes are hexadecimal text. "received" is a counter, so that
+            // receiving the same code again is noticed.
+            auto value = [](const std::string &id, const std::string &value) {
+              return "{\"deviceId\": \"sonoff-rf-bridge\", \"measurementId\": \"" + id + "\", \"value\": " + value + "}";
+            };
+            return "[" +
+              value("sync", "\"" + format_hex(data.sync) + "\"") + "," +
+              value("low", "\"" + format_hex(data.low) + "\"") + "," +
+              value("high", "\"" + format_hex(data.high) + "\"") + "," +
+              value("code", "\"" + format_hex(data.code) + "\"") + "," +
+              value("received", "1") +
+            "]";
 
 ota:
   - platform: esphome

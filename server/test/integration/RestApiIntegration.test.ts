@@ -41,3 +41,17 @@ test("RestApiIntegration writes values", async () => {
 
 	expect(mockWrite).toHaveBeenLastCalledWith(values);
 });
+
+test("Codes of the Sonoff RF bridge are text and their count is a counter", () => {
+	const type = RestApiIntegration.getDeviceTypes().find(
+		({ type }) => type === "SonoffRfBridge"
+	);
+
+	expect(type?.measurements.map(({ id, type }) => [id, type])).toEqual([
+		["sync", "string"],
+		["low", "string"],
+		["high", "string"],
+		["code", "string"],
+		["received", "counter"]
+	]);
+});

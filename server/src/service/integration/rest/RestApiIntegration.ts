@@ -112,6 +112,48 @@ export default class RestApiIntegration extends IntegrationBase {
 						icon: "plus_one"
 					}
 				]
+			},
+			{
+				type: DeviceType.SonoffRfBridge,
+				name: "Sonoff RF Bridge",
+				measurements: [
+					{
+						id: "sync",
+						name: "Sync",
+						type: MeasurementType.String,
+						unit: "",
+						icon: "sensors"
+					},
+					{
+						id: "low",
+						name: "Low",
+						type: MeasurementType.String,
+						unit: "",
+						icon: "sensors"
+					},
+					{
+						id: "high",
+						name: "High",
+						type: MeasurementType.String,
+						unit: "",
+						icon: "sensors"
+					},
+					{
+						id: "code",
+						name: "Code",
+						type: MeasurementType.String,
+						unit: "",
+						icon: "sensors"
+					},
+					// Changes also when the same code is received again.
+					{
+						id: "received",
+						name: "Received codes",
+						type: MeasurementType.Counter,
+						unit: "",
+						icon: "plus_one"
+					}
+				]
 			}
 		];
 	}

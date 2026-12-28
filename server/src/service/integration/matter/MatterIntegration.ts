@@ -62,7 +62,9 @@ export default class MatterIntegration extends IntegrationBase {
 						type: MeasurementType.Number,
 						unit: "",
 						icon: "sensors",
-						controllable: true
+						controllable: true,
+						min: 0,
+						max: 254
 					},
 					{
 						id: "1-768-1",
@@ -70,7 +72,9 @@ export default class MatterIntegration extends IntegrationBase {
 						type: MeasurementType.Number,
 						unit: "",
 						icon: "sensors",
-						controllable: true
+						controllable: true,
+						min: 0,
+						max: 254
 					},
 					{
 						id: "1-768-7",
