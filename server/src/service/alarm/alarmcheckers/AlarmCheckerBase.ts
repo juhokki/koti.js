@@ -14,6 +14,8 @@ export default class AlarmCheckerBase {
 	measurements: Measurement[];
 	type: AlarmType;
 	alarms: Map<string, TriggeredAlarm>;
+	// Times of the last notifications by alarm key.
+	private readonly notifiedAt = new Map<string, number>();
 
 	constructor(services: ServiceLocator, options: AlarmCheckerOptions) {
 		this.services = services;
@@ -99,8 +101,25 @@ export default class AlarmCheckerBase {
 			logger.debug(alarm, "Triggering alarm.");
 
 			this.alarms.set(key, alarm);
-			this.onChange(alarm, this.getAlarms());
+
+			if (this.isNotificationAllowed(key, alarmConfig)) {
+				this.notifiedAt.set(key, Date.now());
+				this.onChange(alarm, this.getAlarms());
+			} else {
+				logger.debug(alarm, "Alarm notified recently, not notifying.");
+				this.onChange(null, this.getAlarms());
+			}
 		}
+	}
+
+	private isNotificationAllowed(key: string, { minInterval }: AlarmConfig) {
+		const notifiedAt = this.notifiedAt.get(key);
+
+		return (
+			minInterval === undefined ||
+			notifiedAt === undefined ||
+			Date.now() - notifiedAt >= minInterval
+		);
 	}
 
 	getType(): AlarmType {

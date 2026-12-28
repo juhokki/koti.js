@@ -8,6 +8,7 @@ import {
 } from "../../../shared/constants.ts";
 import Device from "../../src/model/Device.js";
 import Measurement from "../../src/model/Measurement.js";
+import type TriggeredAlarm from "../../src/model/TriggeredAlarm.js";
 import Value from "../../src/model/Value.js";
 import type { AlarmConfig } from "../../../shared/config.ts";
 import type ServiceBase from "../../src/service/ServiceBase.js";
@@ -811,8 +812,14 @@ describe("AlarmService", () => {
 			await service.start();
 			on.mockRestore();
 
+			const notified: string[] = [];
+			service.on(Messages.ALARM_TRIGGERED, (alarm: TriggeredAlarm) => {
+				notified.push(alarm.name);
+			});
+
 			return {
 				service,
+				notified,
 				names: () => service.getAlarms().map((alarm) => alarm.name),
 				send: (event: string, newValue: number) => {
 					listeners.get(event)?.forEach((listener) => {
@@ -850,6 +857,78 @@ describe("AlarmService", () => {
 			expect(names()).toEqual(["Warm", "Thawing"]);
 			send(Messages.VALUE_UPDATED, -10);
 			expect(names()).toEqual(["Warm"]);
+
+			await service.stop();
+		});
+
+		test("An alarm notifies again only after its minimum interval", async () => {
+			const { service, names, notified, send } = await startWithAlarms(
+				[
+					{
+						name: "Hot",
+						type: AlarmType.ValueUpperLimit,
+						limit: 30,
+						minInterval: 10_000
+					},
+					{
+						name: "Warm",
+						type: AlarmType.ValueUpperLimit,
+						limit: 25
+					}
+				],
+				20
+			);
+			const cross = () => {
+				send(Messages.VALUE_UPDATED, 20);
+				expect(names()).toEqual([]);
+				send(Messages.VALUE_UPDATED, 31);
+				expect(names()).toEqual(["Hot", "Warm"]);
+			};
+
+			cross();
+			expect(notified).toEqual(["Hot", "Warm"]);
+
+			// Shown as active, but only the alarm without an interval notifies.
+			vi.advanceTimersByTime(6000);
+			cross();
+			expect(notified).toEqual(["Hot", "Warm", "Warm"]);
+
+			// The notification that was left out is not sent later.
+			vi.advanceTimersByTime(4000);
+			send(Messages.VALUE_UPDATED, 32);
+			expect(notified).toEqual(["Hot", "Warm", "Warm"]);
+
+			// The interval counts from the notification that was sent.
+			cross();
+			expect(notified).toEqual(["Hot", "Warm", "Warm", "Hot", "Warm"]);
+
+			await service.stop();
+		});
+
+		test("The minimum interval applies to stale alarms", async () => {
+			const { service, names, notified, send } = await startWithAlarms(
+				[
+					{
+						name: "Old",
+						type: AlarmType.Stale,
+						limit: 1000,
+						minInterval: 5000
+					}
+				],
+				20
+			);
+
+			vi.advanceTimersByTime(1000);
+			expect(notified).toEqual(["Old"]);
+			send(Messages.VALUE_REPEATED, 20);
+			vi.advanceTimersByTime(1000);
+			expect(names()).toEqual(["Old"]);
+			expect(notified).toEqual(["Old"]);
+
+			vi.advanceTimersByTime(4000);
+			send(Messages.VALUE_REPEATED, 20);
+			vi.advanceTimersByTime(1000);
+			expect(notified).toEqual(["Old", "Old"]);
 
 			await service.stop();
 		});

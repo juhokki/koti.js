@@ -221,13 +221,15 @@ function TextRow({
 	label,
 	value,
 	onChange,
-	type = "text"
+	type = "text",
+	placeholder
 }: {
 	id: string;
 	label: string;
 	value: string;
 	onChange: (value: string) => void;
 	type?: "text" | "number";
+	placeholder?: string;
 }) {
 	return (
 		<FormRow id={id} label={label}>
@@ -235,6 +237,7 @@ function TextRow({
 				id={id}
 				type={type}
 				step="any"
+				placeholder={placeholder}
 				value={value}
 				onChange={(event) => {
 					onChange(event.target.value);
@@ -291,6 +294,10 @@ export function AlarmEdit() {
 	const [name, setName] = useState(alarm?.name ?? "");
 	const [type, setType] = useState(alarm?.type ?? AlarmType.ValueUpperLimit);
 	const [limit, setLimit] = useState(alarm ? String(alarm.limit) : "");
+	// Empty when every trigger sends a notification.
+	const [minInterval, setMinInterval] = useState(
+		String(alarm?.minInterval ?? "")
+	);
 	const [error, setError] = useState("");
 	return (
 		<ItemForm
@@ -298,12 +305,20 @@ export function AlarmEdit() {
 			error={error}
 			onSubmit={() => {
 				const value = parseNumber(limit);
+				const interval = parseNumber(minInterval);
 				if (!name.trim()) {
 					setError("Nimi on pakollinen.");
 				} else if (value === undefined) {
 					setError("Raja-arvon on oltava numero.");
+				} else if (minInterval.trim() && (interval ?? -1) < 0) {
+					setError("Vähimmäisvälin on oltava vähintään 0.");
 				} else {
-					item.save({ name: name.trim(), type, limit: value });
+					item.save({
+						name: name.trim(),
+						type,
+						limit: value,
+						...(interval !== undefined && { minInterval: interval })
+					});
 				}
 			}}
 		>
@@ -331,6 +346,14 @@ export function AlarmEdit() {
 				type="number"
 				value={limit}
 				onChange={setLimit}
+			/>
+			<TextRow
+				id={`${id}-min-interval`}
+				label="Ilmoitusten vähimmäisväli (ms)"
+				type="number"
+				placeholder="Aina"
+				value={minInterval}
+				onChange={setMinInterval}
 			/>
 		</ItemForm>
 	);

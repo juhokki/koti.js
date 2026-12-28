@@ -720,6 +720,16 @@ test.each([
 		assets: [],
 		error: 'Invalid limit "undefined" in alarm "Old" of "lamp/1-6-0".'
 	},
+	...[-1, "60000"].map((minInterval) => ({
+		name: `alarm with the interval ${JSON.stringify(minInterval)}`,
+		devices: [
+			lampWith({
+				alarms: [{ name: "Old", type: "stale", limit: 1, minInterval }]
+			})
+		],
+		assets: [],
+		error: `Invalid minInterval "${String(minInterval)}" in alarm "Old" of "lamp/1-6-0".`
+	})),
 	{
 		name: "unknown schedule type",
 		devices: [lampWith({ schedules: [{ name: "Dusk", type: "moon" }] })],
@@ -828,7 +838,14 @@ test("Saves valid alarms and sun schedules", () => {
 	service.saveConfig(
 		[
 			lampWith({
-				alarms: [{ name: "Old", type: "stale", limit: 1000 }],
+				alarms: [
+					{
+						name: "Old",
+						type: "stale",
+						limit: 1000,
+						minInterval: 60000
+					}
+				],
 				schedules: [
 					{
 						name: "Dusk",

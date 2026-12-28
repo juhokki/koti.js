@@ -1521,6 +1521,63 @@ test("Alarms of a measurement are added, edited and deleted in the measurement d
 	expect(await screen.findByText("Ei hälytyksiä.")).toBeTruthy();
 });
 
+test("The minimum interval of an alarm is optional and saved with the device", async () => {
+	await openTemperature();
+	const openAlarm = () => {
+		fireEvent.click(
+			screen.getByRole("button", { name: "Muokkaa hälytystä Too hot" })
+		);
+	};
+	const interval = () =>
+		screen.getByLabelText<HTMLInputElement>(
+			"Ilmoitusten vähimmäisväli (ms)"
+		);
+	const savedAlarms = () => {
+		const [devices] = mockSaveAssetsConfig.mock.lastCall as [
+			{ measurements: { id: string; alarms: unknown[] }[] }[]
+		];
+		return devices[0]?.measurements.find(({ id }) => id === "temperature")
+			?.alarms;
+	};
+	fireEvent.click(screen.getByRole("button", { name: "Lisää hälytykset" }));
+	fireEvent.change(screen.getByLabelText("Nimi"), {
+		target: { value: "Too hot" }
+	});
+	fireEvent.change(screen.getByLabelText("Raja-arvo"), {
+		target: { value: "30" }
+	});
+	fireEvent.change(interval(), { target: { value: "-1" } });
+	accept();
+	expect(screen.getByRole("alert").textContent).toBe(
+		"Vähimmäisvälin on oltava vähintään 0."
+	);
+	fireEvent.change(interval(), { target: { value: "60000" } });
+	accept();
+	openAlarm();
+	expect(interval().value).toBe("60000");
+	accept();
+	accept();
+	fireEvent.click(await screen.findByRole("button", { name: "Tallenna" }));
+	const alarm = { name: "Too hot", type: "value.upper-limit", limit: 30 };
+	expect(savedAlarms()).toEqual([{ ...alarm, minInterval: 60000 }]);
+});
+
+test("An empty minimum interval is left out of the alarm", async () => {
+	await openTemperature();
+	fireEvent.click(screen.getByRole("button", { name: "Lisää hälytykset" }));
+	fireEvent.change(screen.getByLabelText("Nimi"), {
+		target: { value: "Too hot" }
+	});
+	fireEvent.change(screen.getByLabelText("Raja-arvo"), {
+		target: { value: "30" }
+	});
+	accept();
+	accept();
+	fireEvent.click(await screen.findByRole("button", { name: "Tallenna" }));
+	const [devices] = mockSaveAssetsConfig.mock.lastCall as [unknown[]];
+	expect(JSON.stringify(devices)).toContain('"limit":30}');
+});
+
 test("Measurement changes are applied to the device draft only when accepted", async () => {
 	await openTemperature();
 	fireEvent.click(screen.getByRole("button", { name: "Lisää toiminnot" }));

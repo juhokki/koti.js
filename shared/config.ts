@@ -18,6 +18,9 @@ export interface AlarmConfig {
 	name: string;
 	type: AlarmType;
 	limit: number;
+	// Shortest time between notifications of the alarm in milliseconds.
+	// Without it, every trigger sends a notification.
+	minInterval?: number;
 }
 
 export interface CronScheduleOptions {

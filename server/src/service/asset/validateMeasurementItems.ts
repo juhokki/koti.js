@@ -57,6 +57,13 @@ function validateAlarm(alarm: AlarmConfig, place: string) {
 	if (!Number.isFinite(alarm.limit)) {
 		throw fail(`limit "${String(alarm.limit)}"`);
 	}
+
+	if (
+		alarm.minInterval !== undefined &&
+		!isBetween(alarm.minInterval, 0, Number.MAX_VALUE)
+	) {
+		throw fail(`minInterval "${String(alarm.minInterval)}"`);
+	}
 }
 
 function validateSchedule(schedule: ScheduleConfig, place: string) {
