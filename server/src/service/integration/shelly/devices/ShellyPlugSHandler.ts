@@ -80,9 +80,8 @@ export default class ShellyPlugSHandler implements ShellyDeviceHandler {
 		const response = await fetch(url, options);
 
 		if (!response.ok) {
-			logger.warn(
-				{ deviceId: this.device.id, status: response.status },
-				"Shelly relay toggle failed."
+			throw new Error(
+				`Toggling Shelly ${this.device.id} failed with status ${String(response.status)}.`
 			);
 		}
 	}

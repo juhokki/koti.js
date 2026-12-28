@@ -3,7 +3,7 @@ import { MeasurementValue } from "../interface/MeasurementValue";
 import { ValueType } from "../interface/Value";
 
 class ValuesApi {
-	control(deviceId: string, measurementId: string, value: ValueType) {
+	async control(deviceId: string, measurementId: string, value: ValueType) {
 		const url = "/api/values";
 		const options = {
 			method: "PUT",
@@ -14,7 +14,13 @@ class ValuesApi {
 			body: JSON.stringify({ deviceId, measurementId, value })
 		};
 
-		return fetch(url, options);
+		const response = await fetch(url, options);
+
+		if (!response.ok) {
+			throw new Error(
+				`Request failed with status ${String(response.status)}`
+			);
+		}
 	}
 
 	async getDeviceValues(

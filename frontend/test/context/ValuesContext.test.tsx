@@ -34,7 +34,6 @@ test("Stores values and notifies then removes listeners", () => {
 		time: 1
 	} satisfies Value;
 
-	expect(emitter.isInitialized()).toBe(false);
 	expect(emitter.get("missing")).toBeUndefined();
 	emitter.set("device-1-temperature", value);
 	expect(emitter.get("device-1-temperature")).toBe(value);
@@ -46,8 +45,6 @@ test("Stores values and notifies then removes listeners", () => {
 	emitter.off("device-1-temperature", listener);
 	emitter.set("device-1-temperature", value);
 	expect(listener).toHaveBeenCalledTimes(1);
-	emitter.setInitialized();
-	expect(emitter.isInitialized()).toBe(true);
 });
 
 test("Rejects removing a listener from an unknown topic or listener", () => {
@@ -80,7 +77,7 @@ function ValuesConsumer() {
 	return <span data-testid="current-value">{display}</span>;
 }
 
-test("Initializes once, accepts newer updates, ignores stale updates, and cleans up", () => {
+test("Applies all values on every connect, accepts newer updates, ignores stale updates, and cleans up", () => {
 	const callbacks = new Map<string, (...args: unknown[]) => void>();
 	mockSocketOn.mockImplementation(
 		(event: string, callback: (...args: unknown[]) => void) => {
@@ -112,20 +109,20 @@ test("Initializes once, accepts newer updates, ignores stale updates, and cleans
 	act(() => {
 		initialValues?.([{ ...initialValue, value: 25, time: 200 }]);
 	});
-	expect(screen.getByTestId("current-value").textContent).toBe("20");
+	expect(screen.getByTestId("current-value").textContent).toBe("25");
 	act(() => {
 		updateValue?.("device-1", "temperature", {
 			...initialValue,
 			value: 18,
-			time: 90
+			time: 190
 		});
 	});
-	expect(screen.getByTestId("current-value").textContent).toBe("20");
+	expect(screen.getByTestId("current-value").textContent).toBe("25");
 	act(() => {
 		updateValue?.("device-1", "temperature", {
 			...initialValue,
 			value: 21,
-			time: 110
+			time: 210
 		});
 	});
 	expect(screen.getByTestId("current-value").textContent).toBe("21");

@@ -187,6 +187,35 @@ test("Controllable boolean values update on success and retain the old value on 
 	await waitFor(() => {
 		expect(errorLog).toHaveBeenCalled();
 	});
+	expect((await screen.findByRole("alert")).textContent).toBe(
+		"Ohjaus epäonnistui"
+	);
+	expect(screen.getByRole<HTMLInputElement>("switch").checked).toBe(true);
+
+	// The next successful control clears the message.
+	mockControl.mockResolvedValueOnce(undefined);
+	fireEvent.click(screen.getByRole("switch"));
+	await waitFor(() => {
+		expect(screen.getByRole<HTMLInputElement>("switch").checked).toBe(
+			false
+		);
+	});
+	expect(screen.queryByRole("alert")).toBeNull();
+});
+
+test("A slider returns to the value of the server when control fails", async () => {
+	vi.spyOn(console, "log").mockImplementation(() => undefined);
+	mockControl.mockRejectedValueOnce(new Error("offline"));
+	renderValue(
+		{ ...numberMeasurement, controllable: true },
+		createValue("temperature", 20)
+	);
+
+	fireEvent.change(screen.getByRole("slider"), { target: { value: 30 } });
+
+	expect(await screen.findByRole("alert")).toBeTruthy();
+	expect(mockControl).toHaveBeenLastCalledWith("device-1", "temperature", 30);
+	expect(screen.getByRole<HTMLInputElement>("slider").value).toBe("20");
 });
 
 test("Disables a controllable value when its device is offline", () => {

@@ -428,6 +428,7 @@ test("ShellyIntegration controls device", async () => {
 		measurements
 	);
 
+	mockFetch.mockResolvedValueOnce({ ok: true });
 	await integration.control(
 		device.id,
 		measurements[0].id,
@@ -441,4 +442,13 @@ test("ShellyIntegration controls device", async () => {
 		method: "POST",
 		body: params
 	});
+
+	mockFetch.mockResolvedValueOnce({ ok: false, status: 500 });
+	await expect(
+		integration.control(
+			device.id,
+			measurements[0].id,
+			new Value("device-1", "relay0", false)
+		)
+	).rejects.toThrow("Toggling Shelly device-1 failed with status 500.");
 });

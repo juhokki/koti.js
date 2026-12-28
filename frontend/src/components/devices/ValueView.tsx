@@ -25,6 +25,7 @@ export default function ValueView(props: ValueViewProps) {
 	const key = ValueUtil.createValueKey(measurement.deviceId, measurement.id);
 	const [value, setValue] = useState(context.values.get(key));
 	const [loading, setLoading] = useState(false);
+	const [failed, setFailed] = useState(false);
 	const [disabled, setDisabled] = useState(
 		measurement.disabled ||
 			device.onlineStatus === DeviceOnlineStatus.OFFLINE
@@ -50,9 +51,8 @@ export default function ValueView(props: ValueViewProps) {
 	}, [measurement.disabled, device.onlineStatus]);
 
 	const changeValue = async (newValue: ValueType) => {
-		const oldValue = value;
-
 		setLoading(true);
+		setFailed(false);
 
 		try {
 			await ValuesApi.control(
@@ -67,12 +67,20 @@ export default function ValueView(props: ValueViewProps) {
 				time: Date.now()
 			} satisfies Value);
 		} catch (e) {
-			setValue(oldValue);
+			// Back to the value from the server.
+			setValue(context.values.get(key));
+			setFailed(true);
 			console.log("Failed to control value.", e);
 		} finally {
 			setLoading(false);
 		}
 	};
+
+	const failure = failed && (
+		<div className="danger-text" role="alert">
+			Ohjaus epäonnistui
+		</div>
+	);
 
 	if (loading) {
 		return (
@@ -102,58 +110,68 @@ export default function ValueView(props: ValueViewProps) {
 					: undefined
 				: measurement.max;
 			return (
-				<Slider
-					key={key}
-					disabled={disabled || (hasSteps && !hasStepValues)}
-					min={min}
-					max={max}
-					step={hasSteps ? null : undefined}
-					marks={
-						hasSteps
-							? stepValues.map((stepValue) => ({
-									value: stepValue,
-									label: String(stepValue)
-								}))
-							: false
-					}
-					value={value.value as number}
-					onChange={(
-						event: Event,
-						newValue: number | number[],
-						activeThumb: number
-					) => {
-						setValue({
-							deviceId: measurement.deviceId,
-							measurementId: measurement.id,
-							value: newValue as number,
-							time: Date.now()
-						} satisfies Value);
-					}}
-					onChangeCommitted={(
-						event: React.SyntheticEvent | Event,
-						newValue: number | number[]
-					) => {
-						changeValue(newValue as number).catch((e: unknown) => {
-							console.log(e);
-						});
-					}}
-					aria-label="Value slider"
-				/>
+				<>
+					<Slider
+						key={key}
+						disabled={disabled || (hasSteps && !hasStepValues)}
+						min={min}
+						max={max}
+						step={hasSteps ? null : undefined}
+						marks={
+							hasSteps
+								? stepValues.map((stepValue) => ({
+										value: stepValue,
+										label: String(stepValue)
+									}))
+								: false
+						}
+						value={value.value as number}
+						onChange={(
+							event: Event,
+							newValue: number | number[],
+							activeThumb: number
+						) => {
+							setValue({
+								deviceId: measurement.deviceId,
+								measurementId: measurement.id,
+								value: newValue as number,
+								time: Date.now()
+							} satisfies Value);
+						}}
+						onChangeCommitted={(
+							event: React.SyntheticEvent | Event,
+							newValue: number | number[]
+						) => {
+							changeValue(newValue as number).catch(
+								(e: unknown) => {
+									console.log(e);
+								}
+							);
+						}}
+						aria-label="Value slider"
+					/>
+					{failure}
+				</>
 			);
 		} else if (type === MeasurementType.Boolean) {
 			return (
-				<Switch
-					key={key}
-					disabled={disabled}
-					checked={value.value as boolean}
-					onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
-						changeValue(event.target.checked).catch(
-							(e: unknown) => {
-								console.log(e);
-							}
-						);
-					}}
-				/>
+				<>
+					<Switch
+						key={key}
+						disabled={disabled}
+						checked={value.value as boolean}
+						onChange={(
+							event: React.ChangeEvent<HTMLInputElement>
+						) => {
+							changeValue(event.target.checked).catch(
+								(e: unknown) => {
+									console.log(e);
+								}
+							);
+						}}
+					/>
+					{failure}
+				</>
 			);
 		}
 	} else {

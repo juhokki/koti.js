@@ -17,19 +17,17 @@ const ValuesContextProvider: React.FC<{ children: React.ReactNode }> = ({
 
 	useEffect(() => {
 		socket.on(Messages.VALUES, (latestValues: Value[]) => {
-			if (!values.isInitialized()) {
-				latestValues.forEach((value) => {
-					values.set(
-						ValueUtil.createValueKey(
-							value.deviceId,
-							value.measurementId
-						),
-						value
-					);
-				});
-
-				values.setInitialized();
-			}
+			// Sent on every connect. Replaces values that changed while
+			// disconnected.
+			latestValues.forEach((value) => {
+				values.set(
+					ValueUtil.createValueKey(
+						value.deviceId,
+						value.measurementId
+					),
+					value
+				);
+			});
 		});
 
 		socket.on(
@@ -62,17 +60,8 @@ const ValuesContextProvider: React.FC<{ children: React.ReactNode }> = ({
 };
 
 class ValueContextEmitter {
-	initialized = false;
 	values = new Map<string, Value>();
 	listeners = new Map<string, ((value: Value) => void)[]>();
-
-	isInitialized() {
-		return this.initialized;
-	}
-
-	setInitialized() {
-		this.initialized = true;
-	}
 
 	get(key: string): Value | undefined {
 		if (this.values.has(key)) {

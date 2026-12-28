@@ -307,3 +307,11 @@ test("SystemApi saves devices and assets and reports the server's message", asyn
 		"Request failed with status 409"
 	);
 });
+
+test("ValuesApi rejects a control that failed", async () => {
+	mockFetch.mockResolvedValueOnce(createResponse("", 500));
+
+	await expect(ValuesApi.control("device-1", "relay0", true)).rejects.toThrow(
+		"Request failed with status 500"
+	);
+});
