@@ -21,6 +21,7 @@ import RecipesApi from "../../api/RecipesApi";
 import { RecipeIngredient } from "../../../../shared/model";
 import { RecipeUnit } from "../../../../shared/constants";
 import { unitLabel } from "./units";
+import useGoBack from "../../hooks/useGoBack";
 
 const DEFAULT_UNIT = "";
 
@@ -60,6 +61,7 @@ function addRowOnEnter(
 export default function RecipeEdit() {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
+	const goBack = useGoBack();
 	const { recipeId } = useParams();
 	const [title, setTitle] = useState("");
 	const [ingredients, setIngredients] = useState<IngredientDraft[]>([
@@ -69,10 +71,6 @@ export default function RecipeEdit() {
 	const [dragIndex, setDragIndex] = useState<number | null>(null);
 	const [loading, setLoading] = useState(Boolean(recipeId));
 	const [error, setError] = useState(false);
-
-	const go = (path: string) => {
-		Promise.resolve(navigate(path)).catch(console.log);
-	};
 
 	useEffect(() => {
 		if (!recipeId) {
@@ -174,7 +172,14 @@ export default function RecipeEdit() {
 
 		request
 			.then((saved) => {
-				go(`/recipes/${saved.id}`);
+				if (recipeId) {
+					goBack(`/recipes/${saved.id}`);
+					return;
+				}
+				// Back from the new recipe goes to the list, not to this form.
+				Promise.resolve(
+					navigate(`/recipes/${saved.id}`, { replace: true })
+				).catch(console.log);
 			})
 			.catch(() => {
 				setError(true);
@@ -189,7 +194,7 @@ export default function RecipeEdit() {
 						<IconAction
 							label={t("common.back")}
 							onClick={() => {
-								go(
+								goBack(
 									recipeId
 										? `/recipes/${recipeId}`
 										: "/recipes"

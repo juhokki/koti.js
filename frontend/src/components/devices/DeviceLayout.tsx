@@ -5,7 +5,7 @@ import ManagementHeader from "../common/ManagementHeader";
 
 export default function DeviceLayout() {
 	const { t } = useTranslation();
-	const { device, loading, mainBackPath } = useDevice();
+	const { device, loading, listPath } = useDevice();
 	if (loading) {
 		return (
 			<div className="loader-container">
@@ -18,7 +18,7 @@ export default function DeviceLayout() {
 			<section>
 				<ManagementHeader
 					title={t("devices.device")}
-					backPath={mainBackPath}
+					backPath={listPath}
 				/>
 				<section className="content centered">
 					{t("devices.notFound")}

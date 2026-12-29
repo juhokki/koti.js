@@ -7,10 +7,12 @@ import RestaurantMenuIcon from "@mui/icons-material/RestaurantMenu";
 import AddIcon from "@mui/icons-material/Add";
 import RecipesApi from "../../api/RecipesApi";
 import { Recipe } from "../../../../shared/model";
+import useGoBack from "../../hooks/useGoBack";
 
 export default function RecipeList() {
 	const { t, i18n } = useTranslation();
 	const navigate = useNavigate();
+	const goBack = useGoBack();
 	const [recipes, setRecipes] = useState<Recipe[] | null>(null);
 	const [error, setError] = useState(false);
 
@@ -40,7 +42,7 @@ export default function RecipeList() {
 						<IconAction
 							label={t("common.back")}
 							onClick={() => {
-								go("/");
+								goBack("/");
 							}}
 						>
 							<ChevronLeftIcon />

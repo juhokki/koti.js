@@ -18,6 +18,7 @@ import { UserContext } from "../../context/UserContext";
 import UserApi from "../../api/UserApi";
 import WebPushApi from "../../api/WebPushApi";
 import { Locale } from "../../../../shared/constants";
+import useGoBack from "../../hooks/useGoBack";
 
 // Shown in the languages themselves, so that everyone finds their own.
 const languageNames: Record<Locale, string> = {
@@ -50,6 +51,7 @@ async function getServiceWorker(): Promise<ServiceWorkerRegistration> {
 export default function User() {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
+	const goBack = useGoBack();
 	const context = useContext(UserContext);
 	const user = context.user;
 	const supported = isWebPushSupported();
@@ -60,9 +62,6 @@ export default function User() {
 	const [savingLocale, setSavingLocale] = useState(false);
 	const [localeError, setLocaleError] = useState(false);
 
-	const goBack = () => {
-		Promise.resolve(navigate("/")).catch(console.log);
-	};
 	const logout = () => {
 		context.setUser(null);
 		localStorage.removeItem("jwt");
@@ -164,7 +163,12 @@ export default function User() {
 			<section className="header">
 				<h2>
 					<div className="left">
-						<IconAction label={t("common.back")} onClick={goBack}>
+						<IconAction
+							label={t("common.back")}
+							onClick={() => {
+								goBack("/");
+							}}
+						>
 							<ChevronLeftIcon />
 						</IconAction>
 					</div>

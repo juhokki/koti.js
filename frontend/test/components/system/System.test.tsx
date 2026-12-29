@@ -43,6 +43,7 @@ import DeviceView from "../../../src/components/devices/DeviceView";
 import DeviceAlarms from "../../../src/components/devices/DeviceAlarms";
 import DeviceActions from "../../../src/components/devices/DeviceActions";
 import DeviceSchedules from "../../../src/components/devices/DeviceSchedules";
+import DeviceAssets from "../../../src/components/devices/DeviceAssets";
 import AssetView from "../../../src/components/assets/AssetView";
 import { AssetsContext } from "../../../src/context/AssetsContext";
 import { UserContext } from "../../../src/context/UserContext";
@@ -251,8 +252,9 @@ const deviceDraftRoutes = (
 
 const admin: User = { username: "admin", locale: "fi", role: UserRole.Admin };
 
+// Several paths are the history, the last one is shown.
 function renderManagement(
-	path: string,
+	path: string | string[],
 	assets: Asset[] = managementAssets,
 	devices: Device[] = [managementDevice],
 	loading = false
@@ -271,7 +273,7 @@ function renderManagement(
 					value={{ assets, devices, loading, version: "version-1" }}
 				>
 					<AlarmsContext.Provider value={{ alarms: [] }}>
-						<MemoryRouter initialEntries={[path]}>
+						<MemoryRouter initialEntries={[path].flat()}>
 							<Routes>
 								<Route
 									path="/assets/*"
@@ -333,6 +335,10 @@ function renderManagement(
 									<Route
 										path="schedules"
 										element={<DeviceSchedules />}
+									/>
+									<Route
+										path="assets"
+										element={<DeviceAssets />}
 									/>
 								</Route>
 								<Route
@@ -906,11 +912,14 @@ test("New assets cannot be saved without a name", async () => {
 });
 
 test("Deleting an asset asks for confirmation", async () => {
-	renderManagement("/system/assets/garage", [
-		managementAsset("root", ["house"]),
-		managementAsset("house"),
-		managementAsset("garage")
-	]);
+	renderManagement(
+		["/system/assets", "/system/assets/garage"],
+		[
+			managementAsset("root", ["house"]),
+			managementAsset("house"),
+			managementAsset("garage")
+		]
+	);
 	fireEvent.click(screen.getByRole("button", { name: "Poista" }));
 	expect(
 		screen.getByText("Haluatko varmasti poistaa kohteen garage?")
@@ -986,7 +995,7 @@ test("Sub-assets of other assets cannot be deleted", () => {
 
 // Renders a device page and waits for the device types to load.
 async function renderDevicePage(
-	path: string,
+	path: string | string[],
 	assets: Asset[] = [],
 	devices: Device[] = [managementDevice]
 ) {
@@ -1165,7 +1174,7 @@ test("Device types without the measurements used in a summary are explained", as
 });
 
 test("Existing device IDs are read-only and deleting asks for confirmation and saves", async () => {
-	await renderDevicePage("/system/devices/standalone");
+	await renderDevicePage(["/system/devices", "/system/devices/standalone"]);
 	expectReadOnlyId();
 	fireEvent.click(screen.getByRole("button", { name: "Poista" }));
 	expect(
@@ -1775,7 +1784,7 @@ test("Devices of an unknown device type show an error and cannot select measurem
 });
 
 test("Device view returns to alarms when opened from alarms", () => {
-	renderManagement("/devices/standalone?from=alarms");
+	renderManagement(["/alarms", "/devices/standalone"]);
 	goBack();
 	expect(screen.getByText("Alarm list")).toBeTruthy();
 });
@@ -1876,12 +1885,43 @@ test("Asset summary names open the device and return to the asset", () => {
 	);
 });
 
-test("Standalone device back links do not accept external destinations", () => {
-	renderManagement("/devices/standalone?returnTo=%2F%2Fexample.com");
+test("Back returns through the screens in the order they were opened", () => {
+	renderManagement("/assets/house", [
+		managementAsset("root", ["house"]),
+		{ ...managementAsset("house"), links: ["room"] },
+		{ ...managementAsset("room"), deviceIds: [managementDevice.id] }
+	]);
+	const heading = () => screen.getByRole("heading", { level: 2 }).textContent;
+	const openRow = (name: RegExp) => {
+		fireEvent.click(
+			within(screen.getByRole("row", { name })).getByRole("button")
+		);
+	};
+	fireEvent.click(screen.getByText("room"));
+	openRow(/Kohteet/);
+	expect(heading()).toContain(managementDevice.name);
+
+	// The asset is not below the device in the asset tree.
+	fireEvent.click(screen.getByRole("button", { name: "Avaa kohde room" }));
+	expect(heading()).toContain("room");
+
 	goBack();
 	expect(
-		screen.getByRole("heading", { level: 3, name: "Laitteet" })
+		screen.getByRole("button", { name: "Avaa kohde room" })
 	).toBeTruthy();
+	goBack();
+	expect(heading()).toContain("room");
+	goBack();
+	expect(heading()).toContain("house");
+});
+
+test("Back from a missing asset opened directly goes to its parent", () => {
+	renderManagement("/assets/house/missing");
+	expect(screen.getByText("Kohdetta ei löytynyt.")).toBeTruthy();
+	goBack();
+	expect(screen.getByRole("heading", { level: 2 }).textContent).toContain(
+		"root"
+	);
 });
 
 test.each([

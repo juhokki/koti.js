@@ -12,10 +12,12 @@ import ShoppingListApi from "../../api/ShoppingListApi";
 import { Recipe, RecipeIngredient } from "../../../../shared/model";
 import { isRecipeUnit, RecipeUnit } from "../../../../shared/constants";
 import { unitLabel } from "./units";
+import useGoBack from "../../hooks/useGoBack";
 
 export default function RecipeShoppingList() {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
+	const goBack = useGoBack();
 	const { recipeId } = useParams();
 	const [recipe, setRecipe] = useState<Recipe | null>(null);
 	const [ingredients, setIngredients] = useState<RecipeIngredient[]>([]);
@@ -23,13 +25,10 @@ export default function RecipeShoppingList() {
 	const [error, setError] = useState(false);
 	const [status, setStatus] = useState<"idle" | "loading" | "error">("idle");
 
-	const goBack = () => {
-		Promise.resolve(navigate(`/recipes/${recipeId ?? ""}`)).catch(
+	const goToShoppingList = () => {
+		Promise.resolve(navigate("/shoppinglist/", { replace: true })).catch(
 			console.log
 		);
-	};
-	const goToShoppingList = () => {
-		Promise.resolve(navigate("/shoppinglist/")).catch(console.log);
 	};
 
 	useEffect(() => {
@@ -99,7 +98,12 @@ export default function RecipeShoppingList() {
 			<section className="header">
 				<h2>
 					<div className="left">
-						<IconAction label={t("common.back")} onClick={goBack}>
+						<IconAction
+							label={t("common.back")}
+							onClick={() => {
+								goBack(`/recipes/${recipeId ?? ""}`);
+							}}
+						>
 							<ChevronLeftIcon />
 						</IconAction>
 					</div>

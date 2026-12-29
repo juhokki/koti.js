@@ -1,5 +1,5 @@
 import { useContext } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import AccountTreeIcon from "@mui/icons-material/AccountTree";
@@ -9,6 +9,7 @@ import useDevice from "../../hooks/useDevice";
 import { AssetsContext } from "../../context/AssetsContext";
 import type { Asset } from "../../../../shared/model";
 import { findAssetPath } from "../../util/AssetPathUtil";
+import useGoBack from "../../hooks/useGoBack";
 
 /** Assets that show the device, in their devices or in their summary. */
 export const getDeviceAssets = (assets: Asset[], deviceId: string) =>
@@ -23,15 +24,9 @@ export const getDeviceAssets = (assets: Asset[], deviceId: string) =>
 export default function DeviceAssets() {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
-	const location = useLocation();
+	const goBack = useGoBack();
 	const { assets } = useContext(AssetsContext);
-	const { device, devicePath, returnPath } = useDevice();
-
-	const goBack = () => {
-		Promise.resolve(
-			navigate(returnPath ?? `${devicePath}${location.search}`)
-		).catch(console.log);
-	};
+	const { device, devicePath } = useDevice();
 
 	if (!device) {
 		return (
@@ -48,7 +43,12 @@ export default function DeviceAssets() {
 			<section className="header">
 				<h2>
 					<div className="left">
-						<IconAction label={t("common.back")} onClick={goBack}>
+						<IconAction
+							label={t("common.back")}
+							onClick={() => {
+								goBack(devicePath);
+							}}
+						>
 							<ChevronLeftIcon />
 						</IconAction>
 					</div>

@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import IconAction from "../common/IconAction";
@@ -13,6 +12,7 @@ import {
 	getStartOfDay,
 	shortDate
 } from "../../util/TimeUtil";
+import useGoBack from "../../hooks/useGoBack";
 
 const LEVEL_NAMES: Record<number, string> = {
 	10: "trace",
@@ -41,10 +41,7 @@ function getExtraFields(entry: LogEntry): string | undefined {
 
 export default function Logs() {
 	const { t, i18n } = useTranslation();
-	const navigate = useNavigate();
-	const goBack = () => {
-		Promise.resolve(navigate("/system")).catch(console.log);
-	};
+	const goBack = useGoBack();
 
 	const [levels, setLevels] = useState<LogLevelName[]>([
 		"info",
@@ -96,7 +93,12 @@ export default function Logs() {
 			<section className="header">
 				<h2>
 					<div className="left">
-						<IconAction label={t("common.back")} onClick={goBack}>
+						<IconAction
+							label={t("common.back")}
+							onClick={() => {
+								goBack("/system");
+							}}
+						>
 							<ChevronLeftIcon />
 						</IconAction>
 					</div>

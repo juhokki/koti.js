@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import IconAction from "../common/IconAction";
@@ -8,25 +8,15 @@ import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import Icon from "@mui/material/Icon";
 import useDevice from "../../hooks/useDevice";
 import ActionsApi from "../../api/ActionsApi";
+import useGoBack from "../../hooks/useGoBack";
 
 export default function DeviceActionScript() {
 	const { t } = useTranslation();
-	const navigate = useNavigate();
-	const location = useLocation();
+	const goBack = useGoBack();
 	const [searchParams] = useSearchParams();
 	const { device, devicePath } = useDevice();
 	const [running, setRunning] = useState(false);
 	const [result, setResult] = useState<{ ok: boolean; error?: string }>();
-
-	const goBack = () => {
-		const params = new URLSearchParams(location.search);
-		params.delete("action");
-		const search = params.size > 0 ? `?${params.toString()}` : "";
-
-		Promise.resolve(navigate(`${devicePath}/actions${search}`)).catch(
-			console.log
-		);
-	};
 
 	if (!device) {
 		return (
@@ -73,7 +63,12 @@ export default function DeviceActionScript() {
 			<section className="header">
 				<h2>
 					<div className="left">
-						<IconAction label={t("common.back")} onClick={goBack}>
+						<IconAction
+							label={t("common.back")}
+							onClick={() => {
+								goBack(`${devicePath}/actions`);
+							}}
+						>
 							<ChevronLeftIcon />
 						</IconAction>
 					</div>

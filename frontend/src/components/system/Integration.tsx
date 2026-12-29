@@ -1,5 +1,5 @@
 import { useContext, useState, useEffect } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import IconAction from "../common/IconAction";
@@ -7,6 +7,7 @@ import SettingsIcon from "@mui/icons-material/Settings";
 import SystemApi from "../../api/SystemApi";
 import { ParametersInfo } from "../../../../shared/api";
 import { AppContext } from "../../context/AppContext";
+import useGoBack from "../../hooks/useGoBack";
 
 const getParameterUrl = (value: string | number) => {
 	if (typeof value !== "string") {
@@ -25,13 +26,10 @@ const getParameterUrl = (value: string | number) => {
 
 export default function Integration() {
 	const { t } = useTranslation();
-	const navigate = useNavigate();
+	const goBack = useGoBack();
 	const { name } = useParams();
 	const { failedIntegrations = [] } = useContext(AppContext);
 	const failed = name !== undefined && failedIntegrations.includes(name);
-	const goBack = () => {
-		Promise.resolve(navigate("/system")).catch(console.log);
-	};
 
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState(false);
@@ -69,7 +67,12 @@ export default function Integration() {
 			<section className="header">
 				<h2>
 					<div className="left">
-						<IconAction label={t("common.back")} onClick={goBack}>
+						<IconAction
+							label={t("common.back")}
+							onClick={() => {
+								goBack("/system");
+							}}
+						>
 							<ChevronLeftIcon />
 						</IconAction>
 					</div>

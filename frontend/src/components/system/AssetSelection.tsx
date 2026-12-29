@@ -1,5 +1,5 @@
 import { useContext, useId, useState } from "react";
-import { useNavigate, useOutletContext } from "react-router-dom";
+import { useOutletContext } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import CheckIcon from "@mui/icons-material/Check";
 import Checkbox from "@mui/material/Checkbox";
@@ -7,6 +7,7 @@ import Icon from "@mui/material/Icon";
 import { AssetsContext } from "../../context/AssetsContext";
 import { orderAssets, type AssetDraftContext } from "./AssetManagement";
 import ManagementHeader from "../common/ManagementHeader";
+import useGoBack from "../../hooks/useGoBack";
 
 interface AssetSelectionProps {
 	field: "links" | "deviceIds";
@@ -21,12 +22,9 @@ export default function AssetSelection({ field }: AssetSelectionProps) {
 		path: assetPath
 	} = useOutletContext<AssetDraftContext>();
 	const { assets, devices } = useContext(AssetsContext);
-	const navigate = useNavigate();
+	const goBack = useGoBack();
 	const id = useId();
 	const [selected, setSelected] = useState(draft[field]);
-	const goBack = () => {
-		Promise.resolve(navigate(assetPath)).catch(console.log);
-	};
 	const links = field === "links";
 	const title = links ? t("assets.links") : t("devices.title");
 	const items = links
@@ -59,7 +57,7 @@ export default function AssetSelection({ field }: AssetSelectionProps) {
 							...current,
 							[field]: selected
 						}));
-						goBack();
+						goBack(assetPath);
 					}}
 				>
 					<div className="grid-item full-width">

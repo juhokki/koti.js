@@ -24,15 +24,13 @@ export default function DeviceCard(props: DeviceCardProps) {
 	const navigate = useNavigate();
 	const { assets } = useContext(AssetsContext);
 	const device = props.device;
-	const { devicePath, search } = useDeviceNavigation(device.id);
+	const { devicePath } = useDeviceNavigation(device.id);
 	const displayName = props.displayName ?? device.name;
 	const offline = device.onlineStatus === DeviceOnlineStatus.OFFLINE;
 	const measurements = props.measurements ?? device.measurements;
 	const viewDevice = { ...device, measurements };
 	const openMeasurementHistory = () => {
-		Promise.resolve(navigate(`${devicePath}/history${search}`)).catch(
-			console.log
-		);
+		Promise.resolve(navigate(`${devicePath}/history`)).catch(console.log);
 	};
 
 	const hasActions = !!measurements.find(

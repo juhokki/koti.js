@@ -11,11 +11,9 @@ interface AssetsRowProps {
 export default function AssetsRow(props: AssetsRowProps) {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
-	const { devicePath, search } = useDeviceNavigation(props.device.id);
+	const { devicePath } = useDeviceNavigation(props.device.id);
 	const openAssets = () => {
-		Promise.resolve(navigate(`${devicePath}/assets${search}`)).catch(
-			console.log
-		);
+		Promise.resolve(navigate(`${devicePath}/assets`)).catch(console.log);
 	};
 
 	return (

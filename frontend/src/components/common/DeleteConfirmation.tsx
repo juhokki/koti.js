@@ -1,15 +1,16 @@
 import { useState, type ReactNode } from "react";
-import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import ConflictError from "../../api/ConflictError";
 import DeleteButton from "./DeleteButton";
 import ManagementHeader from "./ManagementHeader";
+import useGoBack from "../../hooks/useGoBack";
 
 interface DeleteConfirmationProps {
 	title: string;
+	// The screen of the item, which opens this one.
 	backPath: string;
-	// Where to go after deleting. Defaults to backPath.
-	donePath?: string;
+	// The screen before that, returned to after deleting.
+	donePath: string;
 	// Content asking for confirmation, or undefined if the item cannot be
 	// deleted.
 	children?: ReactNode;
@@ -27,7 +28,7 @@ interface DeleteConfirmationProps {
 export default function DeleteConfirmation({
 	title,
 	backPath,
-	donePath = backPath,
+	donePath,
 	children,
 	unavailable,
 	loading = false,
@@ -35,12 +36,9 @@ export default function DeleteConfirmation({
 	errorMessage
 }: DeleteConfirmationProps) {
 	const { t } = useTranslation();
-	const navigate = useNavigate();
+	const goBack = useGoBack();
 	const [deleting, setDeleting] = useState(false);
 	const [error, setError] = useState("");
-	const go = (path: string) => {
-		Promise.resolve(navigate(path)).catch(console.log);
-	};
 	const remove = () => {
 		if (!onDelete || deleting) {
 			return;
@@ -49,7 +47,8 @@ export default function DeleteConfirmation({
 		setError("");
 		Promise.resolve(onDelete())
 			.then(() => {
-				go(donePath);
+				// Skips also the screen of the deleted item.
+				goBack(donePath, 2);
 			})
 			.catch((e: unknown) => {
 				console.log(e);

@@ -11,11 +11,9 @@ interface ActionsRowProps {
 export default function ActionsRow(props: ActionsRowProps) {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
-	const { devicePath, search } = useDeviceNavigation(props.device.id);
+	const { devicePath } = useDeviceNavigation(props.device.id);
 	const openActions = () => {
-		Promise.resolve(navigate(`${devicePath}/actions${search}`)).catch(
-			console.log
-		);
+		Promise.resolve(navigate(`${devicePath}/actions`)).catch(console.log);
 	};
 
 	return (

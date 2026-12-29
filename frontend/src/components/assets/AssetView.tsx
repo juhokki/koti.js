@@ -1,5 +1,5 @@
 import { useContext } from "react";
-import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import IconAction from "../common/IconAction";
@@ -8,23 +8,19 @@ import { AssetsContext } from "../../context/AssetsContext";
 import DeviceCard from "../devices/DeviceCard";
 import useAssetPath from "../../hooks/useAssetPath";
 import SummaryView from "./SummaryView";
+import useGoBack from "../../hooks/useGoBack";
+import ManagementHeader from "../common/ManagementHeader";
 
 export default function AssetView() {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
-	const location = useLocation();
-	const [searchParams] = useSearchParams();
+	const goBack = useGoBack();
 	const { assets, devices: allDevices, loading } = useContext(AssetsContext);
 	const { asset, assetPath, parentPath } = useAssetPath();
-	const goBack = () => {
-		const path =
-			searchParams.get("from") === "alarms" ? "/alarms" : parentPath;
-		Promise.resolve(navigate(path)).catch(console.log);
-	};
 	const openLink = (linkedAssetId: string) => {
-		Promise.resolve(
-			navigate(`${assetPath}/${linkedAssetId}${location.search}`)
-		).catch(console.log);
+		Promise.resolve(navigate(`${assetPath}/${linkedAssetId}`)).catch(
+			console.log
+		);
 	};
 
 	if (loading) {
@@ -35,7 +31,17 @@ export default function AssetView() {
 		);
 	}
 	if (!asset) {
-		return <section className="content">{t("assets.notFound")}</section>;
+		return (
+			<section>
+				<ManagementHeader
+					title={t("assets.asset")}
+					backPath={parentPath}
+				/>
+				<section className="content centered">
+					{t("assets.notFound")}
+				</section>
+			</section>
+		);
 	}
 
 	const links = asset.links
@@ -75,7 +81,12 @@ export default function AssetView() {
 			<section className="header">
 				<h2>
 					<div className="left">
-						<IconAction label={t("common.back")} onClick={goBack}>
+						<IconAction
+							label={t("common.back")}
+							onClick={() => {
+								goBack(parentPath);
+							}}
+						>
 							<ChevronLeftIcon />
 						</IconAction>
 					</div>

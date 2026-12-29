@@ -1,5 +1,5 @@
 import { useContext, useId, useState } from "react";
-import { useNavigate, useOutletContext } from "react-router-dom";
+import { useOutletContext } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import CheckIcon from "@mui/icons-material/Check";
 import Checkbox from "@mui/material/Checkbox";
@@ -12,6 +12,7 @@ import {
 } from "./DeviceManagement";
 import { findDeviceType, measurementFrom } from "./deviceTypes";
 import ManagementHeader from "../common/ManagementHeader";
+import useGoBack from "../../hooks/useGoBack";
 
 // A measurement can't be unselected while something uses it. The reason is
 // shown as a tooltip.
@@ -54,14 +55,11 @@ export default function MeasurementSelection() {
 		deviceTypes
 	} = useOutletContext<DeviceDraftContext>();
 	const { assets } = useContext(AssetsContext);
-	const navigate = useNavigate();
+	const goBack = useGoBack();
 	const id = useId();
 	const [selected, setSelected] = useState(
 		draft.measurements.map((measurement) => measurement.id)
 	);
-	const goBack = () => {
-		Promise.resolve(navigate(devicePath)).catch(console.log);
-	};
 	const definitions =
 		findDeviceType(deviceTypes, draft.integration, draft.type)
 			?.measurements ?? [];
@@ -101,7 +99,7 @@ export default function MeasurementSelection() {
 									)
 								)
 						}));
-						goBack();
+						goBack(devicePath);
 					}}
 				>
 					<div className="grid-item full-width">

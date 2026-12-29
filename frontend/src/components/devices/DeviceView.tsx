@@ -6,7 +6,7 @@ import DeviceCard from "./DeviceCard";
 
 export default function DeviceView() {
 	const device = useOutletContext<Device | undefined>();
-	const { mainBackPath } = useDeviceNavigation(device?.id ?? "");
+	const { listPath } = useDeviceNavigation(device?.id ?? "");
 	if (!device) {
 		return null;
 	}
@@ -15,7 +15,7 @@ export default function DeviceView() {
 			<ManagementHeader
 				icon={device.icon}
 				title={device.name}
-				backPath={mainBackPath}
+				backPath={listPath}
 			/>
 			<section className="content">
 				<div className="grid">

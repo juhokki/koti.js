@@ -296,7 +296,7 @@ function LocationView() {
 	return <p>{`${location.pathname}${location.search}`}</p>;
 }
 
-test("Device card opens history from its history row and keeps the return path", () => {
+test("Device card opens history from its history row", () => {
 	renderDeviceRoute(
 		"/assets/rooms",
 		<Routes>
@@ -313,9 +313,7 @@ test("Device card opens history from its history row and keeps the return path",
 
 	const historyRow = screen.getByRole("row", { name: /Historia/ });
 	fireEvent.click(within(historyRow).getByRole("button"));
-	expect(
-		screen.getByText("/devices/device-1/history?returnTo=%2Fassets%2Frooms")
-	).toBeTruthy();
+	expect(screen.getByText("/devices/device-1/history")).toBeTruthy();
 });
 
 test("Device sections show their empty messages when nothing is configured", () => {

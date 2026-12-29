@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
 import RecipeEdit from "../../../src/components/recipes/RecipeEdit";
 
 const mockGetRecipe = vi.hoisted(() => vi.fn());
@@ -22,19 +22,33 @@ const savedRecipe = {
 	steps: ["Boil"]
 };
 
-function renderEditor(path: string) {
+function SavedRecipe() {
+	const navigate = useNavigate();
+	return (
+		<>
+			<p>Recipe saved</p>
+			<button
+				onClick={() => {
+					void navigate(-1);
+				}}
+			>
+				Previous
+			</button>
+		</>
+	);
+}
+
+function renderEditor(...paths: string[]) {
 	return render(
-		<MemoryRouter initialEntries={[path]}>
+		<MemoryRouter initialEntries={paths}>
 			<Routes>
+				<Route path="/recipes" element={<p>Recipe list</p>} />
 				<Route path="/recipes/new" element={<RecipeEdit />} />
 				<Route
 					path="/recipes/:recipeId/edit"
 					element={<RecipeEdit />}
 				/>
-				<Route
-					path="/recipes/:recipeId"
-					element={<p>Recipe saved</p>}
-				/>
+				<Route path="/recipes/:recipeId" element={<SavedRecipe />} />
 			</Routes>
 		</MemoryRouter>
 	);
@@ -165,3 +179,23 @@ test.each([
 		expect(mockUpdateRecipe).not.toHaveBeenCalled();
 	}
 );
+
+test.each([
+	{ name: "a new recipe", paths: ["/recipes", "/recipes/new"] },
+	{
+		name: "an edited recipe",
+		paths: ["/recipes", "/recipes/recipe-1", "/recipes/recipe-1/edit"]
+	}
+])("The form is not returned to after saving $name", async ({ paths }) => {
+	mockGetRecipe.mockResolvedValue(savedRecipe);
+	mockCreateRecipe.mockResolvedValue(savedRecipe);
+	mockUpdateRecipe.mockResolvedValue(savedRecipe);
+	renderEditor(...paths);
+
+	const title = await screen.findByPlaceholderText("Reseptin nimi");
+	fireEvent.change(title, { target: { value: "Soup" } });
+	fireEvent.click(screen.getByRole("button", { name: "Tallenna" }));
+
+	fireEvent.click(await screen.findByText("Previous"));
+	expect(screen.getByText("Recipe list")).toBeTruthy();
+});

@@ -11,11 +11,9 @@ interface AlarmsRowProps {
 export default function AlarmsRow(props: AlarmsRowProps) {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
-	const { devicePath, search } = useDeviceNavigation(props.device.id);
+	const { devicePath } = useDeviceNavigation(props.device.id);
 	const openAlarms = () => {
-		Promise.resolve(navigate(`${devicePath}/alarms${search}`)).catch(
-			console.log
-		);
+		Promise.resolve(navigate(`${devicePath}/alarms`)).catch(console.log);
 	};
 
 	return (

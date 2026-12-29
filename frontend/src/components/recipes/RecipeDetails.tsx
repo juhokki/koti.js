@@ -11,10 +11,12 @@ import RecipesApi from "../../api/RecipesApi";
 import { Recipe } from "../../../../shared/model";
 import { UserContext } from "../../context/UserContext";
 import { unitLabel } from "./units";
+import useGoBack from "../../hooks/useGoBack";
 
 export default function RecipeDetails() {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
+	const goBack = useGoBack();
 	const user = useContext(UserContext).user;
 	const { recipeId } = useParams();
 	const [recipe, setRecipe] = useState<Recipe | null>(null);
@@ -44,7 +46,7 @@ export default function RecipeDetails() {
 						<IconAction
 							label={t("common.back")}
 							onClick={() => {
-								go("/recipes");
+								goBack("/recipes");
 							}}
 						>
 							<ChevronLeftIcon />

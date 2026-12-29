@@ -1,5 +1,4 @@
 import { useState, useContext, useEffect, SubmitEvent } from "react";
-import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import update from "immutability-helper";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
@@ -9,18 +8,16 @@ import RemoveCircleIcon from "@mui/icons-material/RemoveCircle";
 import DeleteIcon from "@mui/icons-material/Delete";
 import { ShoppingListContext } from "../../context/ShoppingListContext";
 import { ShoppingList } from "../../../../shared/model";
+import useGoBack from "../../hooks/useGoBack";
 
 export default function ShoppingListView() {
 	const { t } = useTranslation();
-	const navigate = useNavigate();
+	const goBack = useGoBack();
 	const context = useContext(ShoppingListContext);
 	const shoppingList = context.shoppingList;
 	const [newItem, setNewItem] = useState("");
 	const [error, setError] = useState(false);
 	const [hasCrossedItems, setHasCrossedItems] = useState(false);
-	const goBack = () => {
-		Promise.resolve(navigate("/")).catch(console.log);
-	};
 
 	useEffect(() => {
 		setHasCrossedItems(
@@ -117,7 +114,12 @@ export default function ShoppingListView() {
 			<section className="header">
 				<h2>
 					<div className="left">
-						<IconAction label={t("common.back")} onClick={goBack}>
+						<IconAction
+							label={t("common.back")}
+							onClick={() => {
+								goBack("/");
+							}}
+						>
 							<ChevronLeftIcon />
 						</IconAction>
 					</div>

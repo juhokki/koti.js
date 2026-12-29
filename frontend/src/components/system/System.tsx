@@ -12,6 +12,7 @@ import TimerIcon from "@mui/icons-material/Timer";
 import SystemApi from "../../api/SystemApi";
 import { SystemState } from "../../../../shared/api";
 import { AppContext } from "../../context/AppContext";
+import useGoBack from "../../hooks/useGoBack";
 
 function formatUptime(uptime: number, t: TFunction): string {
 	const totalSeconds = Math.floor(uptime);
@@ -41,10 +42,8 @@ function formatFreeDiskPercentage(
 export default function System() {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
+	const goBack = useGoBack();
 	const { failedIntegrations = [] } = useContext(AppContext);
-	const goBack = () => {
-		Promise.resolve(navigate("/")).catch(console.log);
-	};
 
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState(false);
@@ -95,7 +94,9 @@ export default function System() {
 						<div className="left">
 							<IconAction
 								label={t("common.back")}
-								onClick={goBack}
+								onClick={() => {
+									goBack("/");
+								}}
 							>
 								<ChevronLeftIcon />
 							</IconAction>
@@ -119,7 +120,12 @@ export default function System() {
 			<section className="header">
 				<h2>
 					<div className="left">
-						<IconAction label={t("common.back")} onClick={goBack}>
+						<IconAction
+							label={t("common.back")}
+							onClick={() => {
+								goBack("/");
+							}}
+						>
 							<ChevronLeftIcon />
 						</IconAction>
 					</div>

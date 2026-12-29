@@ -1,5 +1,4 @@
 import { useContext } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import IconAction from "../common/IconAction";
@@ -9,19 +8,13 @@ import useDevice from "../../hooks/useDevice";
 import { AlarmsContext } from "../../context/AlarmsContext";
 import { timeElapsed } from "../../util/TimeUtil";
 import { alarmTypeLabels } from "../system/MeasurementItemEdit";
+import useGoBack from "../../hooks/useGoBack";
 
 export default function DeviceAlarms() {
 	const { t } = useTranslation();
-	const navigate = useNavigate();
-	const location = useLocation();
-	const { device, devicePath, returnPath } = useDevice();
+	const goBack = useGoBack();
+	const { device, devicePath } = useDevice();
 	const activeAlarms = useContext(AlarmsContext).alarms ?? [];
-
-	const goBack = () => {
-		Promise.resolve(
-			navigate(returnPath ?? `${devicePath}${location.search}`)
-		).catch(console.log);
-	};
 
 	if (!device) {
 		return (
@@ -40,7 +33,12 @@ export default function DeviceAlarms() {
 			<section className="header">
 				<h2>
 					<div className="left">
-						<IconAction label={t("common.back")} onClick={goBack}>
+						<IconAction
+							label={t("common.back")}
+							onClick={() => {
+								goBack(devicePath);
+							}}
+						>
 							<ChevronLeftIcon />
 						</IconAction>
 					</div>

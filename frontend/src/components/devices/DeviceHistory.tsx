@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
@@ -10,12 +9,12 @@ import ValuesApi from "../../api/ValuesApi";
 import DeviceChart from "./DeviceChart";
 import { DeviceChartData } from "../../interface/DeviceChartData";
 import { getEndOfWeek, getStartOfWeek, shortDate } from "../../util/TimeUtil";
+import useGoBack from "../../hooks/useGoBack";
 
 export default function DeviceHistory() {
 	const { t, i18n } = useTranslation();
-	const navigate = useNavigate();
-	const location = useLocation();
-	const { device, devicePath, deviceId, returnPath } = useDevice();
+	const goBack = useGoBack();
+	const { device, devicePath, deviceId } = useDevice();
 
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState(false);
@@ -76,11 +75,6 @@ export default function DeviceHistory() {
 		}
 	}, [deviceId, startDate, endDate]);
 
-	const goBack = () => {
-		Promise.resolve(
-			navigate(returnPath ?? `${devicePath}${location.search}`)
-		).catch(console.log);
-	};
 	const changeWeek = (change: number) => {
 		const newDate = new Date(date.getTime());
 		newDate.setDate(newDate.getDate() + change * 7);
@@ -115,7 +109,12 @@ export default function DeviceHistory() {
 			<section className="header">
 				<h2>
 					<div className="left">
-						<IconAction label={t("common.back")} onClick={goBack}>
+						<IconAction
+							label={t("common.back")}
+							onClick={() => {
+								goBack(devicePath);
+							}}
+						>
 							<ChevronLeftIcon />
 						</IconAction>
 					</div>

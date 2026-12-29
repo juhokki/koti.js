@@ -1,3 +1,4 @@
+import type { ReactElement } from "react";
 import { afterEach, expect, vi, it, test } from "vitest";
 import {
 	act,
@@ -6,25 +7,22 @@ import {
 	render,
 	screen
 } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import ShoppingListView from "../../../src/components/shoppinglist/ShoppingListView";
 import { ShoppingListContext } from "../../../src/context/ShoppingListContext";
 import type { ShoppingList } from "../../../../shared/model";
 
 afterEach(cleanup);
 
-const useNavigateMock = vi.fn();
-
-vi.mock("react-router-dom", async () => ({
-	...(await vi.importActual("react-router-dom")),
-	useNavigate: () => useNavigateMock
-}));
+const renderInRouter = (ui: ReactElement) =>
+	render(ui, { wrapper: MemoryRouter });
 
 it("Renders shopping list screen", () => {
-	render(<ShoppingListView />);
+	renderInRouter(<ShoppingListView />);
 });
 
 test("Shows an empty shopping list message", () => {
-	render(
+	renderInRouter(
 		<ShoppingListContext.Provider
 			value={{
 				shoppingList: { update: "update-1", items: [] },
@@ -50,7 +48,7 @@ test("Adds, crosses, removes, and clears shopping list items", () => {
 		vi.fn<
 			(list: ShoppingList, callback: (error?: Error) => void) => void
 		>();
-	render(
+	renderInRouter(
 		<ShoppingListContext.Provider value={{ shoppingList, setShoppingList }}>
 			<ShoppingListView />
 		</ShoppingListContext.Provider>
@@ -114,7 +112,7 @@ test("Shows a message and keeps the text when the list had changed", () => {
 		vi.fn<
 			(list: ShoppingList, callback: (error?: Error) => void) => void
 		>();
-	render(
+	renderInRouter(
 		<ShoppingListContext.Provider
 			value={{
 				shoppingList: { update: "update-1", items: [] },

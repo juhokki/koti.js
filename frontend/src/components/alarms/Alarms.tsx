@@ -6,6 +6,7 @@ import IconAction from "../common/IconAction";
 import NotificationsIcon from "@mui/icons-material/Notifications";
 import { AlarmsContext } from "../../context/AlarmsContext";
 import { timeElapsed } from "../../util/TimeUtil";
+import useGoBack from "../../hooks/useGoBack";
 
 const STARTED_AT_COLUMN_MIN_WIDTH = 800;
 
@@ -15,6 +16,7 @@ export default function Alarms() {
 		() => window.innerWidth > STARTED_AT_COLUMN_MIN_WIDTH
 	);
 	const navigate = useNavigate();
+	const goBack = useGoBack();
 	const context = useContext(AlarmsContext);
 	const alarms = context.alarms;
 	useEffect(() => {
@@ -29,12 +31,9 @@ export default function Alarms() {
 		};
 	}, []);
 
-	const goBack = () => {
-		Promise.resolve(navigate("/")).catch(console.log);
-	};
 	const goToDevice = (deviceId: string) => {
 		Promise.resolve(
-			navigate(`/devices/${encodeURIComponent(deviceId)}?from=alarms`)
+			navigate(`/devices/${encodeURIComponent(deviceId)}`)
 		).catch(console.log);
 	};
 
@@ -51,7 +50,12 @@ export default function Alarms() {
 			<section className="header">
 				<h2>
 					<div className="left">
-						<IconAction label={t("common.back")} onClick={goBack}>
+						<IconAction
+							label={t("common.back")}
+							onClick={() => {
+								goBack("/");
+							}}
+						>
 							<ChevronLeftIcon />
 						</IconAction>
 					</div>

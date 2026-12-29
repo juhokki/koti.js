@@ -11,11 +11,9 @@ interface HistoryRowProps {
 export default function HistoryRow(props: HistoryRowProps) {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
-	const { devicePath, search } = useDeviceNavigation(props.device.id);
+	const { devicePath } = useDeviceNavigation(props.device.id);
 	const openHistory = () => {
-		Promise.resolve(navigate(`${devicePath}/history${search}`)).catch(
-			console.log
-		);
+		Promise.resolve(navigate(`${devicePath}/history`)).catch(console.log);
 	};
 
 	return (

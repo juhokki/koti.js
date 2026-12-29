@@ -11,11 +11,9 @@ interface SchedulesRowProps {
 export default function SchedulesRow(props: SchedulesRowProps) {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
-	const { devicePath, search } = useDeviceNavigation(props.device.id);
+	const { devicePath } = useDeviceNavigation(props.device.id);
 	const openSchedules = () => {
-		Promise.resolve(navigate(`${devicePath}/schedules${search}`)).catch(
-			console.log
-		);
+		Promise.resolve(navigate(`${devicePath}/schedules`)).catch(console.log);
 	};
 
 	return (

@@ -1,12 +1,13 @@
-import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import Icon from "@mui/material/Icon";
 import IconAction from "./IconAction";
+import useGoBack from "../../hooks/useGoBack";
 
 interface ManagementHeaderProps {
 	icon?: string;
 	title: string;
+	// Where to go when there is no previous screen.
 	backPath: string;
 }
 
@@ -16,7 +17,7 @@ export default function ManagementHeader({
 	backPath
 }: ManagementHeaderProps) {
 	const { t } = useTranslation();
-	const navigate = useNavigate();
+	const goBack = useGoBack();
 	return (
 		<section className="header">
 			<h2>
@@ -24,9 +25,7 @@ export default function ManagementHeader({
 					<IconAction
 						label={t("common.back")}
 						onClick={() => {
-							Promise.resolve(navigate(backPath)).catch(
-								console.log
-							);
+							goBack(backPath);
 						}}
 					>
 						<ChevronLeftIcon />

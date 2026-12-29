@@ -1,5 +1,5 @@
 import { useContext, useState } from "react";
-import { useNavigate, useOutletContext } from "react-router-dom";
+import { useOutletContext } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import AddIcon from "@mui/icons-material/Add";
 import CheckIcon from "@mui/icons-material/Check";
@@ -10,6 +10,7 @@ import { AssetsContext } from "../../context/AssetsContext";
 import type { Asset } from "../../../../shared/model";
 import type { AssetDraftContext } from "./AssetManagement";
 import ManagementHeader from "../common/ManagementHeader";
+import useGoBack from "../../hooks/useGoBack";
 
 type Summary = NonNullable<Asset["summary"]>;
 
@@ -56,12 +57,9 @@ export default function AssetSummarySelection() {
 	const { t } = useTranslation();
 	const { draft, setDraft, path } = useOutletContext<AssetDraftContext>();
 	const { devices } = useContext(AssetsContext);
-	const navigate = useNavigate();
+	const goBack = useGoBack();
 	const [rows, setRows] = useState(() => rowsFrom(draft.summary));
 	const [error, setError] = useState("");
-	const goBack = () => {
-		Promise.resolve(navigate(path)).catch(console.log);
-	};
 	const device = (deviceId: string) =>
 		devices.find((device) => device.id === deviceId);
 	const update = (index: number, changes: Partial<Row>) => {
@@ -111,7 +109,7 @@ export default function AssetSummarySelection() {
 							...current,
 							summary: summaryFrom(rows)
 						}));
-						goBack();
+						goBack(path);
 					}}
 				>
 					<div className="grid-item full-width">

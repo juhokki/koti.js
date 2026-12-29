@@ -1,5 +1,4 @@
 import { useContext, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import ConfigError from "../../api/ConfigError";
@@ -8,6 +7,7 @@ import SystemApi from "../../api/SystemApi";
 import { AssetsContext } from "../../context/AssetsContext";
 import type { Asset, Device } from "../../../../shared/model";
 import type { AssetConfig, DeviceConfig } from "../../../../shared/config";
+import useGoBack from "../../hooks/useGoBack";
 
 export function toDeviceConfig(device: Device): DeviceConfig {
 	return {
@@ -103,7 +103,7 @@ function getSaveError(e: unknown, t: TFunction): string {
 // message with the reason.
 export function useSaveAssets(listPath: string, version: string | undefined) {
 	const { t } = useTranslation();
-	const navigate = useNavigate();
+	const goBack = useGoBack();
 	const saveAndRestart = useRestartingSave(version);
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState("");
@@ -114,7 +114,9 @@ export function useSaveAssets(listPath: string, version: string | undefined) {
 		setSaving(true);
 		setError("");
 		saveAndRestart(devices, assets)
-			.then(() => navigate(listPath))
+			.then(() => {
+				goBack(listPath);
+			})
 			.catch((e: unknown) => {
 				setError(
 					t("common.saveFailed", { reason: getSaveError(e, t) })

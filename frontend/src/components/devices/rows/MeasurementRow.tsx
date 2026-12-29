@@ -15,9 +15,9 @@ interface MeasurementRowProps {
 
 function DeviceLink({ deviceId, name }: { deviceId: string; name: string }) {
 	const navigate = useNavigate();
-	const { devicePath, search } = useDeviceNavigation(deviceId);
+	const { devicePath } = useDeviceNavigation(deviceId);
 	const open = () => {
-		Promise.resolve(navigate(`${devicePath}${search}`)).catch(console.log);
+		Promise.resolve(navigate(devicePath)).catch(console.log);
 	};
 	return (
 		<span

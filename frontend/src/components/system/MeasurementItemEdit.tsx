@@ -26,6 +26,7 @@ import DeleteButton from "../common/DeleteButton";
 import DeleteConfirmation from "../common/DeleteConfirmation";
 import FormRow from "../common/FormRow";
 import ManagementHeader from "../common/ManagementHeader";
+import useGoBack from "../../hooks/useGoBack";
 
 // Translation keys of the texts.
 export const alarmTypeLabels: Record<AlarmType, ParseKeys> = {
@@ -103,6 +104,7 @@ function useItem<K extends ItemKind>(kind: K) {
 		useOutletContext<MeasurementDraftContext>();
 	const { index = "" } = useParams();
 	const navigate = useNavigate();
+	const goBack = useGoBack();
 	const isNew = index === "new";
 	const position = isNew ? -1 : Number(index);
 	const existing = measurement[kind][position] as
@@ -129,7 +131,7 @@ function useItem<K extends ItemKind>(kind: K) {
 							entryIndex === position ? item : entry
 						)
 			}));
-			go(editPath);
+			goBack(editPath);
 		},
 		remove: () => {
 			setMeasurement((current) => ({

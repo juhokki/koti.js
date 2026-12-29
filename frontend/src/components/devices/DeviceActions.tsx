@@ -1,5 +1,5 @@
 import type { ParseKeys } from "i18next";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import IconAction from "../common/IconAction";
@@ -7,6 +7,7 @@ import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
 import Icon from "@mui/material/Icon";
 import useDevice from "../../hooks/useDevice";
 import { ActionTrigger } from "../../../../shared/constants";
+import useGoBack from "../../hooks/useGoBack";
 
 // Translation keys of the texts.
 export const triggerLabels: Record<ActionTrigger, ParseKeys> = {
@@ -17,14 +18,8 @@ export const triggerLabels: Record<ActionTrigger, ParseKeys> = {
 export default function DeviceActions() {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
-	const location = useLocation();
-	const { device, devicePath, returnPath } = useDevice();
-
-	const goBack = () => {
-		Promise.resolve(
-			navigate(returnPath ?? `${devicePath}${location.search}`)
-		).catch(console.log);
-	};
+	const goBack = useGoBack();
+	const { device, devicePath } = useDevice();
 
 	if (!device) {
 		return (
@@ -35,8 +30,9 @@ export default function DeviceActions() {
 	}
 
 	const openScript = (measurementId: string, index: number) => {
-		const params = new URLSearchParams(location.search);
-		params.set("action", `${measurementId}:${String(index)}`);
+		const params = new URLSearchParams({
+			action: `${measurementId}:${String(index)}`
+		});
 
 		Promise.resolve(
 			navigate(`${devicePath}/script?${params.toString()}`)
@@ -52,7 +48,12 @@ export default function DeviceActions() {
 			<section className="header">
 				<h2>
 					<div className="left">
-						<IconAction label={t("common.back")} onClick={goBack}>
+						<IconAction
+							label={t("common.back")}
+							onClick={() => {
+								goBack(devicePath);
+							}}
+						>
 							<ChevronLeftIcon />
 						</IconAction>
 					</div>

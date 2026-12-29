@@ -1,4 +1,3 @@
-import { useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import IconAction from "../common/IconAction";
@@ -11,6 +10,7 @@ import type {
 	SuncalcScheduleOptions
 } from "../../../../shared/config";
 import { ScheduleType } from "../../../../shared/constants";
+import useGoBack from "../../hooks/useGoBack";
 
 export const getScheduleTime = (schedule: ScheduleConfig) =>
 	schedule.type === ScheduleType.Cron
@@ -19,15 +19,8 @@ export const getScheduleTime = (schedule: ScheduleConfig) =>
 
 export default function DeviceSchedules() {
 	const { t } = useTranslation();
-	const navigate = useNavigate();
-	const location = useLocation();
-	const { device, devicePath, returnPath } = useDevice();
-
-	const goBack = () => {
-		Promise.resolve(
-			navigate(returnPath ?? `${devicePath}${location.search}`)
-		).catch(console.log);
-	};
+	const goBack = useGoBack();
+	const { device, devicePath } = useDevice();
 
 	if (!device) {
 		return (
@@ -46,7 +39,12 @@ export default function DeviceSchedules() {
 			<section className="header">
 				<h2>
 					<div className="left">
-						<IconAction label={t("common.back")} onClick={goBack}>
+						<IconAction
+							label={t("common.back")}
+							onClick={() => {
+								goBack(devicePath);
+							}}
+						>
 							<ChevronLeftIcon />
 						</IconAction>
 					</div>

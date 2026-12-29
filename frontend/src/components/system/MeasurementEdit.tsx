@@ -29,6 +29,7 @@ import { getScheduleTime } from "../devices/DeviceSchedules";
 import FormRow from "../common/FormRow";
 import IdField from "../common/IdField";
 import ManagementHeader from "../common/ManagementHeader";
+import useGoBack from "../../hooks/useGoBack";
 
 export interface MeasurementDraftContext {
 	measurement: Measurement;
@@ -218,6 +219,7 @@ export default function MeasurementEdit() {
 		canControl
 	} = useOutletContext<MeasurementDraftContext>();
 	const navigate = useNavigate();
+	const goBack = useGoBack();
 	const formId = useId();
 	const [error, setError] = useState("");
 	const open = (to: string) => {
@@ -241,7 +243,7 @@ export default function MeasurementEdit() {
 					: entry
 			)
 		}));
-		open(devicePath);
+		goBack(devicePath);
 	};
 	return (
 		<section>
