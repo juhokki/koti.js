@@ -36,9 +36,6 @@
 		"web-push": "^4.0.0",
 		"ws": "^8.23.4"
 	},
-	"optionalDependencies": {
-		"influx": "^5.13.1"
-	},
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",
 		"@types/compression": "^1.8.1",
