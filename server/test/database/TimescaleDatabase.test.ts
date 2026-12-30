@@ -212,3 +212,30 @@ test.each([
 		database.isUnavailableError(Object.assign(new Error(message), fields))
 	).toBe(expected);
 });
+
+test("Null values are written and read", async () => {
+	const database = new TimescaleDatabase(settings);
+	mockQuery.mockReset();
+	mockQuery.mockResolvedValueOnce(undefined);
+
+	await database.write([new Value("device-1", "meas-1", null, 0)]);
+	expect(mockQuery).toHaveBeenCalledWith(
+		expect.stringMatching(/'meas-1', NULL, NULL, NULL\)?$/)
+	);
+
+	mockQuery.mockResolvedValueOnce({
+		rows: [
+			{
+				time: date.toISOString(),
+				device_id: "device-1",
+				measurement_id: "meas-1",
+				value_number: null,
+				value_boolean: null,
+				value_string: null
+			}
+		]
+	});
+	expect(await database.readLatestValues()).toEqual([
+		new Value("device-1", "meas-1", null, date.getTime())
+	]);
+});

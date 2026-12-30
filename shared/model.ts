@@ -15,7 +15,8 @@ export type ValueType = string | boolean | number;
 export interface Value {
 	deviceId: string;
 	measurementId: string;
-	value: ValueType;
+	// Null when there is no value at the moment, e.g. a price not yet known.
+	value: ValueType | null;
 	time: number;
 }
 

@@ -175,7 +175,8 @@ export default class TimescaleDatabase implements Database {
 		);
 	}
 
-	getRowValue(row: TimescaleValueRow): ValueType {
+	// A null value has a row where all the value columns are null.
+	getRowValue(row: TimescaleValueRow): ValueType | null {
 		if (row.value_number !== null) {
 			// TODO: Decimal type can be to big for js Number.
 			return Number(row.value_number);
@@ -185,12 +186,6 @@ export default class TimescaleDatabase implements Database {
 			return row.value_boolean;
 		}
 
-		if (row.value_string !== null) {
-			return row.value_string;
-		}
-
-		throw new Error(
-			`Value type not recognized for row ${JSON.stringify(row)}`
-		);
+		return row.value_string;
 	}
 }

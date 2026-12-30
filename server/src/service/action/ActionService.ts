@@ -42,6 +42,10 @@ export default class ActionService extends ServiceBase {
 			.on(
 				Messages.VALUE_UPDATED,
 				(deviceId: string, measurementId: string, value: Value) => {
+					// Scripts expect a value.
+					if (value.value === null) {
+						return;
+					}
 					if (this.pendingChanges) {
 						this.pendingChanges.push({ deviceId, measurementId });
 						return;
@@ -61,6 +65,7 @@ export default class ActionService extends ServiceBase {
 		this.services
 			.getDataService()
 			.readLatestValues()
+			.filter(({ value }) => value !== null)
 			.forEach(({ deviceId, measurementId }) => {
 				this.executeMatchingActions(
 					deviceId,

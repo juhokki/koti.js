@@ -111,6 +111,8 @@ export default class ElectricityPriceIntegration extends IntegrationBase {
 		);
 	}
 
+	// The average is null when the prices of the day are not known, e.g. those of
+	// tomorrow from midnight until they are fetched.
 	private getAverages(today: string | undefined) {
 		if (today === undefined) {
 			return [];
@@ -121,12 +123,14 @@ export default class ElectricityPriceIntegration extends IntegrationBase {
 		return [
 			{ measurementId: "averagePriceToday", day: today },
 			{ measurementId: "averagePriceTomorrow", day: tomorrow }
-		].flatMap(({ measurementId, day }) => {
+		].map(({ measurementId, day }) => {
 			const slots = this.priceSlots.filter((slot) => slot.day === day);
 
-			return slots.length > 0
-				? [{ measurementId, value: this.toCents(this.average(slots)) }]
-				: [];
+			return {
+				measurementId,
+				value:
+					slots.length > 0 ? this.toCents(this.average(slots)) : null
+			};
 		});
 	}
 
@@ -237,7 +241,7 @@ export default class ElectricityPriceIntegration extends IntegrationBase {
 		const now = Date.now();
 		const current = this.getCurrentPriceSlot(now);
 		const day = this.getDay(now);
-		const prices: { measurementId: string; value: number }[] = [];
+		const prices: { measurementId: string; value: number | null }[] = [];
 
 		if (current && current.start !== this.currentPriceSlotStart) {
 			prices.push({
@@ -260,16 +264,15 @@ export default class ElectricityPriceIntegration extends IntegrationBase {
 			return;
 		}
 
-		await this.services
-			.getDataService()
-			.write(
-				devices.flatMap(({ id: deviceId }) =>
-					prices.map(
-						({ measurementId, value }) =>
-							new Value(deviceId, measurementId, value)
-					)
+		await this.services.getDataService().write(
+			devices.flatMap(({ id: deviceId }) =>
+				prices.map(
+					({ measurementId, value }) =>
+						new Value(deviceId, measurementId, value)
 				)
-			);
+			),
+			{ allowNull: true }
+		);
 
 		this.averagesDay = day;
 		if (current) {

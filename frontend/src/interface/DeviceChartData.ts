@@ -15,5 +15,6 @@ export interface DeviceChartDataSet {
 
 export interface DeviceChartDataPoint {
 	x: Date;
-	y: ValueType;
+	// Null is a gap in the chart.
+	y: ValueType | null;
 }

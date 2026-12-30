@@ -11,6 +11,7 @@ import logger from "../../src/util/logger.js";
 
 const mockFetch = vi.hoisted(() => vi.fn());
 const mockWrite = vi.hoisted(() => vi.fn());
+const mockWriteOptions = vi.hoisted(() => vi.fn());
 const mockSchedule = vi.hoisted(() => vi.fn());
 const mockTaskStop = vi.hoisted(() => vi.fn());
 
@@ -21,7 +22,15 @@ vi.mock("node-cron", () => ({ default: { schedule: mockSchedule } }));
 
 const services = new ServiceLocator(
 	new Map<string, ServiceBase>([
-		["DataService", { write: mockWrite } as unknown as DataService],
+		[
+			"DataService",
+			{
+				write: (values: Value[], options?: object) => {
+					mockWriteOptions(options);
+					return mockWrite(values) as unknown;
+				}
+			} as unknown as DataService
+		],
 		[
 			"AssetService",
 			{
@@ -116,7 +125,7 @@ test("ElectricityPriceIntegration writes prices in cents", async () => {
 	]);
 });
 
-test("ElectricityPriceIntegration omits missing tomorrow and skips null entries", async () => {
+test("ElectricityPriceIntegration writes null for missing tomorrow and skips null entries", async () => {
 	const integration = new ElectricityPriceIntegration(services, settings);
 
 	mockResponse([
@@ -129,7 +138,8 @@ test("ElectricityPriceIntegration omits missing tomorrow and skips null entries"
 
 	expect(mockWrite).toHaveBeenLastCalledWith([
 		new Value(deviceId, "currentPrice", 10),
-		new Value(deviceId, "averagePriceToday", 10)
+		new Value(deviceId, "averagePriceToday", 10),
+		new Value(deviceId, "averagePriceTomorrow", null)
 	]);
 });
 
@@ -141,7 +151,8 @@ test("ElectricityPriceIntegration omits currentPrice when no slot matches", asyn
 	await integration.update();
 
 	expect(mockWrite).toHaveBeenLastCalledWith([
-		new Value(deviceId, "averagePriceToday", 10)
+		new Value(deviceId, "averagePriceToday", 10),
+		new Value(deviceId, "averagePriceTomorrow", null)
 	]);
 });
 
@@ -178,8 +189,10 @@ test("ElectricityPriceIntegration writes values to every device of the type", as
 	expect(mockWrite).toHaveBeenLastCalledWith([
 		new Value("a", "currentPrice", 10),
 		new Value("a", "averagePriceToday", 10),
+		new Value("a", "averagePriceTomorrow", null),
 		new Value("b", "currentPrice", 10),
-		new Value("b", "averagePriceToday", 10)
+		new Value("b", "averagePriceToday", 10),
+		new Value("b", "averagePriceTomorrow", null)
 	]);
 });
 
@@ -286,7 +299,7 @@ test("Days are the days of the price area, not of the server", async () => {
 	]);
 });
 
-test("The average price of today changes at midnight", async () => {
+test("The average prices change at midnight", async () => {
 	const integration = new ElectricityPriceIntegration(services, settings);
 	mockResponse([
 		entry(new Date(2026, 10, 3, 12, 15), 0.1),
@@ -301,7 +314,23 @@ test("The average price of today changes at midnight", async () => {
 
 	expect(mockWrite).toHaveBeenCalledExactlyOnceWith([
 		new Value(deviceId, "currentPrice", 30),
-		new Value(deviceId, "averagePriceToday", 40)
+		new Value(deviceId, "averagePriceToday", 40),
+		new Value(deviceId, "averagePriceTomorrow", null)
+	]);
+	expect(mockWriteOptions).toHaveBeenLastCalledWith({ allowNull: true });
+
+	// Tomorrow is known again after the next fetch.
+	vi.setSystemTime(new Date(2026, 10, 4, 0, 15, 0));
+	mockResponse([
+		entry(new Date(2026, 10, 4, 0, 15), 0.5),
+		entry(new Date(2026, 10, 5, 0, 0), 0.6)
+	]);
+	await integration.update();
+
+	expect(mockWrite).toHaveBeenLastCalledWith([
+		new Value(deviceId, "currentPrice", 50),
+		new Value(deviceId, "averagePriceToday", 50),
+		new Value(deviceId, "averagePriceTomorrow", 60)
 	]);
 });
 
@@ -321,7 +350,8 @@ test("A failed fetch is retried with the current price updates", async () => {
 	expect(mockFetch).toHaveBeenCalledTimes(2);
 	expect(mockWrite).toHaveBeenCalledExactlyOnceWith([
 		new Value(deviceId, "currentPrice", 10),
-		new Value(deviceId, "averagePriceToday", 10)
+		new Value(deviceId, "averagePriceToday", 10),
+		new Value(deviceId, "averagePriceTomorrow", null)
 	]);
 
 	onQuarter();
@@ -329,4 +359,18 @@ test("A failed fetch is retried with the current price updates", async () => {
 	expect(mockFetch).toHaveBeenCalledTimes(2);
 
 	errorSpy.mockRestore();
+});
+
+test("The averages are null when the prices have run out", async () => {
+	const integration = new ElectricityPriceIntegration(services, settings);
+	mockResponse([entry(new Date(2026, 10, 3, 12, 15), 0.1)]);
+	await integration.update();
+
+	vi.setSystemTime(new Date(2026, 10, 4, 0, 0, 0));
+	await integration.updateCurrentPrice();
+
+	expect(mockWrite).toHaveBeenLastCalledWith([
+		new Value(deviceId, "averagePriceToday", null),
+		new Value(deviceId, "averagePriceTomorrow", null)
+	]);
 });

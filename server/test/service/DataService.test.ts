@@ -580,3 +580,42 @@ test("Waiting values are written when the service stops", async () => {
 	expect(mockWrite).toHaveBeenCalledOnce();
 	mockGetMeasurement.mockReset();
 });
+
+test("Null is written only when allowed, and never to a counter", async () => {
+	const createMeasurement = (type: MeasurementType) =>
+		new Measurement("device-1", "meas-1", "", type, "", "");
+	const service = new DataService(services, settings);
+	const onUpdated = vi.fn();
+	const createNull = () => [new Value("device-1", "meas-1", null)];
+
+	mockWrite.mockReset().mockResolvedValue(undefined);
+	mockReadLatestValues.mockResolvedValueOnce([
+		new Value("device-1", "meas-1", 10, now - 1)
+	]);
+	await service.start();
+	service.on(Messages.VALUE_UPDATED, onUpdated);
+
+	mockGetMeasurement.mockReturnValue(
+		createMeasurement(MeasurementType.Number)
+	);
+	await service.write(createNull());
+	mockGetMeasurement.mockReturnValue(
+		createMeasurement(MeasurementType.Counter)
+	);
+	await service.write(createNull(), { allowNull: true });
+	expect(service.readLatestValue("device-1", "meas-1")?.value).toBe(10);
+	expect(mockWrite).not.toHaveBeenCalled();
+
+	mockGetMeasurement.mockReturnValue(
+		createMeasurement(MeasurementType.Number)
+	);
+	await service.write(createNull(), { allowNull: true });
+	await service.write(createNull(), { allowNull: true });
+	expect(service.readLatestValue("device-1", "meas-1")?.value).toBeNull();
+	expect(mockWrite).toHaveBeenCalledExactlyOnceWith(createNull());
+	expect(onUpdated).toHaveBeenCalledOnce();
+
+	await service.write([new Value("device-1", "meas-1", 10)]);
+	expect(service.readLatestValue("device-1", "meas-1")?.value).toBe(10);
+	mockGetMeasurement.mockReset();
+});

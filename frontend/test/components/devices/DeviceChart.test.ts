@@ -5,7 +5,7 @@ import {
 	getHighlightIndexes
 } from "../../../src/components/devices/DeviceChart";
 
-const point = (minutes: number, y: number | boolean) => ({
+const point = (minutes: number, y: number | boolean | null) => ({
 	x: new Date(2026, 0, 1, 0, minutes),
 	y
 });
@@ -97,5 +97,24 @@ describe("getHighlightIndexes", () => {
 		expect([...getHighlightIndexes(points, true)].sort()).toEqual([
 			0, 2, 4, 5
 		]);
+	});
+});
+
+describe("null values", () => {
+	it("stay as gaps when downsampling and are not extremes", () => {
+		const points = Array.from({ length: 2000 }, (_, i) =>
+			point(i, i === 1000 ? null : i === 500 ? 999 : 5)
+		);
+		const values = downsample(points, 100).map((p) => p.y);
+
+		expect(values.length).toBeLessThanOrEqual(101);
+		expect(values).toContain(null);
+		expect(values).toContain(999);
+	});
+
+	it("do not remove the highlights of numbers", () => {
+		const points = [5, null, 9, 2, 5].map((y, i) => point(i, y));
+
+		expect([...getHighlightIndexes(points)].sort()).toEqual([0, 2, 3, 4]);
 	});
 });

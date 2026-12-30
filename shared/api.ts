@@ -7,18 +7,21 @@ import type {
 	UserErrorCode,
 	UserRole
 } from "./constants.ts";
-import type { DeviceTypeDefinition, Value } from "./model.ts";
+import type { DeviceTypeDefinition, Value, ValueType } from "./model.ts";
 
 export interface LoginRequest {
 	username: string;
 	password: string;
 }
 
-// The time defaults to the time of the request.
-export type PostValuesRequest = (Omit<Value, "time"> &
-	Partial<Pick<Value, "time">>)[];
+// Values without a value (null) are only written by the server.
+export interface ControlValueRequest extends Omit<Value, "time"> {
+	value: ValueType;
+}
 
-export type ControlValueRequest = Omit<Value, "time">;
+// The time defaults to the time of the request.
+export type PostValuesRequest = (ControlValueRequest &
+	Partial<Pick<Value, "time">>)[];
 
 export interface ExecuteActionRequest {
 	deviceId: string;

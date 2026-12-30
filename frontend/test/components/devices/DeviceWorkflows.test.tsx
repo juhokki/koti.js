@@ -84,7 +84,7 @@ beforeEach(() => {
 
 function createValue(
 	measurementId: string,
-	value: string | number | boolean,
+	value: string | number | boolean | null,
 	time = 1
 ): Value {
 	return { deviceId: device.id, measurementId, value, time };
@@ -150,6 +150,18 @@ test("ValueView renders missing, numeric, string, and boolean values", () => {
 		createValue("temperature", false)
 	);
 	expect(screen.getByText("Pois")).toBeTruthy();
+});
+
+test("ValueView shows a null value as missing", () => {
+	renderValue(numberMeasurement, createValue("temperature", null));
+	expect(screen.getByText("Ei arvoa")).toBeTruthy();
+	cleanup();
+	renderValue(
+		{ ...numberMeasurement, controllable: true },
+		createValue("temperature", null)
+	);
+	expect(screen.getByText("Ei arvoa")).toBeTruthy();
+	expect(screen.queryByRole("slider")).toBeNull();
 });
 
 test("Controllable boolean values update on success and retain the old value on failure", async () => {

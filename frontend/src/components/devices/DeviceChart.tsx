@@ -29,6 +29,10 @@ interface DeviceChartProps {
 
 const MAX_POINTS = 500;
 
+function isNumeric(points: DeviceChartDataPoint[]) {
+	return points.every(({ y }) => y === null || typeof y === "number");
+}
+
 export function downsample(
 	points: DeviceChartDataPoint[],
 	maxPoints = MAX_POINTS
@@ -39,9 +43,7 @@ export function downsample(
 		return sorted;
 	}
 
-	const numeric = sorted.every((point) => typeof point.y === "number");
-
-	if (!numeric) {
+	if (!isNumeric(sorted)) {
 		return sorted.filter(
 			(point, index) =>
 				index === 0 ||
@@ -72,10 +74,11 @@ export function downsample(
 	const kept = new Set<DeviceChartDataPoint>();
 
 	buckets.forEach((bucketPoints) => {
-		let min = bucketPoints[0];
-		let max = bucketPoints[0];
+		const known = bucketPoints.filter((point) => point.y !== null);
+		let min = known[0];
+		let max = known[0];
 
-		bucketPoints.forEach((point) => {
+		known.forEach((point) => {
 			if (min && Number(point.y) < Number(min.y)) {
 				min = point;
 			}
@@ -89,7 +92,8 @@ export function downsample(
 			bucketPoints[0],
 			bucketPoints[bucketPoints.length - 1],
 			min,
-			max
+			max,
+			...bucketPoints.filter((point) => point.y === null)
 		].forEach((point) => {
 			if (point) {
 				kept.add(point);
@@ -136,7 +140,7 @@ export function getHighlightIndexes(
 		return highlights;
 	}
 
-	if (!points.every((point) => typeof point.y === "number")) {
+	if (!isNumeric(points)) {
 		return highlights;
 	}
 
@@ -168,6 +172,10 @@ export function getHighlightIndexes(
 	const days = new Map<string, Extremes>();
 
 	points.forEach((point, index) => {
+		if (point.y === null) {
+			return;
+		}
+
 		const value = Number(point.y);
 		const key = point.x.toDateString();
 		const day = days.get(key);
@@ -225,7 +233,7 @@ export default function DeviceChart(props: DeviceChartProps) {
 		const chartPoints = isBooleanMeasurement
 			? points.map((point) => ({
 					...point,
-					y: point.y === true ? 1 : 0
+					y: point.y === null ? null : point.y === true ? 1 : 0
 				}))
 			: points;
 

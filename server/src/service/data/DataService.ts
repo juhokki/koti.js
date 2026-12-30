@@ -186,7 +186,15 @@ export default class DataService extends ServiceBase {
 		return this.database.readValueRange(deviceId, startTime, endTime);
 	}
 
-	async write(values: Value[]): Promise<void> {
+	/**
+	 * Null values are written only when allowed. By default they are rejected
+	 * like other values of a wrong type, as they come from devices and services
+	 * that do not mean them.
+	 */
+	async write(
+		values: Value[],
+		{ allowNull = false }: { allowNull?: boolean } = {}
+	): Promise<void> {
 		this.recordIncomingValues(values.length);
 		const newValues: Value[] = [];
 
@@ -202,7 +210,15 @@ export default class DataService extends ServiceBase {
 				return;
 			}
 
-			if (!this.verifyMeasurementType(measurement, value)) {
+			const isAllowedNull =
+				allowNull &&
+				value.value === null &&
+				measurement.type !== MeasurementType.Counter;
+
+			if (
+				!isAllowedNull &&
+				!this.verifyMeasurementType(measurement, value)
+			) {
 				logger.warn(
 					{ measurement, value },
 					"Value type does not match measurement type."

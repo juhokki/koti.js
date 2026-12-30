@@ -95,7 +95,7 @@ export default function ValueView(props: ValueViewProps) {
 		);
 	}
 
-	if (!value) {
+	if (!value || value.value === null) {
 		return <span>{t("devices.noValue")}</span>;
 	}
 

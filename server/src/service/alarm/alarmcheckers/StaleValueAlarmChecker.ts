@@ -44,6 +44,11 @@ export default class StaleValueAlarmChecker extends AlarmCheckerBase {
 	}
 
 	override check(measurement: Measurement, alarm: AlarmConfig, value: Value) {
+		// Nothing was reported.
+		if (value.value === null) {
+			return;
+		}
+
 		const deadline = value.time + alarm.limit;
 
 		if (Date.now() > deadline) {

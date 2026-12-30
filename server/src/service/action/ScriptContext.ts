@@ -10,10 +10,13 @@ export default class ScriptContext {
 		this.services = services;
 	}
 
+	// Undefined without a value. Null would be 0 in the comparisons of scripts.
 	getValue(deviceId: string, measurementId: string) {
-		return this.services
-			.getDataService()
-			.readLatestValue(deviceId, measurementId)?.value;
+		return (
+			this.services
+				.getDataService()
+				.readLatestValue(deviceId, measurementId)?.value ?? undefined
+		);
 	}
 
 	controlValue(deviceId: string, measurementId: string, value: ValueType) {

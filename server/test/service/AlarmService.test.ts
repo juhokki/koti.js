@@ -821,7 +821,7 @@ describe("AlarmService", () => {
 				service,
 				notified,
 				names: () => service.getAlarms().map((alarm) => alarm.name),
-				send: (event: string, newValue: number) => {
+				send: (event: string, newValue: number | null) => {
 					listeners.get(event)?.forEach((listener) => {
 						listener(
 							"device-1",
@@ -857,6 +857,38 @@ describe("AlarmService", () => {
 			expect(names()).toEqual(["Warm", "Thawing"]);
 			send(Messages.VALUE_UPDATED, -10);
 			expect(names()).toEqual(["Warm"]);
+
+			await service.stop();
+		});
+
+		test("A null value ends limit alarms and does not trigger them", async () => {
+			const { service, names, send } = await startWithAlarms(
+				[
+					{ name: "Low", type: AlarmType.ValueLowerLimit, limit: 5 },
+					{ name: "High", type: AlarmType.ValueUpperLimit, limit: -5 }
+				],
+				3
+			);
+			expect(names()).toEqual(["High", "Low"]);
+
+			send(Messages.VALUE_UPDATED, null);
+			expect(names()).toEqual([]);
+
+			await service.stop();
+		});
+
+		test("A null value does not keep a stale alarm away", async () => {
+			const { service, names, send } = await startWithAlarms(
+				[{ name: "Old", type: AlarmType.Stale, limit: 1000 }],
+				20
+			);
+
+			vi.advanceTimersByTime(900);
+			send(Messages.VALUE_UPDATED, null);
+			vi.advanceTimersByTime(100);
+			expect(names()).toEqual(["Old"]);
+			send(Messages.VALUE_REPEATED, null);
+			expect(names()).toEqual(["Old"]);
 
 			await service.stop();
 		});

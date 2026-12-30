@@ -4,13 +4,13 @@ import type { ValueType } from "../../../shared/model.ts";
 export default class Value implements SharedValue {
 	deviceId: string;
 	measurementId: string;
-	value: ValueType;
+	value: ValueType | null;
 	time: number;
 
 	constructor(
 		deviceId: string,
 		measurementId: string,
-		value: ValueType,
+		value: ValueType | null,
 		time = Date.now()
 	) {
 		this.deviceId = deviceId;

@@ -10,6 +10,7 @@ import Device from "../../src/model/Device.js";
 import Measurement from "../../src/model/Measurement.js";
 import Value from "../../src/model/Value.js";
 import ServiceLocator from "../../src/service/ServiceLocator.js";
+import ScriptContext from "../../src/service/action/ScriptContext.js";
 import ActionService from "../../src/service/action/ActionService.js";
 import type ServiceBase from "../../src/service/ServiceBase.js";
 import type AssetService from "../../src/service/asset/AssetService.js";
@@ -57,7 +58,11 @@ const services = new ServiceLocator(
 
 const settings = {} satisfies ActionServiceSettings;
 
-function emitValueUpdated(deviceId: string, measurementId: string) {
+function emitValueUpdated(
+	deviceId: string,
+	measurementId: string,
+	value: number | null = 10
+) {
 	const callback = mockDataServiceListeners.get(Messages.VALUE_UPDATED);
 	if (!callback) {
 		throw new Error("Value update listener is not registered.");
@@ -66,7 +71,7 @@ function emitValueUpdated(deviceId: string, measurementId: string) {
 	callback(
 		deviceId,
 		measurementId,
-		new Value(deviceId, measurementId, 10, Date.now())
+		new Value(deviceId, measurementId, value, Date.now())
 	);
 }
 
@@ -406,6 +411,32 @@ test("Runs initial value actions and held value changes after start", async () =
 
 	emitValueUpdated("device-1", "id");
 	expect(calls).toEqual(["initial", "change", "change"]);
+
+	mockReadLatestValues.mockReturnValue([]);
+	await service.stop();
+});
+
+test("Actions are not run on a null value, and scripts get it as undefined", async () => {
+	const service = new ActionService(services, settings);
+	mockGetDevices.mockReturnValue(deviceWithScript(""));
+	mockReadLatestValues.mockReturnValue([new Value("device-1", "id", null)]);
+	await service.start();
+	const execute = vi.fn();
+	for (const handler of service.getActions()) {
+		handler.execute = execute;
+	}
+	service.afterStart();
+
+	emitValueUpdated("device-1", "id", null);
+	expect(execute).not.toHaveBeenCalled();
+	emitValueUpdated("device-1", "id", 0);
+	expect(execute).toHaveBeenCalledOnce();
+
+	const context = new ScriptContext(services);
+	mockReadLatestValue.mockReturnValueOnce(new Value("device-1", "id", null));
+	expect(context.getValue("device-1", "id")).toBeUndefined();
+	mockReadLatestValue.mockReturnValueOnce(new Value("device-1", "id", false));
+	expect(context.getValue("device-1", "id")).toBe(false);
 
 	mockReadLatestValues.mockReturnValue([]);
 	await service.stop();

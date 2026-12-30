@@ -5,7 +5,7 @@ import AlarmCheckerBase from "./AlarmCheckerBase.ts";
 
 export default class ValueUpperLimitAlarmChecker extends AlarmCheckerBase {
 	override check(measurement: Measurement, alarm: AlarmConfig, value: Value) {
-		if ((value.value as number) > alarm.limit) {
+		if (value.value !== null && (value.value as number) > alarm.limit) {
 			this.trigger(measurement, alarm, value.time);
 		} else {
 			this.clear(this.getAlarmKey(measurement, alarm));
