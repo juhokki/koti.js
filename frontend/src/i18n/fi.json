@@ -45,6 +45,12 @@
 		"password": "Salasana",
 		"submit": "Kirjaudu"
 	},
+	"setup": {
+		"title": "Luo ylläpitäjä",
+		"repeatPassword": "Salasana uudelleen",
+		"passwordsDiffer": "Salasanat eivät ole samat.",
+		"failed": "Ylläpitäjän luominen epäonnistui."
+	},
 	"user": {
 		"title": "Käyttäjä",
 		"notifications": "Ilmoitukset",
@@ -54,7 +60,15 @@
 		"username": "Käyttäjänimi",
 		"language": "Kieli",
 		"languageFailed": "Kielen vaihtaminen epäonnistui.",
-		"logout": "Kirjaudu ulos"
+		"logout": "Kirjaudu ulos",
+		"changePassword": "Vaihda salasana",
+		"currentPassword": "Nykyinen salasana",
+		"newPassword": "Uusi salasana",
+		"repeatPassword": "Uusi salasana uudelleen",
+		"currentPasswordRequired": "Anna nykyinen salasana.",
+		"passwordsDiffer": "Uudet salasanat eivät ole samat.",
+		"passwordChanged": "Salasana vaihdettu. Muut laitteesi on kirjattu ulos.",
+		"passwordFailed": "Salasanan vaihtaminen epäonnistui."
 	},
 	"shoppingList": {
 		"title": "Ostoslista",
@@ -285,6 +299,41 @@
 		"services": "Palvelut",
 		"parameters": "Parametrit",
 		"noParameters": "Ei parametreja"
+	},
+	"users": {
+		"title": "Käyttäjät",
+		"management": "Käyttäjien hallinta",
+		"open": "Avaa käyttäjät",
+		"new": "Uusi käyttäjä",
+		"edit": "Muokkaa käyttäjää {{name}}",
+		"delete": "Poista käyttäjä",
+		"confirmDelete": "Haluatko varmasti poistaa käyttäjän {{name}}?",
+		"recipesMove": "Käyttäjän reseptit siirtyvät sinulle.",
+		"notFound": "Käyttäjää ei löytynyt.",
+		"usernameRequired": "Käyttäjänimi on pakollinen.",
+		"role": "Rooli",
+		"roles": {
+			"admin": "Ylläpitäjä",
+			"user": "Käyttäjä",
+			"api": "Rajapinta"
+		},
+		"roleDescriptions": {
+			"admin": "Kaikki toiminnot, myös järjestelmän hallinta.",
+			"user": "Kaikki muu paitsi järjestelmän hallinta.",
+			"api": "Vain arvojen lähettämiseen, esim. antureille. Ei voi kirjautua sisään."
+		},
+		"passwordHint": "Jätä tyhjäksi, jos salasana ei muutu. Uusi salasana kirjaa käyttäjän ulos kaikilta laitteilta.",
+		"ownPassword": "Vaihda oma salasanasi omalla käyttäjäsivullasi.",
+		"errors": {
+			"invalidUsername": "Käyttäjänimi ei kelpaa. Käytä enintään 64 kirjainta, numeroa, välilyöntiä tai merkkiä . _ @ -",
+			"usernameInUse": "Käyttäjänimi on jo käytössä.",
+			"passwordTooShort": "Salasanassa on oltava vähintään {{min}} merkkiä.",
+			"ownRole": "Omaa roolia ei voi vaihtaa.",
+			"ownDelete": "Omaa käyttäjää ei voi poistaa.",
+			"setupDone": "Ylläpitäjä on jo luotu. Lataa sivu uudelleen ja kirjaudu sisään.",
+			"wrongPassword": "Nykyinen salasana on väärin.",
+			"tooManyAttempts": "Liian monta yritystä. Yritä myöhemmin uudelleen."
+		}
 	},
 	"logs": {
 		"title": "Loki",

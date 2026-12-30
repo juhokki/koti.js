@@ -2012,12 +2012,18 @@ test("System displays server, disk percentage, log, and integration data", async
 	expect(screen.getByRole("button", { name: "Avaa lokit" })).toBeTruthy();
 	expect(screen.getByText("Shelly Integration")).toBeTruthy();
 	expect(screen.getByText("Data Service")).toBeTruthy();
-	expect(container.querySelectorAll(".grid-item")).toHaveLength(4);
+	expect(container.querySelectorAll(".grid-item")).toHaveLength(5);
 	expect(
 		Array.from(container.querySelectorAll(".grid-item h3")).map((heading) =>
 			heading.textContent.trim()
 		)
-	).toEqual(["Palvelin", "Kohteiden hallinta", "Integraatiot", "Palvelut"]);
+	).toEqual([
+		"Palvelin",
+		"Kohteiden hallinta",
+		"Käyttäjien hallinta",
+		"Integraatiot",
+		"Palvelut"
+	]);
 	expect(screen.getByRole("button", { name: "Avaa kohteet" })).toBeTruthy();
 	expect(screen.getByRole("button", { name: "Avaa laitteet" })).toBeTruthy();
 });

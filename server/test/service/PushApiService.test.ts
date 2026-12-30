@@ -198,3 +198,17 @@ test("PushApiService adds and removes subscriptions", async () => {
 
 	expect(service.subscriptions.length).toBe(0);
 });
+
+test("Removes all subscriptions of a user", () => {
+	mockGetUsers.mockReturnValueOnce([
+		{ username: "alice", subscriptions: ["phone", "laptop"] },
+		{ username: "bob", subscriptions: ["phone"] }
+	]);
+	const service = new PushApiService(services, settings);
+
+	service.removeUserSubscriptions("alice");
+
+	expect(service.subscriptions).toEqual([
+		{ username: "bob", subscription: "phone" }
+	]);
+});

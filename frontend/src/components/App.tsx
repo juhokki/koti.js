@@ -60,6 +60,9 @@ import MeasurementSelection from "./system/MeasurementSelection";
 import AssetDelete from "./system/AssetDelete";
 import AssetSummarySelection from "./system/AssetSummarySelection";
 import DeviceDelete from "./system/DeviceDelete";
+import UserManagement from "./system/UserManagement";
+import UserEdit from "./system/UserEdit";
+import UserDelete from "./system/UserDelete";
 
 // Pages of an asset or device draft, for both new and existing ones.
 const assetDraftRoutes = (
@@ -135,7 +138,6 @@ export default function App() {
 			}
 		};
 
-		socket.auth = { token: `Bearer ${jwt}` };
 		socket.on("connect_error", onConnectError);
 		socket.connect();
 
@@ -327,6 +329,22 @@ export default function App() {
 														}
 													/>
 												</Route>
+												<Route
+													path="system/users"
+													element={<UserManagement />}
+												/>
+												<Route
+													path="system/users/new"
+													element={<UserEdit />}
+												/>
+												<Route
+													path="system/users/:username"
+													element={<UserEdit />}
+												/>
+												<Route
+													path="system/users/:username/delete"
+													element={<UserDelete />}
+												/>
 												<Route
 													path="system"
 													element={<System />}

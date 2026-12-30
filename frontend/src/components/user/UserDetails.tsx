@@ -19,12 +19,8 @@ import UserApi from "../../api/UserApi";
 import WebPushApi from "../../api/WebPushApi";
 import { Locale } from "../../../../shared/constants";
 import useGoBack from "../../hooks/useGoBack";
-
-// Shown in the languages themselves, so that everyone finds their own.
-const languageNames: Record<Locale, string> = {
-	[Locale.Finnish]: "Suomi",
-	[Locale.English]: "English"
-};
+import { languageNames } from "../../i18n/languageNames";
+import PasswordCard from "./PasswordCard";
 
 const SERVICE_WORKER_TIMEOUT_MS = 10_000;
 
@@ -302,6 +298,7 @@ export default function User() {
 							</tbody>
 						</table>
 					</div>
+					<PasswordCard />
 				</div>
 			</section>
 		</section>

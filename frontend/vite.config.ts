@@ -44,6 +44,11 @@ export default defineConfig(({ mode }) => {
 					changeOrigin: true,
 					secure: false
 				},
+				"/user/setup": {
+					target: env.VITE_API_BASE_URL,
+					changeOrigin: true,
+					secure: false
+				},
 				"/api": {
 					target: env.VITE_API_BASE_URL,
 					changeOrigin: true,

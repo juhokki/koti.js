@@ -45,6 +45,12 @@
 		"password": "Password",
 		"submit": "Log in"
 	},
+	"setup": {
+		"title": "Create admin",
+		"repeatPassword": "Repeat password",
+		"passwordsDiffer": "The passwords are not the same.",
+		"failed": "Creating the admin failed."
+	},
 	"user": {
 		"title": "User",
 		"notifications": "Notifications",
@@ -54,7 +60,15 @@
 		"username": "Username",
 		"language": "Language",
 		"languageFailed": "Failed to change the language.",
-		"logout": "Log out"
+		"logout": "Log out",
+		"changePassword": "Change password",
+		"currentPassword": "Current password",
+		"newPassword": "New password",
+		"repeatPassword": "Repeat new password",
+		"currentPasswordRequired": "Enter your current password.",
+		"passwordsDiffer": "The new passwords are not the same.",
+		"passwordChanged": "Password changed. Your other devices have been logged out.",
+		"passwordFailed": "Changing the password failed."
 	},
 	"shoppingList": {
 		"title": "Shopping list",
@@ -285,6 +299,41 @@
 		"services": "Services",
 		"parameters": "Parameters",
 		"noParameters": "No parameters"
+	},
+	"users": {
+		"title": "Users",
+		"management": "User management",
+		"open": "Open users",
+		"new": "New user",
+		"edit": "Edit user {{name}}",
+		"delete": "Delete user",
+		"confirmDelete": "Are you sure you want to delete the user {{name}}?",
+		"recipesMove": "The recipes of the user will become yours.",
+		"notFound": "User not found.",
+		"usernameRequired": "Username is required.",
+		"role": "Role",
+		"roles": {
+			"admin": "Admin",
+			"user": "User",
+			"api": "API"
+		},
+		"roleDescriptions": {
+			"admin": "Everything, including system management.",
+			"user": "Everything except system management.",
+			"api": "Only for sending values, e.g. from sensors. Cannot log in."
+		},
+		"passwordHint": "Leave empty to keep the password. A new password logs the user out on all devices.",
+		"ownPassword": "Change your own password on your user page.",
+		"errors": {
+			"invalidUsername": "The username is not allowed. Use at most 64 letters, digits, spaces or the characters . _ @ -",
+			"usernameInUse": "The username is already in use.",
+			"passwordTooShort": "The password must have at least {{min}} characters.",
+			"ownRole": "You cannot change your own role.",
+			"ownDelete": "You cannot delete yourself.",
+			"setupDone": "The admin has already been created. Reload the page and log in.",
+			"wrongPassword": "The current password is wrong.",
+			"tooManyAttempts": "Too many attempts. Try again later."
+		}
 	},
 	"logs": {
 		"title": "Log",

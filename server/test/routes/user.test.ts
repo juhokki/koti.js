@@ -6,12 +6,16 @@ import type ServiceBase from "../../src/service/ServiceBase.js";
 import ServiceLocator from "../../src/service/ServiceLocator.js";
 import getUserRouter from "../../src/service/http/routes/api/user.js";
 import type PushApiService from "../../src/service/pushapi/PushApiService.js";
+import TooManyLoginsError from "../../src/service/user/TooManyLoginsError.js";
+import UserError from "../../src/service/user/UserError.js";
 import type UserService from "../../src/service/user/UserService.js";
 
 const mockGetSubscriptionStatus = vi.fn();
 const mockAddSubscription = vi.fn();
 const mockSetLocale = vi.fn();
 const mockDeleteSubscription = vi.fn();
+const mockVerifyBasic = vi.fn();
+const mockChangePassword = vi.fn();
 const user = { username: "test", locale: "fi" };
 const services = new ServiceLocator(
 	new Map([
@@ -21,7 +25,9 @@ const services = new ServiceLocator(
 				getUserSubscriptionStatus: mockGetSubscriptionStatus,
 				addUserSubscription: mockAddSubscription,
 				setUserLocale: mockSetLocale,
-				deleteUserSubscription: mockDeleteSubscription
+				deleteUserSubscription: mockDeleteSubscription,
+				verifyBasic: mockVerifyBasic,
+				changePassword: mockChangePassword
 			} as unknown as UserService
 		],
 		[
@@ -182,4 +188,65 @@ test("Changes the locale of the authenticated user", async () => {
 	expect(invalid.status).toBe(400);
 	expect(failed.status).toBe(500);
 	expect(mockSetLocale).toHaveBeenCalledTimes(2);
+});
+
+const changePassword = async (body: object) =>
+	// eslint-disable-next-line
+	await (request(createApp()) as TestAgent).put("/user/password").send(body);
+const passwords = { currentPassword: "current", newPassword: "new password" };
+
+test("Changes the password and returns a new token", async () => {
+	mockVerifyBasic.mockClear();
+	mockChangePassword.mockReturnValueOnce("new-token");
+
+	const response = await changePassword({ ...passwords, username: "other" });
+
+	expect(response.status).toBe(200);
+	expect(response.body).toEqual({ token: "new-token" });
+	expect(mockVerifyBasic).toHaveBeenCalledWith(
+		user.username,
+		"current",
+		expect.any(String)
+	);
+	expect(mockChangePassword).toHaveBeenCalledWith(
+		user.username,
+		"new password"
+	);
+});
+
+test.each([
+	{ error: new Error("failed"), status: 403 },
+	{ error: new TooManyLoginsError("test"), status: 429 }
+])(
+	"Responds with $status when the current password is rejected",
+	async ({ error, status }) => {
+		mockChangePassword.mockClear();
+		mockVerifyBasic.mockImplementationOnce(() => {
+			throw error;
+		});
+
+		expect((await changePassword(passwords)).status).toBe(status);
+		expect(mockChangePassword).not.toHaveBeenCalled();
+	}
+);
+
+test("Reports why the password was not changed", async () => {
+	mockChangePassword.mockImplementationOnce(() => {
+		throw new UserError("passwordTooShort", "Too short");
+	});
+	const rejected = await changePassword(passwords);
+	expect(rejected.status).toBe(400);
+	expect(rejected.body).toEqual({
+		message: "Too short",
+		code: "passwordTooShort"
+	});
+
+	mockChangePassword.mockImplementationOnce(() => {
+		throw new Error("Disk full");
+	});
+	expect((await changePassword(passwords)).status).toBe(500);
+	expect((await changePassword({ newPassword: "new" })).status).toBe(400);
+	expect(
+		(await changePassword({ ...passwords, newPassword: 12345678 })).status
+	).toBe(400);
 });

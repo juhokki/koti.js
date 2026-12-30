@@ -3,6 +3,7 @@ import compression from "compression";
 import { fileURLToPath } from "url";
 import path, { dirname } from "path";
 import getLoginRouter from "./login/index.ts";
+import getSetupRouter from "./setup/index.ts";
 import getApiRouter from "./api/index.ts";
 import getAuthMiddleware from "../middleware/auth.ts";
 import type ServiceLocator from "../../ServiceLocator.ts";
@@ -24,6 +25,7 @@ export default function (
 	router.use(express.json());
 	router.use(express.urlencoded({ extended: true }));
 	router.use("/user/login", getLoginRouter(services));
+	router.use("/user/setup", getSetupRouter(services));
 	router.use("/api", getAuthMiddleware(services), getApiRouter(services));
 	router.get(/(.*)/, (req: Request, res: Response) => {
 		res.sendFile(path.join(frontend, "index.html"));

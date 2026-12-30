@@ -25,11 +25,13 @@ const onListener = (event: string, listener: (...args: unknown[]) => void) => {
 };
 const mockSocketsOn = vi.hoisted(() => vi.fn());
 const mockAuthorize = vi.hoisted(() => vi.fn());
-const mockGetUser = vi.hoisted(() =>
+const mockGetTokenUser = vi.hoisted(() =>
 	vi.fn(
-		(
-			username: string
-		): { username: string; locale: string; role: string } | null => ({
+		({
+			username
+		}: {
+			username: string;
+		}): { username: string; locale: string; role: string } | null => ({
 			username,
 			locale: "fi",
 			role: "admin"
@@ -112,7 +114,8 @@ const services = new ServiceLocator(
 			{
 				getSecret: () => "test-secret",
 				getUsers: () => [{ username: "test" }],
-				getUser: mockGetUser
+				getTokenUser: mockGetTokenUser,
+				on: onListener
 			}
 		] as unknown as UserService,
 		[
@@ -224,7 +227,7 @@ test("Verifies user on socket authentication", () => {
 
 test("Rejects socket authentication for an unknown user", () => {
 	const service = new HttpService(services, settings);
-	mockGetUser.mockReturnValueOnce(null);
+	mockGetTokenUser.mockReturnValueOnce(null);
 
 	expect(() =>
 		service.onSocketAuthentication({ username: "missing" })
@@ -233,7 +236,7 @@ test("Rejects socket authentication for an unknown user", () => {
 
 test("Rejects socket authentication for the api role", () => {
 	const service = new HttpService(services, settings);
-	mockGetUser.mockReturnValueOnce({
+	mockGetTokenUser.mockReturnValueOnce({
 		username: "sensor",
 		locale: "fi",
 		role: "api"
@@ -422,5 +425,30 @@ test("Reports the port and the connected sockets", () => {
 	expect(service.getParameters()).toEqual([
 		{ name: "Port", value: 3000 },
 		{ name: "Connected sockets count", value: 0 }
+	]);
+});
+
+test("Closes only the connections of a changed user", () => {
+	const service = new HttpService(services, settings);
+	const createSocket = (username: string) => ({
+		user: { username },
+		conn: { close: vi.fn() }
+	});
+	const sockets = [
+		createSocket("alice"),
+		createSocket("bob"),
+		createSocket("alice")
+	];
+	sockets.forEach((socket, index) => {
+		service.sockets.sockets.sockets.set(
+			String(index),
+			socket as unknown as Socket
+		);
+	});
+
+	listeners.get(Messages.USER_CHANGED)?.("alice");
+
+	expect(sockets.map(({ conn }) => conn.close.mock.calls.length)).toEqual([
+		1, 0, 1
 	]);
 });

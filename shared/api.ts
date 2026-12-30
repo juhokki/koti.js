@@ -1,6 +1,12 @@
 // Request and response bodies of the HTTP API.
 import type { AssetConfig, DeviceConfig } from "./config.ts";
-import type { ConfigErrorCode, IntegrationType, Locale } from "./constants.ts";
+import type {
+	ConfigErrorCode,
+	IntegrationType,
+	Locale,
+	UserErrorCode,
+	UserRole
+} from "./constants.ts";
 import type { DeviceTypeDefinition, Value } from "./model.ts";
 
 export interface LoginRequest {
@@ -82,6 +88,44 @@ export interface SubscribeStatus {
 
 export interface SetLocaleRequest {
 	locale: Locale;
+}
+
+export interface UpdateUserRequest {
+	role: UserRole;
+	locale: Locale;
+	// Without it the password is not changed.
+	password?: string;
+}
+
+export interface CreateUserRequest extends UpdateUserRequest {
+	username: string;
+	password: string;
+}
+
+// Whether the first admin has not been created yet.
+export interface SetupStatus {
+	required: boolean;
+}
+
+// Creates the first admin. The response is a token, like when logging in.
+export type SetupRequest = Omit<CreateUserRequest, "role">;
+
+// Sent when a change to a user is rejected.
+export interface UserErrorBody {
+	// In English, also for the log.
+	message: string;
+	// Missing when the reason is not in the request, e.g. a full disk.
+	code?: UserErrorCode;
+}
+
+export interface ChangePasswordRequest {
+	currentPassword: string;
+	newPassword: string;
+}
+
+// The earlier tokens of the user no longer work.
+export interface ChangePasswordResult {
+	token: string;
 }
 
 export interface AppendShoppingListItemsRequest {

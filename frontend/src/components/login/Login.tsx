@@ -5,6 +5,8 @@ import PersonIcon from "@mui/icons-material/Person";
 import LockIcon from "@mui/icons-material/Lock";
 import socket from "../../socket";
 import LoginApi from "../../api/LoginApi";
+import SetupApi from "../../api/SetupApi";
+import AdminSetup from "./AdminSetup";
 
 export default function Login() {
 	const { t } = useTranslation();
@@ -12,6 +14,7 @@ export default function Login() {
 	const [loading, setLoading] = useState(false);
 	const [username, setUsername] = useState("");
 	const [password, setPassword] = useState("");
+	const [setupRequired, setSetupRequired] = useState(false);
 	const navigate = useNavigate();
 	const jwt = localStorage.getItem("jwt");
 
@@ -23,6 +26,18 @@ export default function Login() {
 		}
 	});
 
+	// A new installation has no users to log in with. The login form is shown
+	// meanwhile, and also if this fails.
+	useEffect(() => {
+		SetupApi.isRequired().then(setSetupRequired).catch(console.log);
+	}, []);
+
+	const onLoggedIn = (newJwt: string) => {
+		localStorage.setItem("jwt", newJwt);
+		socket.connect();
+		Promise.resolve(navigate("/", { replace: true })).catch(console.log);
+	};
+
 	const handleSubmit = (event: SubmitEvent) => {
 		event.preventDefault();
 
@@ -30,14 +45,7 @@ export default function Login() {
 		setLoading(true);
 
 		LoginApi.login(username, password)
-			.then((newJwt) => {
-				localStorage.setItem("jwt", newJwt);
-				socket.auth = { token: `Bearer ${newJwt}` };
-				socket.connect();
-				Promise.resolve(navigate("/", { replace: true })).catch(
-					console.log
-				);
-			})
+			.then(onLoggedIn)
 			.catch((e: unknown) => {
 				setError(true);
 				setLoading(false);
@@ -64,47 +72,59 @@ export default function Login() {
 				{error && (
 					<div className="message error">{t("login.failed")}</div>
 				)}
-				<form className="grid" onSubmit={handleSubmit}>
-					<div className="grid-item">
-						<div
-							className="margin-bottom"
-							style={{ display: "flex", alignItems: "center" }}
-						>
-							<label className="margin-right">
-								<PersonIcon />
-							</label>
-							<input
-								onChange={(e) => {
-									setUsername(e.target.value);
+				{setupRequired ? (
+					<AdminSetup onCreated={onLoggedIn} />
+				) : (
+					<form className="grid" onSubmit={handleSubmit}>
+						<div className="grid-item">
+							<div
+								className="margin-bottom"
+								style={{
+									display: "flex",
+									alignItems: "center"
 								}}
-								type="text"
-								placeholder={t("login.username")}
-								autoComplete="username"
-								style={{ flexGrow: 1, minWidth: 0 }}
-							/>
-						</div>
-						<div
-							className="margin-bottom"
-							style={{ display: "flex", alignItems: "center" }}
-						>
-							<label className="margin-right">
-								<LockIcon />
-							</label>
-							<input
-								onChange={(e) => {
-									setPassword(e.target.value);
+							>
+								<label className="margin-right">
+									<PersonIcon />
+								</label>
+								<input
+									onChange={(e) => {
+										setUsername(e.target.value);
+									}}
+									type="text"
+									placeholder={t("login.username")}
+									autoComplete="username"
+									style={{ flexGrow: 1, minWidth: 0 }}
+								/>
+							</div>
+							<div
+								className="margin-bottom"
+								style={{
+									display: "flex",
+									alignItems: "center"
 								}}
-								type="password"
-								placeholder={t("login.password")}
-								autoComplete="current-password"
-								style={{ flexGrow: 1, minWidth: 0 }}
-							/>
+							>
+								<label className="margin-right">
+									<LockIcon />
+								</label>
+								<input
+									onChange={(e) => {
+										setPassword(e.target.value);
+									}}
+									type="password"
+									placeholder={t("login.password")}
+									autoComplete="current-password"
+									style={{ flexGrow: 1, minWidth: 0 }}
+								/>
+							</div>
+							<div className="buttons">
+								<button type="submit">
+									{t("login.submit")}
+								</button>
+							</div>
 						</div>
-						<div className="buttons">
-							<button type="submit">{t("login.submit")}</button>
-						</div>
-					</div>
-				</form>
+					</form>
+				)}
 			</section>
 		</section>
 	);

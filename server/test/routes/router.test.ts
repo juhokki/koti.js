@@ -127,6 +127,16 @@ test.each([
 		path: "/api/system/assets-config",
 		status: 403
 	},
+	{ role: "user", method: "get", path: "/api/system/users", status: 403 },
+	{ role: "user", method: "post", path: "/api/system/users", status: 403 },
+	{
+		role: "user",
+		method: "delete",
+		path: "/api/system/users/test",
+		status: 403
+	},
+	{ role: "api", method: "get", path: "/api/system/users", status: 403 },
+	{ role: "api", method: "put", path: "/api/user/password", status: 403 },
 	{ role: "user", method: "post", path: "/api/values", status: 200 },
 	{
 		role: "admin",

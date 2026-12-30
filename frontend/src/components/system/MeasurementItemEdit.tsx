@@ -4,8 +4,6 @@ import { useNavigate, useOutletContext, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import CheckIcon from "@mui/icons-material/Check";
 import InfoIcon from "@mui/icons-material/Info";
-import MenuItem from "@mui/material/MenuItem";
-import Select from "@mui/material/Select";
 import {
 	ActionTrigger,
 	MeasurementType,
@@ -25,6 +23,7 @@ import { triggerLabels } from "../devices/DeviceActions";
 import DeleteButton from "../common/DeleteButton";
 import DeleteConfirmation from "../common/DeleteConfirmation";
 import FormRow from "../common/FormRow";
+import SelectRow from "../common/SelectRow";
 import ManagementHeader from "../common/ManagementHeader";
 import useGoBack from "../../hooks/useGoBack";
 
@@ -252,40 +251,6 @@ function TextRow({
 					onChange(event.target.value);
 				}}
 			/>
-		</FormRow>
-	);
-}
-
-function SelectRow<T extends string>({
-	id,
-	label,
-	value,
-	options,
-	onChange
-}: {
-	id: string;
-	label: string;
-	value: T;
-	options: [T, string][];
-	onChange: (value: T) => void;
-}) {
-	return (
-		<FormRow id={id} label={label}>
-			<Select
-				labelId={`${id}-label`}
-				size="small"
-				fullWidth
-				value={value}
-				onChange={(event) => {
-					onChange(event.target.value as T);
-				}}
-			>
-				{options.map(([option, text]) => (
-					<MenuItem key={option} value={option}>
-						{text}
-					</MenuItem>
-				))}
-			</Select>
 		</FormRow>
 	);
 }

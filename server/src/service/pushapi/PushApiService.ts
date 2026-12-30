@@ -119,4 +119,10 @@ export default class PushApiService extends ServiceBase {
 				JSON.stringify(s.subscription) !== JSON.stringify(subscription)
 		);
 	}
+
+	removeUserSubscriptions(username: string) {
+		this.subscriptions = this.subscriptions.filter(
+			(s) => s.username !== username
+		);
+	}
 }

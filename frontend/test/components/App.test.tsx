@@ -10,7 +10,6 @@ import { MemoryRouter } from "react-router-dom";
 import App from "../../src/components/App";
 
 const socketMock = vi.hoisted(() => ({
-	auth: {},
 	on: vi.fn(),
 	off: vi.fn(),
 	once: vi.fn(),
@@ -81,7 +80,6 @@ test("Connects with a saved token and redirects away from login", async () => {
 	);
 
 	expect(await screen.findByText("Ostoslista")).toBeTruthy();
-	expect(socketMock.auth).toEqual({ token: "Bearer saved-token" });
 	expect(socketMock.connect).toHaveBeenCalled();
 	expect(socketMock.on).toHaveBeenCalledWith(
 		"connect_error",

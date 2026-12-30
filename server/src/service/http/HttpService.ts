@@ -15,6 +15,7 @@ import type {
 	Value
 } from "../../../../shared/model.ts";
 import type { ClientEvents, ServerEvents } from "../../../../shared/events.ts";
+import type { TokenPayload } from "../user/UserService.ts";
 import logger from "../../util/logger.ts";
 import type { Parameter } from "../../../../shared/api.ts";
 
@@ -99,7 +100,7 @@ export default class HttpService extends ServiceBase {
 			.use(
 				authorize({
 					secret: this.services.getUserService().getSecret(),
-					onAuthentication: (decodedToken: { username: string }) =>
+					onAuthentication: (decodedToken: TokenPayload) =>
 						this.onSocketAuthentication(decodedToken)
 				})
 			)
@@ -156,22 +157,37 @@ export default class HttpService extends ServiceBase {
 				this.sockets.sockets.emit(Messages.ALARMS, alarms)
 			);
 
+		this.services
+			.getUserService()
+			.on(Messages.USER_CHANGED, (username: string) => {
+				this.closeUserSockets(username);
+			});
+
 		return sockets;
 	}
 
+	// The browser reconnects by itself and gets the changed user, or is logged
+	// out if its token no longer works. It would not reconnect after
+	// socket.disconnect().
+	private closeUserSockets(username: string) {
+		for (const socket of this.sockets.sockets.sockets.values()) {
+			if ((socket.user as UserPayload).username === username) {
+				socket.conn.close();
+			}
+		}
+	}
+
 	// Returns the user, with the current role, for onSocketConnected.
-	onSocketAuthentication(decodedToken: { username: string }): UserPayload {
-		const user = this.services
-			.getUserService()
-			.getUser(decodedToken.username);
+	onSocketAuthentication(decodedToken: TokenPayload): UserPayload {
+		const user = this.services.getUserService().getTokenUser(decodedToken);
 
 		if (!user || user.role === UserRole.Api) {
 			logger.warn(
 				{ username: decodedToken.username },
-				"Socket authentication rejected, user does not exist or has the api role."
+				"Socket authentication rejected, user does not exist, has a newer password or has the api role."
 			);
 			throw new UnauthorizedError("invalid_token", {
-				message: `Decoded user ${decodedToken.username} does not exist or has the api role.`
+				message: `Decoded user ${decodedToken.username} does not exist, has a newer password or has the api role.`
 			});
 		}
 

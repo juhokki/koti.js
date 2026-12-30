@@ -86,6 +86,28 @@ export const UserRole = {
 
 export type UserRole = (typeof UserRole)[keyof typeof UserRole];
 
+export function isUserRole(value: unknown): value is UserRole {
+	return Object.values<unknown>(UserRole).includes(value);
+}
+
+export const MIN_PASSWORD_LENGTH = 8;
+
+// Reasons for rejecting a change to a user. The UI has a text for each.
+export const UserErrorCode = {
+	InvalidUsername: "invalidUsername",
+	UsernameInUse: "usernameInUse",
+	PasswordTooShort: "passwordTooShort",
+	OwnRole: "ownRole",
+	OwnDelete: "ownDelete",
+	SetupDone: "setupDone"
+} as const;
+
+export type UserErrorCode = (typeof UserErrorCode)[keyof typeof UserErrorCode];
+
+export function isUserErrorCode(value: unknown): value is UserErrorCode {
+	return Object.values<unknown>(UserErrorCode).includes(value);
+}
+
 // Units of recipe ingredients. The UI has a text for each.
 export const RecipeUnit = {
 	Gram: "gram",

@@ -1,21 +1,28 @@
 import type {
+	ChangePasswordRequest,
+	ChangePasswordResult,
 	SetLocaleRequest,
 	SubscribeStatus,
+	UserErrorBody,
 	WebPushKey
 } from "../../../../../../shared/api.ts";
 import { Router, type Request, type Response } from "express";
 import type ServiceLocator from "../../../ServiceLocator.ts";
 import {
 	HTTP_BAD_REQUEST,
+	HTTP_FORBIDDEN,
 	HTTP_INTERNAL_SERVER_ERROR,
 	HTTP_NO_CONTENT,
-	HTTP_OK
+	HTTP_OK,
+	HTTP_TOO_MANY_REQUESTS
 } from "../../../../constants/Http.ts";
 import type { PutWebPushSubscriptionRequest } from "../../requests/PutWebPushSubscriptionRequest.ts";
 import type { PostWebPushSubscriptionRequest } from "../../requests/PostWebPushSubscriptionRequest.ts";
 import type { DeleteWebPushSubscriptionRequest } from "../../requests/DeleteWebPushSubscriptionRequest.ts";
 import type { AuthenticatedRequest } from "../../requests/AuthenticatedRequest.ts";
 import { isLocale } from "../../../../../../shared/constants.ts";
+import TooManyLoginsError from "../../../user/TooManyLoginsError.ts";
+import UserError from "../../../user/UserError.ts";
 import logger from "../../../../util/logger.ts";
 
 export function getUser(
@@ -53,6 +60,50 @@ export default function (services: ServiceLocator) {
 			res.sendStatus(HTTP_NO_CONTENT);
 		} catch (e) {
 			logger.error(e, "Failed to change locale.");
+			res.sendStatus(HTTP_INTERNAL_SERVER_ERROR);
+		}
+	});
+
+	router.put("/user/password", (req: Request, res: Response) => {
+		const { currentPassword, newPassword } = (req.body ?? {}) as Partial<
+			Record<keyof ChangePasswordRequest, unknown>
+		>;
+
+		if (
+			typeof currentPassword !== "string" ||
+			typeof newPassword !== "string"
+		) {
+			res.sendStatus(HTTP_BAD_REQUEST);
+			return;
+		}
+
+		const { username } = getUser(req);
+
+		try {
+			userService.verifyBasic(username, currentPassword, req.ip ?? "");
+		} catch (e) {
+			logger.warn(e, "Rejected the current password.");
+			res.sendStatus(
+				e instanceof TooManyLoginsError
+					? HTTP_TOO_MANY_REQUESTS
+					: HTTP_FORBIDDEN
+			);
+			return;
+		}
+
+		try {
+			res.send({
+				token: userService.changePassword(username, newPassword)
+			} satisfies ChangePasswordResult);
+		} catch (e) {
+			if (e instanceof UserError) {
+				res.status(HTTP_BAD_REQUEST).send({
+					message: e.message,
+					code: e.code
+				} satisfies UserErrorBody);
+				return;
+			}
+			logger.error(e, "Failed to change password.");
 			res.sendStatus(HTTP_INTERNAL_SERVER_ERROR);
 		}
 	});

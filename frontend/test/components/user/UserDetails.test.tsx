@@ -8,6 +8,7 @@ import {
 	waitFor
 } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
+import UserError from "../../../src/api/UserError";
 import UserDetails from "../../../src/components/user/UserDetails";
 import { UserContext } from "../../../src/context/UserContext";
 import { UserRole } from "../../../../shared/constants";
@@ -15,6 +16,8 @@ import type { User } from "../../../../shared/model";
 
 const mockCheckSubscription = vi.hoisted(() => vi.fn());
 const mockSetLocale = vi.hoisted(() => vi.fn());
+const mockChangePassword = vi.hoisted(() => vi.fn());
+const mockConnect = vi.hoisted(() => vi.fn());
 const mockGetPublicKey = vi.hoisted(() => vi.fn());
 const mockSubscribe = vi.hoisted(() => vi.fn());
 const mockCancelSubscription = vi.hoisted(() => vi.fn());
@@ -22,7 +25,10 @@ const mockDisconnect = vi.hoisted(() => vi.fn());
 const mockUnsubscribe = vi.hoisted(() => vi.fn().mockResolvedValue(true));
 
 vi.mock("../../../src/api/UserApi", () => ({
-	default: { setLocale: mockSetLocale }
+	default: {
+		setLocale: mockSetLocale,
+		changePassword: mockChangePassword
+	}
 }));
 
 vi.mock("../../../src/api/WebPushApi", () => ({
@@ -35,7 +41,7 @@ vi.mock("../../../src/api/WebPushApi", () => ({
 }));
 
 vi.mock("../../../src/socket", () => ({
-	default: { disconnect: mockDisconnect }
+	default: { connect: mockConnect, disconnect: mockDisconnect }
 }));
 
 const user: User = { username: "alice", locale: "fi", role: UserRole.User };
@@ -89,6 +95,8 @@ beforeEach(() => {
 	mockSubscribe.mockReset();
 	mockCancelSubscription.mockReset();
 	mockDisconnect.mockReset();
+	mockConnect.mockReset();
+	mockChangePassword.mockReset();
 	mockUnsubscribe.mockReset().mockResolvedValue(true);
 	localStorage.clear();
 	localStorage.setItem("jwt", "token");
@@ -285,4 +293,79 @@ test("Keeps the language when changing it fails", async () => {
 	expect(screen.getByRole("combobox", { name: "Kieli" }).textContent).toBe(
 		"Suomi"
 	);
+});
+
+const passwordLabels = [
+	"Nykyinen salasana",
+	"Uusi salasana",
+	"Uusi salasana uudelleen"
+];
+
+function fillPasswords(...values: string[]) {
+	values.forEach((value, index) => {
+		fireEvent.change(screen.getByLabelText(passwordLabels[index] ?? ""), {
+			target: { value }
+		});
+	});
+}
+
+const getSaveButton = () =>
+	screen.getByRole<HTMLButtonElement>("button", { name: "Tallenna" });
+
+test("Changes the password and stays logged in with the new token", async () => {
+	vi.unstubAllGlobals();
+	mockChangePassword.mockResolvedValueOnce("new-token");
+	// The token must be stored before the socket connects again.
+	mockConnect.mockImplementation(() => {
+		expect(localStorage.getItem("jwt")).toBe("new-token");
+	});
+	renderUser();
+
+	fillPasswords("current", "new password", "new password");
+	fireEvent.click(getSaveButton());
+	expect(mockDisconnect).toHaveBeenCalledOnce();
+
+	expect((await screen.findByRole("status")).textContent).toContain(
+		"Salasana vaihdettu."
+	);
+	expect(mockChangePassword).toHaveBeenCalledWith("current", "new password");
+	expect(mockConnect).toHaveBeenCalledOnce();
+	expect(localStorage.getItem("jwt")).toBe("new-token");
+	expect(
+		passwordLabels.map(
+			(label) => screen.getByLabelText<HTMLInputElement>(label).value
+		)
+	).toEqual(["", "", ""]);
+});
+
+test.each([
+	["", "new password", "new password"],
+	["current", "short", "short"],
+	["current", "new password", "other password"]
+])("The passwords %j, %j and %j cannot be saved", (...values) => {
+	vi.unstubAllGlobals();
+	renderUser();
+	fillPasswords(...values);
+	expect(getSaveButton().disabled).toBe(true);
+});
+
+test.each([
+	[new UserError("wrongPassword"), "Nykyinen salasana on väärin."],
+	[
+		new UserError("tooManyAttempts"),
+		"Liian monta yritystä. Yritä myöhemmin uudelleen."
+	],
+	[new Error("offline"), "Salasanan vaihtaminen epäonnistui."]
+])("Keeps the login when changing the password fails: %s", async (e, text) => {
+	vi.unstubAllGlobals();
+	vi.spyOn(console, "log").mockImplementation(() => undefined);
+	mockChangePassword.mockRejectedValueOnce(e);
+	renderUser();
+
+	fillPasswords("wrong", "new password", "new password");
+	fireEvent.click(getSaveButton());
+
+	expect((await screen.findByRole("alert")).textContent).toBe(text);
+	expect(localStorage.getItem("jwt")).toBe("token");
+	expect(mockConnect).toHaveBeenCalledOnce();
 });

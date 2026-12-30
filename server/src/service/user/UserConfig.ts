@@ -7,4 +7,5 @@ export default interface UserConfig {
 	locale: Locale;
 	role: UserRole;
 	subscriptions?: PushSubscription[];
+	tokenId?: string;
 }

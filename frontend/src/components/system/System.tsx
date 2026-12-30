@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import AccountTreeIcon from "@mui/icons-material/AccountTree";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import IconAction from "../common/IconAction";
+import PeopleIcon from "@mui/icons-material/People";
 import ExtensionIcon from "@mui/icons-material/Extension";
 import BuildIcon from "@mui/icons-material/Build";
 import SettingsIcon from "@mui/icons-material/Settings";
@@ -229,6 +230,33 @@ export default function System() {
 												).catch(console.log);
 											}}
 											aria-label={t("system.openDevices")}
+										>
+											{t("common.open")}
+										</button>
+									</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+					<div className="grid-item">
+						<h3 className="centered underline">
+							<PeopleIcon />
+							<span>{t("users.management")}</span>
+						</h3>
+						<table className="margin-top">
+							<tbody>
+								<tr>
+									<th>{t("users.title")}</th>
+									<td>
+										<button
+											type="button"
+											style={{ margin: 0 }}
+											onClick={() => {
+												Promise.resolve(
+													navigate("/system/users")
+												).catch(console.log);
+											}}
+											aria-label={t("users.open")}
 										>
 											{t("common.open")}
 										</button>

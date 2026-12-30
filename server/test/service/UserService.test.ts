@@ -4,6 +4,7 @@ import type PushApiService from "../../src/service/pushapi/PushApiService.js";
 import type ServiceBase from "../../src/service/ServiceBase.js";
 import ServiceLocator from "../../src/service/ServiceLocator.js";
 import UserService from "../../src/service/user/UserService.js";
+import * as Messages from "../../src/constants/Messages.js";
 import TooManyLoginsError from "../../src/service/user/TooManyLoginsError.js";
 import {
 	FAILED_LOGIN_WINDOW_MS,
@@ -15,6 +16,8 @@ const mockWriteFileSync = vi.hoisted(() => vi.fn());
 const mockReadFileSync = vi.hoisted(() => vi.fn());
 const mockAddSubscription = vi.hoisted(() => vi.fn());
 const mockRemoveSubscription = vi.hoisted(() => vi.fn());
+const mockRemoveUserSubscriptions = vi.hoisted(() => vi.fn());
+const mockChangeOwner = vi.hoisted(() => vi.fn());
 
 vi.mock("../../src/util/FileUtil.js", () => ({
 	readConfigFile: () => JSON.parse(mockReadFileSync() as string) as unknown,
@@ -27,8 +30,13 @@ const services = new ServiceLocator(
 			"PushApiService",
 			{
 				addSubscription: mockAddSubscription,
-				removeSubscription: mockRemoveSubscription
+				removeSubscription: mockRemoveSubscription,
+				removeUserSubscriptions: mockRemoveUserSubscriptions
 			} as unknown as PushApiService
+		],
+		[
+			"RecipeService",
+			{ changeOwner: mockChangeOwner } as unknown as ServiceBase
 		]
 	] as [string, ServiceBase][])
 );
@@ -161,7 +169,7 @@ test("Rejects a valid JWT after its user is removed", () => {
 	service.users = [];
 
 	expect(() => service.verifyJWT(token)).toThrow(
-		`Token was verified, but user ${username} does not exist.`
+		`Token was verified, but user ${username} does not exist or has a newer password.`
 	);
 });
 
@@ -496,4 +504,281 @@ test("Changes and saves the locale of a user", () => {
 	expect(() => {
 		service.setUserLocale("missing", "en");
 	}).toThrow("User not found");
+});
+
+const ADDRESS = "10.0.0.1";
+
+// Alice is an admin and Bob a user. Both have the password "password".
+function createManagedService() {
+	const hash = UserService.prototype.createPasswordHash(
+		"password",
+		settings.secret
+	);
+	mockReadFileSync.mockReturnValue(
+		JSON.stringify([
+			{ username: "alice", role: "admin", locale: "fi", hash },
+			{
+				username: "bob",
+				role: "user",
+				locale: "fi",
+				hash,
+				subscriptions: ["phone"]
+			}
+		])
+	);
+	mockWriteFileSync.mockReset();
+	mockChangeOwner.mockReset();
+	mockRemoveUserSubscriptions.mockReset();
+	const service = new UserService(services, settings);
+	const onChanged = vi.fn();
+	service.on(Messages.USER_CHANGED, onChanged);
+
+	return { service, onChanged };
+}
+
+const newUser = {
+	username: "carol",
+	password: "long enough",
+	role: "user",
+	locale: "en"
+} as const;
+
+test("Lists users without their password hashes", () => {
+	expect(createManagedService().service.getUserPayloads()).toEqual([
+		{ username: "alice", role: "admin", locale: "fi" },
+		{ username: "bob", role: "user", locale: "fi" }
+	]);
+});
+
+test("Creates a user who can log in", () => {
+	const { service } = createManagedService();
+
+	service.createUser({ ...newUser, username: " Äiti K. " });
+
+	const token = service.authenticate("Äiti K.", newUser.password, ADDRESS);
+	expect(service.verifyJWT(token)).toEqual({
+		username: "Äiti K.",
+		role: "user",
+		locale: "en"
+	});
+	const [file, data] = mockWriteFileSync.mock.calls[0] as [string, string];
+	expect(file).toBe(settings.file);
+	expect(JSON.parse(data)).toHaveLength(3);
+	expect(data).not.toContain(newUser.password);
+});
+
+test.each([
+	{ username: "", code: "invalidUsername" },
+	{ username: "with:colon", code: "invalidUsername" },
+	{ username: "with/slash", code: "invalidUsername" },
+	{ username: "..", code: "invalidUsername" },
+	{ username: "New", code: "invalidUsername" },
+	{ username: "a".repeat(65), code: "invalidUsername" },
+	{ username: "ALICE", code: "usernameInUse" },
+	{ password: "1234567", code: "passwordTooShort" }
+])("Rejects a new user with $code: $username", ({ code, ...changes }) => {
+	const { service } = createManagedService();
+
+	expect(() => {
+		service.createUser({ ...newUser, ...changes });
+	}).toThrow(expect.objectContaining({ code }));
+	expect(service.getUsers()).toHaveLength(2);
+	expect(mockWriteFileSync).not.toHaveBeenCalled();
+});
+
+test("Changes the role and language and keeps the password and logins", () => {
+	const { service, onChanged } = createManagedService();
+	const token = service.authenticate("bob", "password", ADDRESS);
+
+	service.updateUser("bob", { role: "admin", locale: "en" }, "alice");
+
+	expect(service.verifyJWT(token)).toEqual({
+		username: "bob",
+		role: "admin",
+		locale: "en"
+	});
+	expect(service.getUser("bob")?.subscriptions).toEqual(["phone"]);
+	expect(mockRemoveUserSubscriptions).not.toHaveBeenCalled();
+	expect(onChanged).toHaveBeenCalledExactlyOnceWith("bob");
+});
+
+test("The api role ends the notifications of the user", () => {
+	const { service } = createManagedService();
+
+	service.updateUser("bob", { role: "api", locale: "fi" }, "alice");
+
+	expect(service.getUser("bob")?.subscriptions).toEqual([]);
+	expect(mockRemoveUserSubscriptions).toHaveBeenCalledWith("bob");
+});
+
+test("Admins cannot change their own role or delete themselves", () => {
+	const { service } = createManagedService();
+
+	expect(() => {
+		service.updateUser("Alice", { role: "user", locale: "fi" }, "alice");
+	}).toThrow(expect.objectContaining({ code: "ownRole" }));
+	expect(() => {
+		service.deleteUser("Alice", "alice");
+	}).toThrow(expect.objectContaining({ code: "ownDelete" }));
+
+	service.updateUser("alice", { role: "admin", locale: "en" }, "alice");
+	expect(service.getUser("alice")).toMatchObject({
+		role: "admin",
+		locale: "en"
+	});
+});
+
+test("A password set by an admin ends the logins of the user", () => {
+	const { service } = createManagedService();
+	const token = service.authenticate("bob", "password", ADDRESS);
+	const other = service.authenticate("alice", "password", ADDRESS);
+	const update = { role: "user", locale: "fi" } as const;
+
+	expect(() => {
+		service.updateUser("bob", { ...update, password: "short" }, "alice");
+	}).toThrow(expect.objectContaining({ code: "passwordTooShort" }));
+	expect(service.verifyJWT(token).username).toBe("bob");
+
+	service.updateUser("bob", { ...update, password: "new password" }, "alice");
+
+	expect(() => service.verifyJWT(token)).toThrow("newer password");
+	expect(service.getTokenUser({ username: "bob" })).toBeNull();
+	expect(() => service.authenticate("bob", "password", ADDRESS)).toThrow();
+	expect(service.authenticate("bob", "new password", ADDRESS)).toBeTruthy();
+	expect(service.verifyJWT(other).username).toBe("alice");
+});
+
+test("Changing the password returns the only token that works", () => {
+	const { service, onChanged } = createManagedService();
+	const earlier = service.authenticate("bob", "password", ADDRESS);
+
+	const token = service.changePassword("bob", "new password");
+
+	expect(service.verifyJWT(token).username).toBe("bob");
+	expect(() => service.verifyJWT(earlier)).toThrow("newer password");
+	expect(onChanged).toHaveBeenCalledExactlyOnceWith("bob");
+	expect(service.getUser("bob")?.subscriptions).toEqual(["phone"]);
+});
+
+test("The token survives reading the users again", () => {
+	const { service } = createManagedService();
+	const token = service.changePassword("bob", "new password");
+
+	mockReadFileSync.mockReturnValue(mockWriteFileSync.mock.lastCall?.[1]);
+	const restarted = new UserService(services, settings);
+
+	expect(restarted.verifyJWT(token).username).toBe("bob");
+});
+
+test("Deletes a user and moves the recipes to the deleting user", () => {
+	const { service, onChanged } = createManagedService();
+	const token = service.authenticate("bob", "password", ADDRESS);
+
+	service.deleteUser("bob", "alice");
+
+	expect(service.getUser("bob")).toBeNull();
+	expect(mockChangeOwner).toHaveBeenCalledWith("bob", "alice");
+	expect(mockRemoveUserSubscriptions).toHaveBeenCalledWith("bob");
+	expect(onChanged).toHaveBeenCalledExactlyOnceWith("bob");
+
+	// A new user with the same name does not get the earlier logins.
+	service.createUser({ ...newUser, username: "bob" });
+	expect(() => service.verifyJWT(token)).toThrow("newer password");
+});
+
+test("Users stay as they were when saving them fails", () => {
+	const { service, onChanged } = createManagedService();
+	const users = service.getUsers();
+	mockWriteFileSync.mockImplementation(() => {
+		throw new Error("Disk full");
+	});
+
+	for (const change of [
+		() => {
+			service.createUser(newUser);
+		},
+		() => {
+			service.updateUser("bob", { role: "api", locale: "en" }, "alice");
+		},
+		() => {
+			service.deleteUser("bob", "alice");
+		},
+		() => service.changePassword("bob", "new password")
+	]) {
+		expect(change).toThrow("Disk full");
+	}
+
+	expect(service.getUsers()).toBe(users);
+	expect(service.getUser("bob")?.role).toBe("user");
+	expect(mockRemoveUserSubscriptions).not.toHaveBeenCalled();
+	expect(onChanged).not.toHaveBeenCalled();
+	mockWriteFileSync.mockReset();
+});
+
+test("Changing a missing user fails", () => {
+	const { service } = createManagedService();
+
+	expect(() => {
+		service.updateUser("carol", { role: "user", locale: "fi" }, "alice");
+	}).toThrow("User carol does not exist.");
+	expect(() => {
+		service.deleteUser("carol", "alice");
+	}).toThrow("User carol does not exist.");
+});
+
+const firstAdmin = {
+	username: "carol",
+	password: "long enough",
+	locale: "en"
+} as const;
+
+test("Creates the first admin, only when there are no users", () => {
+	createManagedService();
+	mockReadFileSync.mockReturnValue("[]");
+	const service = new UserService(services, settings);
+	expect(service.isSetupRequired()).toBe(true);
+
+	expect(() =>
+		service.createFirstAdmin({ ...firstAdmin, password: "short" })
+	).toThrow(expect.objectContaining({ code: "passwordTooShort" }));
+	expect(service.isSetupRequired()).toBe(true);
+
+	const token = service.createFirstAdmin(firstAdmin);
+
+	expect(service.verifyJWT(token)).toEqual({
+		username: "carol",
+		role: "admin",
+		locale: "en"
+	});
+	expect(service.isSetupRequired()).toBe(false);
+	expect(() =>
+		service.createFirstAdmin({ ...firstAdmin, username: "mallory" })
+	).toThrow(expect.objectContaining({ code: "setupDone" }));
+	expect(service.getUsers()).toHaveLength(1);
+});
+
+test("The first admin cannot be created when there are other users", () => {
+	const { service } = createManagedService();
+
+	expect(service.isSetupRequired()).toBe(false);
+	expect(() => service.createFirstAdmin(firstAdmin)).toThrow(
+		expect.objectContaining({ code: "setupDone" })
+	);
+	expect(mockWriteFileSync).not.toHaveBeenCalled();
+});
+
+// Otherwise anyone could become an admin after the file breaks.
+test.each(["", "{}", "null", "[{"])(
+	"A broken users file %j stops the server instead of allowing setup",
+	(content) => {
+		mockReadFileSync.mockReturnValue(content);
+		expect(() => new UserService(services, settings)).toThrow();
+	}
+);
+
+test("A missing users file stops the server instead of allowing setup", () => {
+	mockReadFileSync.mockImplementationOnce(() => {
+		throw new Error("ENOENT");
+	});
+	expect(() => new UserService(services, settings)).toThrow("ENOENT");
 });

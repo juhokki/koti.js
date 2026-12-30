@@ -84,3 +84,26 @@ test("Recipe is deleted", () => {
 	expect(service.delete("1")).toBe(false);
 	expect(service.getAll()).toHaveLength(0);
 });
+
+test("Recipes are moved to another owner", () => {
+	const service = createService();
+	mockWriteFileSync.mockClear();
+
+	service.changeOwner("bob", "carol");
+	expect(mockWriteFileSync).not.toHaveBeenCalled();
+
+	mockWriteFileSync.mockImplementationOnce(() => {
+		throw new Error("Disk full");
+	});
+	expect(() => {
+		service.changeOwner("alice", "carol");
+	}).toThrow("Disk full");
+	expect(service.get("1")?.owner).toBe("alice");
+
+	service.changeOwner("alice", "carol");
+	expect(service.get("1")).toEqual({ ...existing, owner: "carol" });
+	expect(mockWriteFileSync).toHaveBeenLastCalledWith(
+		settings.file,
+		expect.stringContaining("carol")
+	);
+});

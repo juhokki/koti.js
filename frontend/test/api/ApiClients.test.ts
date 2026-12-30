@@ -5,9 +5,11 @@ import RecipesApi from "../../src/api/RecipesApi";
 import ShoppingListApi from "../../src/api/ShoppingListApi";
 import ConfigError from "../../src/api/ConfigError";
 import ConflictError from "../../src/api/ConflictError";
+import SetupApi from "../../src/api/SetupApi";
 import SystemApi from "../../src/api/SystemApi";
 import ValuesApi from "../../src/api/ValuesApi";
 import UserApi from "../../src/api/UserApi";
+import UsersApi from "../../src/api/UsersApi";
 import WebPushApi from "../../src/api/WebPushApi";
 import type { RecipeInput } from "../../../shared/model";
 
@@ -367,4 +369,103 @@ test("UserApi saves the locale", async () => {
 	await expect(UserApi.setLocale("en")).rejects.toThrow(
 		"Request failed with status 500"
 	);
+});
+
+test("UserApi changes the password and returns the new token", async () => {
+	mockFetch.mockResolvedValueOnce(createResponse({ token: "new-token" }));
+
+	await expect(UserApi.changePassword("current", "new")).resolves.toBe(
+		"new-token"
+	);
+	expect(mockFetch).toHaveBeenCalledWith(
+		"/api/user/password",
+		expect.objectContaining({
+			method: "PUT",
+			body: JSON.stringify({
+				currentPassword: "current",
+				newPassword: "new"
+			})
+		})
+	);
+});
+
+test.each([
+	{ status: 403, body: null, error: { code: "wrongPassword" } },
+	{ status: 429, body: null, error: { code: "tooManyAttempts" } },
+	{
+		status: 400,
+		body: { code: "passwordTooShort" },
+		error: { code: "passwordTooShort" }
+	},
+	{
+		status: 500,
+		body: null,
+		error: { message: "Request failed with status 500" }
+	}
+])("UserApi reports $error for $status", async ({ status, body, error }) => {
+	mockFetch.mockResolvedValueOnce(createResponse(body, status));
+
+	await expect(UserApi.changePassword("a", "b")).rejects.toMatchObject(error);
+});
+
+test("UsersApi lists, creates, changes and deletes users", async () => {
+	const users = [{ username: "Äiti K.", role: "user", locale: "fi" }];
+	const update = { role: "user", locale: "fi" } as const;
+	const path = `/api/system/users/${encodeURIComponent("Äiti K.")}`;
+	mockFetch
+		.mockResolvedValueOnce(createResponse(users))
+		.mockResolvedValue(createResponse(null, 204));
+
+	await expect(UsersApi.getUsers()).resolves.toEqual(users);
+	const created = { ...update, username: "bob", password: "12345678" };
+	await UsersApi.createUser(created);
+	await UsersApi.updateUser("Äiti K.", update);
+	await UsersApi.deleteUser("Äiti K.");
+
+	const calls = mockFetch.mock.calls as [string, RequestInit][];
+	expect(calls.map(([url, { method, body }]) => [method, url, body])).toEqual(
+		[
+			["GET", "/api/system/users", undefined],
+			["POST", "/api/system/users", JSON.stringify(created)],
+			["PUT", path, JSON.stringify(update)],
+			["DELETE", path, undefined]
+		]
+	);
+});
+
+test("UsersApi reports the reason of the server", async () => {
+	mockFetch
+		.mockResolvedValueOnce(createResponse({ code: "ownDelete" }, 400))
+		.mockResolvedValueOnce(createResponse({ message: "Disk full" }, 500));
+
+	await expect(UsersApi.deleteUser("alice")).rejects.toMatchObject({
+		code: "ownDelete"
+	});
+	await expect(UsersApi.deleteUser("bob")).rejects.toThrow("Disk full");
+});
+
+test("SetupApi checks for setup and creates the first admin", async () => {
+	const admin = {
+		username: "alice",
+		password: "long enough",
+		locale: "fi"
+	} as const;
+	mockFetch
+		.mockResolvedValueOnce(createResponse({ required: true }))
+		.mockResolvedValueOnce(createResponse("signed-token"));
+
+	await expect(SetupApi.isRequired()).resolves.toBe(true);
+	await expect(SetupApi.createAdmin(admin)).resolves.toBe("signed-token");
+	expect(mockFetch).toHaveBeenLastCalledWith(
+		"/user/setup",
+		expect.objectContaining({ method: "POST", body: JSON.stringify(admin) })
+	);
+
+	mockFetch
+		.mockResolvedValueOnce(createResponse(null, 500))
+		.mockResolvedValueOnce(createResponse({ code: "setupDone" }, 400));
+	await expect(SetupApi.isRequired()).rejects.toThrow();
+	await expect(SetupApi.createAdmin(admin)).rejects.toMatchObject({
+		code: "setupDone"
+	});
 });

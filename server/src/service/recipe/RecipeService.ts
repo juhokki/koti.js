@@ -108,8 +108,32 @@ export default class RecipeService extends ServiceBase {
 		return true;
 	}
 
-	writeRecipesToFile() {
-		const config: RecipeConfig = { recipes: this.recipes };
+	/** Moves all recipes of a user to another user. */
+	changeOwner(from: string, to: string): void {
+		if (!this.recipes.some((recipe) => recipe.owner === from)) {
+			return;
+		}
+
+		const recipes = this.recipes.map((recipe) =>
+			recipe.owner === from
+				? new Recipe(
+						recipe.id,
+						recipe.title,
+						recipe.ingredients,
+						recipe.steps,
+						to
+					)
+				: recipe
+		);
+
+		// The recipes are taken into use only after they have been saved.
+		this.writeRecipesToFile(recipes);
+		this.recipes = recipes;
+		logger.debug({ from, to }, "Changed the owner of recipes.");
+	}
+
+	writeRecipesToFile(recipes = this.recipes) {
+		const config: RecipeConfig = { recipes };
 
 		writeConfigFile(this.options.file, JSON.stringify(config, null, "\t"));
 		logger.debug("Wrote recipes to file.");

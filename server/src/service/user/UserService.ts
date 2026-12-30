@@ -3,7 +3,14 @@ import { type PushSubscription } from "web-push";
 import crypto from "crypto";
 import ServiceBase from "../ServiceBase.ts";
 import User from "../../model/User.ts";
-import { isLocale, Locale, UserRole } from "../../../../shared/constants.ts";
+import {
+	isLocale,
+	Locale,
+	MIN_PASSWORD_LENGTH,
+	UserErrorCode,
+	UserRole
+} from "../../../../shared/constants.ts";
+import * as Messages from "../../constants/Messages.ts";
 import FailedLogins from "./FailedLogins.ts";
 import TooManyLoginsError from "./TooManyLoginsError.ts";
 import type UserServiceSettings from "./UserServiceSettings.ts";
@@ -12,7 +19,26 @@ import type { User as UserPayload } from "../../../../shared/model.ts";
 import type UserConfig from "./UserConfig.ts";
 import { readConfigFile, writeConfigFile } from "../../util/FileUtil.ts";
 import logger from "../../util/logger.ts";
-import type { Parameter } from "../../../../shared/api.ts";
+import UserError from "./UserError.ts";
+import UserNotFoundError from "./UserNotFoundError.ts";
+import type {
+	CreateUserRequest,
+	Parameter,
+	SetupRequest,
+	UpdateUserRequest
+} from "../../../../shared/api.ts";
+
+const MAX_USERNAME_LENGTH = 64;
+// Usernames are also used in paths and in basic authentication, where a colon
+// ends the username.
+const USERNAME_PATTERN = /^[\p{L}\p{N}][\p{L}\p{N} ._@-]*$/u;
+// The path of the page for creating a user.
+const RESERVED_USERNAME = "new";
+
+export interface TokenPayload {
+	username: string;
+	tokenId?: string;
+}
 
 export default class UserService extends ServiceBase {
 	options: UserServiceSettings;
@@ -24,6 +50,12 @@ export default class UserService extends ServiceBase {
 
 		this.options = options;
 		this.users = this.readUsersFromFile();
+
+		if (this.isSetupRequired()) {
+			logger.warn(
+				"There are no users. Anyone who opens the login page can create the first admin."
+			);
+		}
 	}
 
 	override getParameters(): Parameter[] {
@@ -51,7 +83,8 @@ export default class UserService extends ServiceBase {
 				userConfig.hash,
 				userConfig.locale,
 				userConfig.role,
-				userConfig.subscriptions ?? []
+				userConfig.subscriptions ?? [],
+				userConfig.tokenId
 			);
 		});
 	}
@@ -70,18 +103,32 @@ export default class UserService extends ServiceBase {
 			);
 		}
 
-		// The role is not included, it is always read from the users file.
-		const token = jwt.sign(
-			{ username: user.username, locale: user.locale },
+		const token = this.createToken(user);
+		logger.debug({ username: user.username }, "User authenticated.");
+
+		return token;
+	}
+
+	// The role is not included, it is always read from the users file.
+	private createToken(user: User): string {
+		return jwt.sign(
+			{
+				username: user.username,
+				locale: user.locale,
+				...(user.tokenId !== undefined && { tokenId: user.tokenId })
+			},
 			this.getSecret(),
 			{
 				expiresIn: this.options.tokenExpiration
 			} satisfies jwt.SignOptions
 		);
+	}
 
-		logger.debug({ username: user.username }, "User authenticated.");
+	/** The user of a token, or null if the token no longer works. */
+	getTokenUser({ username, tokenId }: TokenPayload): User | null {
+		const user = this.getUser(username);
 
-		return token;
+		return user && user.tokenId === tokenId ? user : null;
 	}
 
 	// Failures are counted per user and client address. After too many, also
@@ -134,14 +181,12 @@ export default class UserService extends ServiceBase {
 	}
 
 	verifyJWT(token: string): UserPayload {
-		const decoded = jwt.verify(token, this.getSecret()) as {
-			username: string;
-		};
-		const user = this.getUser(decoded.username);
+		const decoded = jwt.verify(token, this.getSecret()) as TokenPayload;
+		const user = this.getTokenUser(decoded);
 
 		if (!user) {
 			throw new Error(
-				`Token was verified, but user ${decoded.username} does not exist.`
+				`Token was verified, but user ${decoded.username} does not exist or has a newer password.`
 			);
 		}
 
@@ -198,6 +243,190 @@ export default class UserService extends ServiceBase {
 		user.locale = locale;
 		this.saveUserChanges();
 		logger.debug({ username: user.username, locale }, "Changed locale.");
+	}
+
+	/** Users without their password hashes. */
+	getUserPayloads(): UserPayload[] {
+		return this.users.map((user) => this.toPayload(user));
+	}
+
+	/**
+	 * Whether the first admin has not been created yet. Never true because of a
+	 * missing or broken users file, as the server does not start with one.
+	 */
+	isSetupRequired(): boolean {
+		return this.users.length === 0;
+	}
+
+	/** Creates the first admin and logs in, returns a token. */
+	createFirstAdmin(request: SetupRequest): string {
+		if (!this.isSetupRequired()) {
+			throw new UserError(
+				UserErrorCode.SetupDone,
+				"The first admin has already been created."
+			);
+		}
+
+		return this.createToken(
+			this.createUser({ ...request, role: UserRole.Admin })
+		);
+	}
+
+	createUser(request: CreateUserRequest): User {
+		const username = request.username.trim().normalize();
+
+		if (
+			username.length > MAX_USERNAME_LENGTH ||
+			!USERNAME_PATTERN.test(username) ||
+			this.compareUsernames(username, RESERVED_USERNAME)
+		) {
+			throw new UserError(
+				UserErrorCode.InvalidUsername,
+				"The username is not allowed."
+			);
+		}
+
+		if (this.getUser(username)) {
+			throw new UserError(
+				UserErrorCode.UsernameInUse,
+				`User ${username} already exists.`
+			);
+		}
+
+		const user = new User(
+			username,
+			this.createNewPasswordHash(request.password),
+			request.locale,
+			request.role,
+			[],
+			crypto.randomUUID()
+		);
+
+		this.replaceUsers([...this.users, user]);
+		logger.info({ username, role: request.role }, "Created user.");
+
+		return user;
+	}
+
+	/** Changes a user. Admins cannot change their own role. */
+	updateUser(
+		username: string,
+		{ role, locale, password }: UpdateUserRequest,
+		changedBy: string
+	): void {
+		const user = this.getExistingUser(username);
+
+		if (role !== user.role && this.compareUsernames(username, changedBy)) {
+			throw new UserError(
+				UserErrorCode.OwnRole,
+				"Users cannot change their own role."
+			);
+		}
+
+		// Users of the api role cannot log in to cancel notifications.
+		const keepsSubscriptions = role !== UserRole.Api;
+
+		this.replaceUser(
+			user,
+			new User(
+				user.username,
+				password === undefined
+					? user.hash
+					: this.createNewPasswordHash(password),
+				locale,
+				role,
+				keepsSubscriptions ? user.subscriptions : [],
+				password === undefined ? user.tokenId : crypto.randomUUID()
+			)
+		);
+
+		if (!keepsSubscriptions) {
+			this.services
+				.getPushApiService()
+				.removeUserSubscriptions(user.username);
+		}
+
+		logger.info(
+			{
+				username: user.username,
+				role,
+				passwordChanged: password !== undefined
+			},
+			"Changed user."
+		);
+		this.emit(Messages.USER_CHANGED, user.username);
+	}
+
+	/** Deletes a user. The recipes of the user move to the deleting user. */
+	deleteUser(username: string, deletedBy: string): void {
+		const user = this.getExistingUser(username);
+
+		if (this.compareUsernames(username, deletedBy)) {
+			throw new UserError(
+				UserErrorCode.OwnDelete,
+				"Users cannot delete themselves."
+			);
+		}
+
+		this.services.getRecipeService().changeOwner(user.username, deletedBy);
+		this.replaceUsers(this.users.filter((other) => other !== user));
+		this.services
+			.getPushApiService()
+			.removeUserSubscriptions(user.username);
+		logger.info({ username: user.username }, "Deleted user.");
+		this.emit(Messages.USER_CHANGED, user.username);
+	}
+
+	/** Changes the password. Returns a new token, as earlier ones stop working. */
+	changePassword(username: string, password: string): string {
+		const user = this.getExistingUser(username);
+		const changed = new User(
+			user.username,
+			this.createNewPasswordHash(password),
+			user.locale,
+			user.role,
+			user.subscriptions,
+			crypto.randomUUID()
+		);
+
+		this.replaceUser(user, changed);
+		logger.info({ username: user.username }, "Changed password.");
+		this.emit(Messages.USER_CHANGED, user.username);
+
+		return this.createToken(changed);
+	}
+
+	private getExistingUser(username: string): User {
+		const user = this.getUser(username);
+
+		if (!user) {
+			throw new UserNotFoundError(username);
+		}
+
+		return user;
+	}
+
+	private createNewPasswordHash(password: string): string {
+		if (password.length < MIN_PASSWORD_LENGTH) {
+			throw new UserError(
+				UserErrorCode.PasswordTooShort,
+				`The password must have at least ${String(MIN_PASSWORD_LENGTH)} characters.`
+			);
+		}
+
+		return this.createPasswordHash(password, this.getSecret());
+	}
+
+	private replaceUser(user: User, changed: User): void {
+		this.replaceUsers(
+			this.users.map((other) => (other === user ? changed : other))
+		);
+	}
+
+	// The users are taken into use only after they have been saved.
+	private replaceUsers(users: User[]): void {
+		writeConfigFile(this.options.file, JSON.stringify(users, null, "\t"));
+		this.users = users;
 	}
 
 	getUserSubscriptionStatus(

@@ -41,7 +41,9 @@ cd ..
 cd server && npm run start
 ```
 
-4. Add optional bridges on devices (Raspberry Pi or similar):
+4. Open the web app and create the first admin user. Do this before making the server reachable from the internet, as anyone who opens the login page can create it while there are no users.
+
+5. Add optional bridges on devices (Raspberry Pi or similar):
 
 - `ruuvi-sensor` (or `python-ruuvi-sensor`)
 - `rtl433-doorbell-relay`
