@@ -52,9 +52,9 @@ cd server && npm run start
 
 ## Analytics
 
-An optional view where you can ask an AI about your home, such as how the temperatures have changed during the week. The AI also checks the data regularly and lists what it finds, such as a freezer that is slowly warming or a sensor that has stopped reporting. It can only read data, not control devices.
+A view where you can ask an AI about your home, such as how the temperatures have changed during the week. The AI also checks the data regularly and lists what it finds, such as a freezer that is slowly warming or a sensor that has stopped reporting. It can only read data, not control devices.
 
-Set it up under `AnalyticsService` in `server/conf/services.json`. Without an API key the feature is off.
+Set it up under `AnalyticsService` in `server/conf/services.json`. The section is required: Koti does not start without it. Leave `apiKey` empty to keep the feature off.
 
 | Setting              | Description                                                                                    |
 | -------------------- | ---------------------------------------------------------------------------------------------- |

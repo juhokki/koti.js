@@ -4,6 +4,7 @@ import { tmpdir } from "os";
 import path from "path";
 import { afterEach, expect, test, vi } from "vitest";
 import AnalyticsService from "../../src/service/analytics/AnalyticsService.js";
+import type AnalyticsServiceSettings from "../../src/service/analytics/AnalyticsServiceSettings.js";
 import ModelFactory from "../../src/service/analytics/ModelFactory.js";
 import { createServices } from "./analyticsFixtures.js";
 
@@ -153,4 +154,14 @@ test("Needs a key or an address, and a known provider", () => {
 	expect(() =>
 		new ModelFactory({ provider: "other", apiKey: "key" }).create("model")
 	).toThrow("Unknown AI provider other");
+});
+
+test("The settings of the analytics are required", () => {
+	expect(
+		() =>
+			new AnalyticsService(
+				createServices().services,
+				undefined as unknown as AnalyticsServiceSettings
+			)
+	).toThrow(TypeError);
 });

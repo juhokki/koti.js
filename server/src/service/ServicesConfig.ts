@@ -25,5 +25,5 @@ export default interface ServicesConfig {
 	PushApiService: PushApiServiceSettings;
 	SystemService: SystemServiceSettings;
 	SchedulerService: SchedulerServiceSettings;
-	AnalyticsService?: AnalyticsServiceSettings;
+	AnalyticsService: AnalyticsServiceSettings;
 }

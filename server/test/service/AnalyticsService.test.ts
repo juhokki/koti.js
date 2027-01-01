@@ -86,30 +86,27 @@ async function ask(
 	return events;
 }
 
-test.each([undefined, { apiKey: "" }])(
-	"Does nothing without settings or an API key",
-	async (changes) => {
-		const { services } = createServices();
-		const service = new AnalyticsService(
-			services,
-			changes && { ...settings, ...changes }
-		);
-		service.afterStart();
+test("Does nothing without an API key", async () => {
+	const { services } = createServices();
+	const service = new AnalyticsService(services, {
+		...settings,
+		apiKey: ""
+	});
+	service.afterStart();
 
-		expect(service.getState()).toEqual({
-			configured: false,
-			checking: false,
-			lastCheck: null,
-			findings: []
-		});
-		expect(service.startCheck()).toBe(false);
-		expect(service.getParameters()).toEqual([
-			{ name: "Status", value: "Not set up" }
-		]);
-		await expect(ask(service)).rejects.toThrow("not been set up");
-		await service.stop();
-	}
-);
+	expect(service.getState()).toEqual({
+		configured: false,
+		checking: false,
+		lastCheck: null,
+		findings: []
+	});
+	expect(service.startCheck()).toBe(false);
+	expect(service.getParameters()).toEqual([
+		{ name: "Status", value: "Not set up" }
+	]);
+	await expect(ask(service)).rejects.toThrow("not been set up");
+	await service.stop();
+});
 
 test("Saves the findings of a check and drops unknown IDs", async () => {
 	const texts = { fi: "Lämmin", en: "Warm" };

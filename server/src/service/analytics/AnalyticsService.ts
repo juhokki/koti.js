@@ -95,8 +95,8 @@ interface Setup {
 
 /** Answers questions about the home and looks for anomalies with an AI. */
 export default class AnalyticsService extends ServiceBase {
-	private readonly options: AnalyticsServiceSettings | undefined;
-	// Undefined when the settings or the API key are missing.
+	private readonly options: AnalyticsServiceSettings;
+	// Undefined when the API key is missing or the settings are wrong.
 	private readonly setup: Setup | undefined;
 	private readonly startedAt = Date.now();
 	private readonly stopController = new AbortController();
@@ -107,20 +107,14 @@ export default class AnalyticsService extends ServiceBase {
 	private questionCounts = new Map<string, number>();
 	private tokens = { input: 0, output: 0 };
 
-	constructor(services: ServiceLocator, options?: AnalyticsServiceSettings) {
+	constructor(services: ServiceLocator, options: AnalyticsServiceSettings) {
 		super(services);
 
 		this.options = options;
 		this.setup = this.createSetup(options);
 	}
 
-	private createSetup(
-		options: AnalyticsServiceSettings | undefined
-	): Setup | undefined {
-		if (!options) {
-			return undefined;
-		}
-
+	private createSetup(options: AnalyticsServiceSettings): Setup | undefined {
 		const factory = new ModelFactory(options);
 
 		if (!factory.isConfigured()) {
@@ -152,7 +146,7 @@ export default class AnalyticsService extends ServiceBase {
 	}
 
 	override getParameters(): Parameter[] {
-		if (!this.options || !this.setup) {
+		if (!this.setup) {
 			return [{ name: "Status", value: "Not set up" }];
 		}
 
