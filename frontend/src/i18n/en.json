@@ -300,6 +300,28 @@
 		"parameters": "Parameters",
 		"noParameters": "No parameters"
 	},
+	"metrics": {
+		"title": "Metrics",
+		"open": "Open metrics",
+		"collecting": "Collecting data. The first charts will show in a couple of minutes.",
+		"chart": "{{name}}, last 24 hours",
+		"cpu": "CPU use",
+		"load": "System load",
+		"processMemory": "Memory use",
+		"systemMemory": "System memory in use",
+		"data": "Measurement values",
+		"incomingValues": "Incoming values per minute",
+		"waitingValues": "Values waiting for the database",
+		"connections": "Connections",
+		"requests": "Requests per minute",
+		"allRequests": "All",
+		"failedRequests": "Failed",
+		"responseTime": "Average response time",
+		"openConnections": "Open browser connections",
+		"logEntries": "Log entries per minute",
+		"warnings": "Warnings",
+		"errors": "Errors"
+	},
 	"users": {
 		"title": "Users",
 		"management": "User management",

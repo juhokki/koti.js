@@ -6,6 +6,7 @@
 @import "./list.css";
 @import "./loader.css";
 @import "./message.css";
+@import "./metrics.css";
 @import "./table.css";
 @import "./util.css";
 @import "./pull-to-refresh.css";
@@ -19,6 +20,8 @@
 	--button-color: #13aade;
 	--danger-color: #df1c44;
 	--success-color: #1fa95b;
+	--chart-color: #2f9fd0;
+	--chart-failure-color: #f0506e;
 	--font-family: "Poppins", sans-serif;
 	--font-size: 20px;
 	--font-sub-size: 12px;

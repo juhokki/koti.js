@@ -152,3 +152,13 @@ test("Redirects console methods to matching logger levels", () => {
 	expect(warn).toHaveBeenCalledWith("warning message");
 	expect(errorLogger).toHaveBeenCalledWith(error, error.message);
 });
+
+test("Counts warnings and errors since the previous call", () => {
+	const buffer = new LogBuffer(2);
+	for (const level of [10, 30, 40, 40, 50, 60]) {
+		buffer.add({ level, time: 1, msg: "" });
+	}
+
+	expect(buffer.takeCounts()).toEqual({ warnings: 2, errors: 2 });
+	expect(buffer.takeCounts()).toEqual({ warnings: 0, errors: 0 });
+});

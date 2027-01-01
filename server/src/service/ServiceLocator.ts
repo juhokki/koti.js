@@ -2,7 +2,9 @@ import type ActionService from "./action/ActionService.ts";
 import type AlarmService from "./alarm/AlarmService.ts";
 import type AssetService from "./asset/AssetService.ts";
 import type DataService from "./data/DataService.ts";
+import type HttpService from "./http/HttpService.ts";
 import type IntegrationService from "./integration/IntegrationService.ts";
+import type MetricService from "./metric/MetricService.ts";
 import type PushApiService from "./pushapi/PushApiService.ts";
 import type RecipeService from "./recipe/RecipeService.ts";
 import type ServiceBase from "./ServiceBase.ts";
@@ -104,5 +106,13 @@ export default class ServiceLocator {
 
 	getSystemService(): SystemService {
 		return this.getAs<SystemService>("SystemService");
+	}
+
+	getHttpService(): HttpService {
+		return this.getAs<HttpService>("HttpService");
+	}
+
+	getMetricService(): MetricService {
+		return this.getAs<MetricService>("MetricService");
 	}
 }

@@ -32,6 +32,7 @@ import RecipeEdit from "./recipes/RecipeEdit";
 import Alarms from "./alarms/Alarms";
 import System from "./system/System";
 import Logs from "./system/Logs";
+import Metrics from "./system/Metrics";
 import Integration from "./system/Integration";
 import Service from "./system/Service";
 import PullToRefresh from "./PullToRefresh";
@@ -352,6 +353,10 @@ export default function App() {
 												<Route
 													path="system/logs"
 													element={<Logs />}
+												/>
+												<Route
+													path="system/metrics"
+													element={<Metrics />}
 												/>
 												<Route
 													path="system/integrations/:name"

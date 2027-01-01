@@ -5,6 +5,7 @@ import http, { Server } from "http";
 import ServiceBase from "../ServiceBase.ts";
 import * as Messages from "../../constants/Messages.ts";
 import { UserRole } from "../../../../shared/constants.ts";
+import RequestCounter, { type RequestCounts } from "./RequestCounter.ts";
 import getRouter from "./routes/index.ts";
 import type ServiceLocator from "../ServiceLocator.ts";
 import type HttpServiceSettings from "./HttpServiceSettings.ts";
@@ -24,6 +25,7 @@ export default class HttpService extends ServiceBase {
 	httpServer: Server;
 	express: Express;
 	sockets: SocketIOServer<ClientEvents, ServerEvents>;
+	private readonly requestCounter = new RequestCounter();
 
 	constructor(services: ServiceLocator, options: HttpServiceSettings) {
 		super(services);
@@ -39,9 +41,18 @@ export default class HttpService extends ServiceBase {
 			{ name: "Port", value: this.options.port },
 			{
 				name: "Connected sockets count",
-				value: this.sockets.sockets.sockets.size
+				value: this.getConnectionCount()
 			}
 		];
+	}
+
+	getConnectionCount(): number {
+		return this.sockets.sockets.sockets.size;
+	}
+
+	/** HTTP requests since the previous call, without those of the sockets. */
+	takeRequestCounts(): RequestCounts {
+		return this.requestCounter.takeCounts();
 	}
 
 	override async start() {
@@ -83,6 +94,7 @@ export default class HttpService extends ServiceBase {
 	setupExpress() {
 		const app = express();
 		app.set("trust proxy", this.options.trustProxy ?? "loopback");
+		app.use(this.requestCounter.middleware);
 		app.use(getRouter(this.services, this.options));
 
 		return app;

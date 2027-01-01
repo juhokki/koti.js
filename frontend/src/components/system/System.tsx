@@ -191,6 +191,24 @@ export default function System() {
 										</button>
 									</td>
 								</tr>
+								<tr>
+									<th className="centered">
+										<span>{t("metrics.title")}</span>
+									</th>
+									<td className="centered">
+										<button
+											aria-label={t("metrics.open")}
+											style={{ margin: 0 }}
+											onClick={() => {
+												Promise.resolve(
+													navigate("/system/metrics")
+												).catch(console.log);
+											}}
+										>
+											{t("common.open")}
+										</button>
+									</td>
+								</tr>
 							</tbody>
 						</table>
 					</div>

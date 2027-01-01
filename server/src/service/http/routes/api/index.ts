@@ -4,6 +4,7 @@ import getUsersRouter from "./users.ts";
 import getValuesRouter from "./values.ts";
 import getSystemRouter from "./system.ts";
 import getLogsRouter from "./logs.ts";
+import getMetricsRouter from "./metrics.ts";
 import getRecipesRouter from "./recipes.ts";
 import getShoppingListRouter from "./shoppinglist.ts";
 import getActionsRouter from "./actions.ts";
@@ -20,6 +21,7 @@ export default function (services: ServiceLocator) {
 	router.use(getValuesRouter(services));
 	router.use(getSystemRouter(services));
 	router.use(getLogsRouter());
+	router.use(getMetricsRouter(services));
 	router.use(getUsersRouter(services));
 	router.use(getRecipesRouter(services));
 	router.use(getShoppingListRouter(services));

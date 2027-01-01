@@ -1,17 +1,9 @@
 import { useTranslation } from "react-i18next";
 import { useMemo } from "react";
 import { Line } from "react-chartjs-2";
-import {
-	Chart,
-	TimeScale,
-	LinearScale,
-	PointElement,
-	LineElement,
-	Tooltip,
-	ChartOptions
-} from "chart.js";
-import "chartjs-adapter-luxon";
+import { ChartOptions } from "chart.js";
 import { getDateLocale } from "../../i18n";
+import { applyChartDefaults } from "../../util/ChartUtil";
 import CssUtil from "../../util/CssUtil";
 import { MeasurementType } from "../../../../shared/constants";
 import { Measurement } from "../../../../shared/model";
@@ -19,8 +11,6 @@ import {
 	DeviceChartDataObject,
 	DeviceChartDataPoint
 } from "../../interface/DeviceChartData";
-
-Chart.register(TimeScale, LinearScale, PointElement, LineElement, Tooltip);
 
 interface DeviceChartProps {
 	measurement: Measurement;
@@ -216,13 +206,9 @@ export default function DeviceChart(props: DeviceChartProps) {
 	const fontWeight = CssUtil.getVarInt("--font-weight");
 	const highlightColor = CssUtil.getVar("--highlight-color");
 	const backgroundColor = CssUtil.getVar("--background-color");
-	const fontFamily = CssUtil.getVar("--font-family");
 	const fontColor = CssUtil.getVar("--font-color");
 
-	Chart.defaults.color = fontColor;
-	Chart.defaults.borderColor = backgroundColor;
-	Chart.defaults.backgroundColor = highlightColor;
-	Chart.defaults.font.family = fontFamily;
+	applyChartDefaults();
 
 	const pointActiveSize = 6;
 	const { data, highlightedPoints } = useMemo(() => {

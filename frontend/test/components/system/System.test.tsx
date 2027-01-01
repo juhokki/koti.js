@@ -2010,6 +2010,7 @@ test("System displays server, disk percentage, log, and integration data", async
 	expect(screen.getByText("Levytila vapaana")).toBeTruthy();
 	expect(screen.getByText("50 %")).toBeTruthy();
 	expect(screen.getByRole("button", { name: "Avaa lokit" })).toBeTruthy();
+	expect(screen.getByRole("button", { name: "Avaa mittarit" })).toBeTruthy();
 	expect(screen.getByText("Shelly Integration")).toBeTruthy();
 	expect(screen.getByText("Data Service")).toBeTruthy();
 	expect(container.querySelectorAll(".grid-item")).toHaveLength(5);

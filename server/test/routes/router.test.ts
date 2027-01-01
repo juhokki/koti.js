@@ -20,6 +20,7 @@ const services = new ServiceLocator(
 		["DataService", {} as unknown as DataService],
 		["SystemService", {} as unknown as DataService],
 		["RecipeService", {} as unknown as DataService],
+		["MetricService", { getSamples: () => [] } as unknown as DataService],
 		[
 			"UserService",
 			{
@@ -127,6 +128,9 @@ test.each([
 		path: "/api/system/assets-config",
 		status: 403
 	},
+	{ role: "user", method: "get", path: "/api/system/metrics", status: 403 },
+	{ role: "api", method: "get", path: "/api/system/metrics", status: 403 },
+	{ role: "admin", method: "get", path: "/api/system/metrics", status: 200 },
 	{ role: "user", method: "get", path: "/api/system/users", status: 403 },
 	{ role: "user", method: "post", path: "/api/system/users", status: 403 },
 	{

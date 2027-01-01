@@ -452,3 +452,15 @@ test("Closes only the connections of a changed user", () => {
 		1, 0, 1
 	]);
 });
+
+test("Counts connections", () => {
+	const service = new HttpService(services, settings);
+	service.sockets.sockets.sockets.set("1", {} as unknown as Socket);
+
+	expect(service.getConnectionCount()).toBe(1);
+	expect(service.takeRequestCounts()).toEqual({
+		requests: 0,
+		failedRequests: 0,
+		durationMs: 0
+	});
+});

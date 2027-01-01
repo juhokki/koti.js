@@ -300,6 +300,28 @@
 		"parameters": "Parametrit",
 		"noParameters": "Ei parametreja"
 	},
+	"metrics": {
+		"title": "Mittarit",
+		"open": "Avaa mittarit",
+		"collecting": "Tietoja kerätään. Ensimmäiset kuvaajat näkyvät parin minuutin kuluttua.",
+		"chart": "{{name}}, viimeiset 24 tuntia",
+		"cpu": "Suoritinkäyttö",
+		"load": "Järjestelmän kuorma",
+		"processMemory": "Muistinkäyttö",
+		"systemMemory": "Järjestelmän muisti käytössä",
+		"data": "Mittausarvot",
+		"incomingValues": "Saapuvat arvot minuutissa",
+		"waitingValues": "Tietokantaa odottavat arvot",
+		"connections": "Yhteydet",
+		"requests": "Pyynnöt minuutissa",
+		"allRequests": "Kaikki",
+		"failedRequests": "Epäonnistuneet",
+		"responseTime": "Keskimääräinen vastausaika",
+		"openConnections": "Avoimet selainyhteydet",
+		"logEntries": "Lokimerkinnät minuutissa",
+		"warnings": "Varoitukset",
+		"errors": "Virheet"
+	},
 	"users": {
 		"title": "Käyttäjät",
 		"management": "Käyttäjien hallinta",

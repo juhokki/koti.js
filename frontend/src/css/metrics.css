@@ -1,0 +1,40 @@
+.metrics {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+	gap: calc(var(--spacing) * 2);
+	padding: var(--spacing);
+}
+
+/* Lets the chart shrink with its column. */
+.metric {
+	min-width: 0;
+}
+
+.metric h4 {
+	margin: 0;
+	font-weight: normal;
+}
+
+.metric-values {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 calc(var(--spacing) * 2);
+	font-size: 0.85em;
+}
+
+.metric-values > div {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing);
+}
+
+.metric-key {
+	width: 16px;
+	height: 3px;
+}
+
+.metric-chart {
+	position: relative;
+	height: 180px;
+	margin-top: var(--spacing);
+}

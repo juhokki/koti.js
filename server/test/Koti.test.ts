@@ -19,6 +19,7 @@ vi.mock("../src/service/system/SystemService.js");
 vi.mock("../src/service/pushapi/PushApiService.js");
 vi.mock("../src/service/scheduler/SchedulerService.js");
 vi.mock("../src/service/http/HttpService.js");
+vi.mock("../src/service/metric/MetricService.js");
 
 test("Koti restarts when a service requests it, once", async () => {
 	const onRestart = vi.fn();
@@ -107,7 +108,7 @@ test("Koti starts actions before integrations", () => {
 	expect(names.indexOf("DataService")).toBeLessThan(
 		names.indexOf("IntegrationService")
 	);
-	expect(names.at(-1)).toBe("HttpService");
+	expect(names.slice(-2)).toEqual(["HttpService", "MetricService"]);
 });
 
 test("Koti calls afterStart once all services have started", async () => {

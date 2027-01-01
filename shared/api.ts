@@ -69,6 +69,38 @@ export interface SystemState {
 	services: string[];
 }
 
+// State of the server at a time. Counts are from the minute before it.
+export interface MetricsSample {
+	time: number;
+	// CPU use of Koti, % of one core. Null when not yet known.
+	cpu: number | null;
+	// Average system load of the last minute.
+	load: number;
+	// Bytes used by Koti.
+	processMemory: number;
+	// % of the memory of the system in use.
+	systemMemory: number;
+	// % of the disk. Null when it could not be read.
+	freeDisk: number | null;
+	incomingValues: number;
+	// Values waiting for the database.
+	waitingValues: number;
+	requests: number;
+	// Requests with an HTTP status of 400 or higher.
+	failedRequests: number;
+	// Average in milliseconds. Null without requests.
+	responseTime: number | null;
+	// Open connections of browsers.
+	connections: number;
+	warnings: number;
+	errors: number;
+}
+
+export interface MetricsState {
+	// Oldest first.
+	samples: MetricsSample[];
+}
+
 // A parameter of a service or an integration.
 export interface Parameter {
 	name: string;

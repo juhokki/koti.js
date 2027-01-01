@@ -12,6 +12,7 @@ import AlarmService from "./service/alarm/AlarmService.ts";
 import SystemService from "./service/system/SystemService.ts";
 import PushApiService from "./service/pushapi/PushApiService.ts";
 import SchedulerService from "./service/scheduler/SchedulerService.ts";
+import MetricService from "./service/metric/MetricService.ts";
 import HttpService from "./service/http/HttpService.ts";
 import type ServicesConfig from "./service/ServicesConfig.ts";
 import { readConfigFile } from "./util/FileUtil.ts";
@@ -84,6 +85,8 @@ export default class Koti {
 			HttpService.name,
 			new HttpService(services, config.HttpService)
 		);
+		// Reads the other services, so it starts last and stops first.
+		services.set(MetricService.name, new MetricService(services));
 
 		return services;
 	}

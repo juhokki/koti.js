@@ -53,14 +53,14 @@ export default class DataService extends ServiceBase {
 		];
 	}
 
-	private getWaitingValuesCount() {
+	getWaitingValuesCount() {
 		return this.waitingWrites.reduce(
 			(count, values) => count + values.length,
 			0
 		);
 	}
 
-	private getIncomingValuesPerMinute() {
+	getIncomingValuesPerMinute() {
 		const currentSecond = Math.floor(Date.now() / 1000);
 		const oldestSecond = currentSecond - 59;
 

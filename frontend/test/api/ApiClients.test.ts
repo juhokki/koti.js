@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import LoginApi from "../../src/api/LoginApi";
+import MetricsApi from "../../src/api/MetricsApi";
 import LogsApi from "../../src/api/LogsApi";
 import RecipesApi from "../../src/api/RecipesApi";
 import ShoppingListApi from "../../src/api/ShoppingListApi";
@@ -468,4 +469,13 @@ test("SetupApi checks for setup and creates the first admin", async () => {
 	await expect(SetupApi.createAdmin(admin)).rejects.toMatchObject({
 		code: "setupDone"
 	});
+});
+
+test("MetricsApi returns the samples and rejects failures", async () => {
+	mockFetch
+		.mockResolvedValueOnce(createResponse({ samples: [{ time: 1 }] }))
+		.mockResolvedValueOnce(createResponse(null, 403));
+
+	await expect(MetricsApi.getMetrics()).resolves.toEqual([{ time: 1 }]);
+	await expect(MetricsApi.getMetrics()).rejects.toThrow("403");
 });
