@@ -2,25 +2,28 @@ import { vi, expect, test, beforeEach } from "vitest";
 import request from "supertest";
 import express from "express";
 import getLogsRouter from "../../src/service/http/routes/api/logs.js";
+import type ServiceBase from "../../src/service/ServiceBase.js";
+import ServiceLocator from "../../src/service/ServiceLocator.js";
 import type TestAgent from "supertest/lib/agent.js";
 
-const mockReadLogs = vi.hoisted(() => vi.fn());
+const mockGetLogs = vi.fn();
 
-vi.mock("../../src/util/LogUtil.js", async (importOriginal) => ({
-	...(await importOriginal<typeof import("../../src/util/LogUtil.js")>()),
-	readLogs: mockReadLogs
-}));
+const services = new ServiceLocator(
+	new Map([
+		["LogService", { getLogs: mockGetLogs } as unknown as ServiceBase]
+	])
+);
 
 const page = { entries: [] };
 
 beforeEach(() => {
-	mockReadLogs.mockReset();
-	mockReadLogs.mockReturnValue(page);
+	mockGetLogs.mockReset();
+	mockGetLogs.mockReturnValue(page);
 });
 
 function createApp() {
 	const app = express();
-	app.use(getLogsRouter());
+	app.use(getLogsRouter(services));
 	return app;
 }
 
@@ -32,7 +35,7 @@ test("Passes start, end and default level", async () => {
 
 	expect(response.status).toBe(200);
 	expect(response.body).toStrictEqual(page);
-	expect(mockReadLogs).toHaveBeenCalledWith({
+	expect(mockGetLogs).toHaveBeenCalledWith({
 		start: 5,
 		end: 10,
 		levels: [10]
@@ -46,7 +49,7 @@ test("Passes multiple levels", async () => {
 	);
 
 	expect(response.status).toBe(200);
-	expect(mockReadLogs).toHaveBeenCalledWith({
+	expect(mockGetLogs).toHaveBeenCalledWith({
 		start: 5,
 		end: 10,
 		levels: [30, 40, 50]
@@ -69,11 +72,11 @@ test.each([
 	);
 
 	expect(response.status).toBe(400);
-	expect(mockReadLogs).not.toHaveBeenCalled();
+	expect(mockGetLogs).not.toHaveBeenCalled();
 });
 
 test("Responds with 500 when reading fails", async () => {
-	mockReadLogs.mockImplementation(() => {
+	mockGetLogs.mockImplementation(() => {
 		throw new Error("fail");
 	});
 

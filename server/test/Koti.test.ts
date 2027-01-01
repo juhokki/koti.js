@@ -108,6 +108,7 @@ test("Koti starts actions before integrations", () => {
 	expect(names.indexOf("DataService")).toBeLessThan(
 		names.indexOf("IntegrationService")
 	);
+	expect(names[0]).toBe("LogService");
 	expect(names.slice(-2)).toEqual(["HttpService", "MetricService"]);
 });
 

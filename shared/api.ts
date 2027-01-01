@@ -4,6 +4,7 @@ import type {
 	ConfigErrorCode,
 	IntegrationType,
 	Locale,
+	LOG_LEVELS,
 	UserErrorCode,
 	UserRole
 } from "./constants.ts";
@@ -167,8 +168,7 @@ export interface AppendShoppingListItemsRequest {
 	items: string[];
 }
 
-export type LogLevelName =
-	"trace" | "debug" | "info" | "warn" | "error" | "fatal";
+export type LogLevelName = keyof typeof LOG_LEVELS;
 
 export interface LogEntry {
 	level: number;

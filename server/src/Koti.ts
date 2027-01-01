@@ -12,6 +12,7 @@ import AlarmService from "./service/alarm/AlarmService.ts";
 import SystemService from "./service/system/SystemService.ts";
 import PushApiService from "./service/pushapi/PushApiService.ts";
 import SchedulerService from "./service/scheduler/SchedulerService.ts";
+import LogService from "./service/log/LogService.ts";
 import MetricService from "./service/metric/MetricService.ts";
 import HttpService from "./service/http/HttpService.ts";
 import type ServicesConfig from "./service/ServicesConfig.ts";
@@ -34,6 +35,7 @@ export default class Koti {
 	buildServices(config: ServicesConfig): ServiceLocator {
 		const services = new ServiceLocator();
 
+		services.set(LogService.name, new LogService(services));
 		services.set(
 			AssetService.name,
 			new AssetService(services, config.AssetService)

@@ -10,13 +10,15 @@ import {
 import MetricService, {
 	SAMPLE_INTERVAL_MS
 } from "../../src/service/metric/MetricService.js";
-import { logBuffer } from "../../src/util/LogBuffer.js";
+import LogService from "../../src/service/log/LogService.js";
+import { LogBuffer } from "../../src/util/LogBuffer.js";
 import logger from "../../src/util/logger.js";
 
 const mockGetDisk = vi.fn();
 const mockTakeRequestCounts = vi.fn();
 const noRequests = { requests: 0, failedRequests: 0, durationMs: 0 };
 
+const logBuffer = new LogBuffer(10);
 const services = new ServiceLocator(
 	new Map(
 		Object.entries({
@@ -32,13 +34,14 @@ const services = new ServiceLocator(
 		})
 	) as unknown as Map<string, ServiceBase>
 );
+services.set("LogService", new LogService(services, logBuffer));
 
 let service: MetricService;
 
 beforeEach(() => {
 	vi.useFakeTimers();
 	metricBuffer.clear();
-	logBuffer.takeCounts();
+	logBuffer.clear();
 	mockGetDisk.mockReset().mockResolvedValue({ size: 200, free: 50 });
 	mockTakeRequestCounts.mockReset().mockReturnValue(noRequests);
 	service = new MetricService(services);
@@ -165,6 +168,32 @@ test("The history continues after the services are created again", async () => {
 	await service.start();
 
 	expect(service.getSamples()).toHaveLength(2);
+});
+
+test("Each log entry is counted in one sample, also over a restart", async () => {
+	const addError = () => {
+		logBuffer.add({ level: 50, time: Date.now() });
+	};
+	addError();
+	await vi.advanceTimersByTimeAsync(1);
+	await service.start();
+	// At the same millisecond as the first sample.
+	addError();
+	await vi.advanceTimersByTimeAsync(SAMPLE_INTERVAL_MS);
+
+	await service.stop();
+	await vi.advanceTimersByTimeAsync(1000);
+	addError();
+	addError();
+	addError();
+	await vi.advanceTimersByTimeAsync(1000);
+	service = new MetricService(services);
+	await service.start();
+	await vi.advanceTimersByTimeAsync(SAMPLE_INTERVAL_MS);
+
+	expect(service.getSamples().map(({ errors }) => errors)).toEqual([
+		1, 1, 3, 0
+	]);
 });
 
 test("Only the samples of a day are kept", () => {

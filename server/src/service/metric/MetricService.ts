@@ -1,6 +1,5 @@
 import os from "os";
 import type { MetricsSample, Parameter } from "../../../../shared/api.ts";
-import { logBuffer } from "../../util/LogBuffer.ts";
 import logger from "../../util/logger.ts";
 import ServiceBase from "../ServiceBase.ts";
 import { metricBuffer } from "./MetricBuffer.ts";
@@ -69,10 +68,14 @@ export default class MetricService extends ServiceBase {
 		const httpService = this.services.getHttpService();
 		const { requests, failedRequests, durationMs } =
 			httpService.takeRequestCounts();
-		const { warnings, errors } = logBuffer.takeCounts();
+		const time = Date.now();
+		// Ends just before this sample, as the next one starts from its time.
+		const { warnings, errors } = this.services
+			.getLogService()
+			.getCounts(this.getSamples().at(-1)?.time ?? 0, time - 1);
 
 		return {
-			time: Date.now(),
+			time,
 			cpu: this.getCpu(),
 			load: round(os.loadavg()[0] ?? 0),
 			processMemory: process.memoryUsage.rss(),

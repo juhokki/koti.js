@@ -4,6 +4,7 @@ import type AssetService from "./asset/AssetService.ts";
 import type DataService from "./data/DataService.ts";
 import type HttpService from "./http/HttpService.ts";
 import type IntegrationService from "./integration/IntegrationService.ts";
+import type LogService from "./log/LogService.ts";
 import type MetricService from "./metric/MetricService.ts";
 import type PushApiService from "./pushapi/PushApiService.ts";
 import type RecipeService from "./recipe/RecipeService.ts";
@@ -110,6 +111,10 @@ export default class ServiceLocator {
 
 	getHttpService(): HttpService {
 		return this.getAs<HttpService>("HttpService");
+	}
+
+	getLogService(): LogService {
+		return this.getAs<LogService>("LogService");
 	}
 
 	getMetricService(): MetricService {

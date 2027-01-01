@@ -20,7 +20,7 @@ export default function (services: ServiceLocator) {
 	router.use(getUserRouter(services));
 	router.use(getValuesRouter(services));
 	router.use(getSystemRouter(services));
-	router.use(getLogsRouter());
+	router.use(getLogsRouter(services));
 	router.use(getMetricsRouter(services));
 	router.use(getUsersRouter(services));
 	router.use(getRecipesRouter(services));

@@ -179,3 +179,13 @@ export type ConfigErrorCode =
 export function isConfigErrorCode(value: unknown): value is ConfigErrorCode {
 	return Object.values<unknown>(ConfigErrorCode).includes(value);
 }
+
+// The level of a log entry is the number used by pino.
+export const LOG_LEVELS = {
+	trace: 10,
+	debug: 20,
+	info: 30,
+	warn: 40,
+	error: 50,
+	fatal: 60
+} as const;

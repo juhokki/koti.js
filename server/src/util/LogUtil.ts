@@ -1,40 +1,7 @@
 import { format } from "util";
-import { logBuffer, type LogBuffer } from "./LogBuffer.ts";
-import type { LogLevelName, LogPage } from "../../../shared/api.ts";
 import logger from "./logger.ts";
 
-export const LOG_LEVELS = {
-	trace: 10,
-	debug: 20,
-	info: 30,
-	warn: 40,
-	error: 50,
-	fatal: 60
-} as const satisfies Record<LogLevelName, number>;
-
-export interface LogQuery {
-	start: number;
-	end: number;
-	levels: number[];
-}
-
-export function readLogs(
-	query: LogQuery,
-	buffer: LogBuffer = logBuffer
-): LogPage {
-	const entries = buffer
-		.getAll()
-		.filter(
-			(e) =>
-				query.levels.includes(e.level) &&
-				e.time >= query.start &&
-				e.time <= query.end
-		);
-
-	return { entries: entries.reverse() };
-}
-
-export function toPinoArguments(args: unknown[]): [string] | [Error, string] {
+function toPinoArguments(args: unknown[]): [string] | [Error, string] {
 	const errIndex = args.findIndex((a) => a instanceof Error);
 
 	if (errIndex === -1) {

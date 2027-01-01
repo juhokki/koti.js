@@ -5,7 +5,8 @@ import {
 } from "../../../../constants/Http.ts";
 import logger from "../../../../util/logger.ts";
 import type { LogLevelName } from "../../../../../../shared/api.ts";
-import { LOG_LEVELS, readLogs } from "../../../../util/LogUtil.ts";
+import { LOG_LEVELS } from "../../../../../../shared/constants.ts";
+import type ServiceLocator from "../../../ServiceLocator.ts";
 
 function parseInteger(value: unknown): number | undefined {
 	if (typeof value !== "string" || !/^\d+$/.test(value)) return undefined;
@@ -25,7 +26,7 @@ function parseLevels(value: unknown): number[] | undefined {
 	return levels.map((level) => LOG_LEVELS[level]);
 }
 
-export default function () {
+export default function (services: ServiceLocator) {
 	const router = Router();
 
 	router.get("/system/logs", (req: Request, res: Response) => {
@@ -44,7 +45,7 @@ export default function () {
 		}
 
 		try {
-			const page = readLogs({
+			const page = services.getLogService().getLogs({
 				start,
 				end,
 				levels

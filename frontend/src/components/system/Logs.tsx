@@ -6,6 +6,7 @@ import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import FeedIcon from "@mui/icons-material/Feed";
 import LogsApi from "../../api/LogsApi";
 import { LogEntry, LogLevelName } from "../../../../shared/api";
+import { LOG_LEVELS } from "../../../../shared/constants";
 import {
 	formatTime,
 	getEndOfDay,
@@ -14,19 +15,14 @@ import {
 } from "../../util/TimeUtil";
 import useGoBack from "../../hooks/useGoBack";
 
-const LEVEL_NAMES: Record<number, string> = {
-	10: "trace",
-	20: "debug",
-	30: "info",
-	40: "warn",
-	50: "error",
-	60: "fatal"
-};
+const LEVEL_NAMES = new Map<number, string>(
+	Object.entries(LOG_LEVELS).map(([name, level]) => [level, name])
+);
 const LEVELS: LogLevelName[] = ["debug", "info", "warn", "error"];
 const STANDARD_FIELDS = ["level", "time", "msg", "err", "pid", "hostname"];
 
 function levelName(level: number): string {
-	return LEVEL_NAMES[level] ?? String(level);
+	return LEVEL_NAMES.get(level) ?? String(level);
 }
 
 function getExtraFields(entry: LogEntry): string | undefined {

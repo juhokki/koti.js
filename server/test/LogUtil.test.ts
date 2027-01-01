@@ -1,10 +1,6 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { LogBuffer, logBuffer } from "../src/util/LogBuffer.js";
-import {
-	readLogs,
-	redirectConsole,
-	toPinoArguments
-} from "../src/util/LogUtil.js";
+import { redirectConsole } from "../src/util/LogUtil.js";
 import logger from "../src/util/logger.js";
 
 /* eslint-disable no-console */
@@ -27,45 +23,6 @@ afterEach(() => {
 	vi.restoreAllMocks();
 });
 /* eslint-enable no-console */
-
-function createBuffer() {
-	const buffer = new LogBuffer(10);
-	buffer.add({ level: 30, time: 1, msg: "a" });
-	buffer.add({ level: 50, time: 2, msg: "b" });
-	buffer.add({ level: 40, time: 3, msg: "c" });
-	return buffer;
-}
-
-test("Returns newest first", () => {
-	const buffer = new LogBuffer(10);
-	buffer.add({ level: 30, time: 1, msg: "a" });
-	buffer.add({ level: 30, time: 2, msg: "b" });
-	buffer.add({ level: 30, time: 3, msg: "c" });
-	const result = readLogs({ start: 0, end: 10, levels: [30] }, buffer);
-
-	expect(result.entries.map((e) => e.msg)).toStrictEqual(["c", "b", "a"]);
-});
-
-test("Filters by time window", () => {
-	const result = readLogs({ start: 2, end: 2, levels: [50] }, createBuffer());
-
-	expect(result.entries.map((e) => e.msg)).toStrictEqual(["b"]);
-});
-
-test("Filters by selected levels", () => {
-	const result = readLogs(
-		{ start: 0, end: 10, levels: [40, 50] },
-		createBuffer()
-	);
-
-	expect(result.entries.map((e) => e.msg)).toStrictEqual(["c", "b"]);
-});
-
-test("Returns empty result when buffer is empty", () => {
-	const result = readLogs({ start: 0, end: 10, levels: [] }, new LogBuffer());
-
-	expect(result).toStrictEqual({ entries: [] });
-});
 
 test("Drops oldest entries when capacity is exceeded", () => {
 	const buffer = new LogBuffer(2);
@@ -114,19 +71,6 @@ test("Captures debug logs in the log buffer", () => {
 	).toBe(true);
 });
 
-test("Formats log arguments and preserves error objects", () => {
-	const error = new Error("request failed");
-
-	expect(toPinoArguments(["value: %s", "ready"])).toStrictEqual([
-		"value: ready"
-	]);
-	expect(toPinoArguments(["request failed", error])).toStrictEqual([
-		error,
-		"request failed"
-	]);
-	expect(toPinoArguments([error])).toStrictEqual([error, error.message]);
-});
-
 test("Redirects console methods to matching logger levels", () => {
 	const info = vi.spyOn(logger, "info").mockImplementation(() => logger);
 	const trace = vi.spyOn(logger, "trace").mockImplementation(() => logger);
@@ -144,21 +88,30 @@ test("Redirects console methods to matching logger levels", () => {
 	console.debug("debug message");
 	console.warn("warning message");
 	console.error(error);
+	console.error("request %s", "failed", error);
 	/* eslint-enable no-console */
 
 	expect(info).toHaveBeenCalledWith("value: ready");
 	expect(trace).toHaveBeenCalledWith("trace message");
 	expect(debug).toHaveBeenCalledWith("debug message");
 	expect(warn).toHaveBeenCalledWith("warning message");
-	expect(errorLogger).toHaveBeenCalledWith(error, error.message);
+	// The error is kept as an object, with or without a message.
+	expect(errorLogger.mock.calls).toEqual([
+		[error, error.message],
+		[error, "request failed"]
+	]);
 });
 
-test("Counts warnings and errors since the previous call", () => {
+test("Tells its size and capacity, also when full and cleared", () => {
 	const buffer = new LogBuffer(2);
-	for (const level of [10, 30, 40, 40, 50, 60]) {
-		buffer.add({ level, time: 1, msg: "" });
-	}
+	expect(buffer.size).toBe(0);
 
-	expect(buffer.takeCounts()).toEqual({ warnings: 2, errors: 2 });
-	expect(buffer.takeCounts()).toEqual({ warnings: 0, errors: 0 });
+	for (let time = 1; time <= 3; time++) {
+		buffer.add({ level: 30, time });
+	}
+	expect(buffer.size).toBe(2);
+	expect(buffer.capacity).toBe(2);
+
+	buffer.clear();
+	expect(buffer.size).toBe(0);
 });
