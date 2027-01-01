@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { LogBuffer, logBuffer } from "../src/util/LogBuffer.js";
-import { redirectConsole } from "../src/util/LogUtil.js";
-import logger from "../src/util/logger.js";
+import { LogBuffer, logBuffer } from "../src/util/log/LogBuffer.js";
+import { redirectConsole } from "../src/util/log/LogUtil.js";
+import logger from "../src/util/log/logger.js";
 
 /* eslint-disable no-console */
 const originalConsole = {

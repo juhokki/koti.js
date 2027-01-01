@@ -1,7 +1,7 @@
 import { vi, expect, test } from "vitest";
 import Value from "../../src/model/Value.js";
 import TimescaleDatabase from "../../src/service/data/database/timescale/TimescaleDatabase.js";
-import logger from "../../src/util/logger.js";
+import logger from "../../src/util/log/logger.js";
 
 const mockQuery = vi.hoisted(() => vi.fn());
 const mockEnd = vi.hoisted(() => vi.fn());

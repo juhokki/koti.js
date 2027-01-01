@@ -18,7 +18,7 @@ import RestApiIntegration from "./rest/RestApiIntegration.ts";
 import ShellyIntegration from "./shelly/ShellyIntegration.ts";
 import ToshibaAcIntegration from "./toshiba/ToshibaAcIntegration.ts";
 import type ToshibaAcIntegrationConfig from "./toshiba/ToshibaAcIntegrationConfig.ts";
-import logger from "../../util/logger.ts";
+import logger from "../../util/log/logger.ts";
 import type { IntegrationType } from "../../../../shared/constants.ts";
 import type { DeviceTypeDefinition } from "../../../../shared/model.ts";
 

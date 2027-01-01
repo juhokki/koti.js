@@ -2,7 +2,7 @@ import type { ActionConfig } from "../../../../../shared/config.ts";
 import type ServiceLocator from "../../ServiceLocator.ts";
 import type ScriptContext from "../ScriptContext.ts";
 import type ActionHandler from "./ActionHandler.ts";
-import logger from "../../../util/logger.ts";
+import logger from "../../../util/log/logger.ts";
 import type { ActionTrigger } from "../../../../../shared/constants.ts";
 
 export default class OnChangeActionHandler implements ActionHandler {

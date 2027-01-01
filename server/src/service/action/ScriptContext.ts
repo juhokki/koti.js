@@ -1,7 +1,7 @@
 import Value from "../../model/Value.ts";
 import type { ValueType } from "../../../../shared/model.ts";
 import type ServiceLocator from "../ServiceLocator.ts";
-import logger from "../../util/logger.ts";
+import logger from "../../util/log/logger.ts";
 
 export default class ScriptContext {
 	services: ServiceLocator;

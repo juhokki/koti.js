@@ -7,7 +7,7 @@ import type Database from "./database/Database.ts";
 import ValueCache from "./ValueCache.ts";
 import type Value from "../../model/Value.ts";
 import { MeasurementType } from "../../../../shared/constants.ts";
-import logger from "../../util/logger.ts";
+import logger from "../../util/log/logger.ts";
 import type Measurement from "../../model/Measurement.ts";
 import type { Parameter } from "../../../../shared/api.ts";
 

@@ -1,6 +1,6 @@
 import type { LogPage, Parameter } from "../../../../shared/api.ts";
 import { LOG_LEVELS } from "../../../../shared/constants.ts";
-import { logBuffer, type LogBuffer } from "../../util/LogBuffer.ts";
+import { logBuffer, type LogBuffer } from "../../util/log/LogBuffer.ts";
 import ServiceBase from "../ServiceBase.ts";
 import type ServiceLocator from "../ServiceLocator.ts";
 

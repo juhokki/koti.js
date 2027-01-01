@@ -33,8 +33,8 @@ vi.mock("../src/Koti.ts", () => ({
 		return koti;
 	})
 }));
-vi.mock("../src/util/LogUtil.ts", () => ({ redirectConsole: vi.fn() }));
-vi.mock("../src/util/logger.ts", () => ({
+vi.mock("../src/util/log/LogUtil.ts", () => ({ redirectConsole: vi.fn() }));
+vi.mock("../src/util/log/logger.ts", () => ({
 	default: { info: vi.fn(), error: vi.fn() }
 }));
 

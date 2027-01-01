@@ -5,7 +5,7 @@ import Value from "../../../../model/Value.ts";
 import type TimescaleDatabaseSettings from "./TimescaleDatabaseSettings.ts";
 import type TimescaleValueRow from "./TimescaleValueRow.ts";
 import type { ValueType } from "../../../../../../shared/model.ts";
-import logger from "../../../../util/logger.ts";
+import logger from "../../../../util/log/logger.ts";
 
 export const TABLE_VALUES = "values";
 const INDEX_VALUES_DEVICE_MEASUREMENT_TIME =

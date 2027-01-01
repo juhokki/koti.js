@@ -11,7 +11,7 @@ import type {
 	SuncalcScheduleOptions,
 	ScheduleConfig
 } from "../../../../shared/config.ts";
-import logger from "../../util/logger.ts";
+import logger from "../../util/log/logger.ts";
 import type { Parameter } from "../../../../shared/api.ts";
 
 export default class SchedulerService extends ServiceBase {

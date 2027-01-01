@@ -9,7 +9,7 @@ import ShellyButton2Handler, {
 	INPUT_EVENT_COUNTER_0
 } from "../../src/service/integration/shelly/devices/ShellyButton2Handler.js";
 import UnconfiguredMeasurementError from "../../src/service/integration/shelly/UnconfiguredMeasurementError.js";
-import logger from "../../src/util/logger.js";
+import logger from "../../src/util/log/logger.js";
 
 const mockGetDevice = vi.fn();
 const mockWrite = vi.fn();

@@ -11,8 +11,8 @@ import MetricService, {
 	SAMPLE_INTERVAL_MS
 } from "../../src/service/metric/MetricService.js";
 import LogService from "../../src/service/log/LogService.js";
-import { LogBuffer } from "../../src/util/LogBuffer.js";
-import logger from "../../src/util/logger.js";
+import { LogBuffer } from "../../src/util/log/LogBuffer.js";
+import logger from "../../src/util/log/logger.js";
 
 const mockGetDisk = vi.fn();
 const mockTakeRequestCounts = vi.fn();

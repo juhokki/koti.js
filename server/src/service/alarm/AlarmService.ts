@@ -11,7 +11,7 @@ import type AlarmCheckerBase from "./alarmcheckers/AlarmCheckerBase.ts";
 import type Measurement from "../../model/Measurement.ts";
 import type AlarmCheckerOptions from "./alarmcheckers/AlarmCheckerOptions.ts";
 import type { Parameter } from "../../../../shared/api.ts";
-import logger from "../../util/logger.ts";
+import logger from "../../util/log/logger.ts";
 
 export default class AlarmService extends ServiceBase {
 	options: AlarmServiceSettings;

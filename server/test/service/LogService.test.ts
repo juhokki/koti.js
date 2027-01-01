@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import LogService from "../../src/service/log/LogService.js";
 import ServiceLocator from "../../src/service/ServiceLocator.js";
-import { LogBuffer } from "../../src/util/LogBuffer.js";
+import { LogBuffer } from "../../src/util/log/LogBuffer.js";
 
 function createService(levels: number[]) {
 	const buffer = new LogBuffer(10);

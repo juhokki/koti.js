@@ -1,6 +1,6 @@
 import os from "os";
 import type { MetricsSample, Parameter } from "../../../../shared/api.ts";
-import logger from "../../util/logger.ts";
+import logger from "../../util/log/logger.ts";
 import ServiceBase from "../ServiceBase.ts";
 import { metricBuffer } from "./MetricBuffer.ts";
 

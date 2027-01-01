@@ -19,7 +19,7 @@ import type ShellyDeviceHandler from "../../src/service/integration/shelly/devic
 import type IntegrationConfig from "../../src/service/integration/IntegrationConfig.js";
 import type ServiceBase from "../../src/service/ServiceBase.js";
 import ServiceLocator from "../../src/service/ServiceLocator.js";
-import logger from "../../src/util/logger.js";
+import logger from "../../src/util/log/logger.js";
 
 const mockShelliesOn = vi.hoisted(() => vi.fn());
 const mockShelliesStart = vi.hoisted(() => vi.fn());

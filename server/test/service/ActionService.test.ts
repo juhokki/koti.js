@@ -16,7 +16,7 @@ import type ServiceBase from "../../src/service/ServiceBase.js";
 import type AssetService from "../../src/service/asset/AssetService.js";
 import type ActionServiceSettings from "../../src/service/action/ActionServiceSettings.js";
 import type DataService from "../../src/service/data/DataService.js";
-import logger from "../../src/util/logger.js";
+import logger from "../../src/util/log/logger.js";
 
 const mockGetDevices = vi.fn();
 const mockReadLatestValue = vi.fn();

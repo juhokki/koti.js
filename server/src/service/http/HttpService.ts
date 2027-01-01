@@ -17,7 +17,7 @@ import type {
 } from "../../../../shared/model.ts";
 import type { ClientEvents, ServerEvents } from "../../../../shared/events.ts";
 import type { TokenPayload } from "../user/UserService.ts";
-import logger from "../../util/logger.ts";
+import logger from "../../util/log/logger.ts";
 import type { Parameter } from "../../../../shared/api.ts";
 
 export default class HttpService extends ServiceBase {

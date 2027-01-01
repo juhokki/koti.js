@@ -9,7 +9,7 @@ import {
 } from "../../../../../shared/constants.ts";
 import type ElectricityPriceIntegrationConfig from "./ElectricityPriceIntegrationConfig.ts";
 import type ServiceLocator from "../../ServiceLocator.ts";
-import logger from "../../../util/logger.ts";
+import logger from "../../../util/log/logger.ts";
 import type { Parameter } from "../../../../../shared/api.ts";
 import type { DeviceTypeDefinition } from "../../../../../shared/model.ts";
 

@@ -13,7 +13,7 @@ import {
 	HTTP_NO_CONTENT,
 	HTTP_NOT_FOUND
 } from "../../../../constants/Http.ts";
-import logger from "../../../../util/logger.ts";
+import logger from "../../../../util/log/logger.ts";
 import type ServiceLocator from "../../../ServiceLocator.ts";
 import UserError from "../../../user/UserError.ts";
 import UserNotFoundError from "../../../user/UserNotFoundError.ts";

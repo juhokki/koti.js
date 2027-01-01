@@ -6,7 +6,7 @@ import {
 } from "../../../../constants/Http.ts";
 import type { PostLoginRequest } from "../../requests/PostLoginRequest.ts";
 import TooManyLoginsError from "../../../user/TooManyLoginsError.ts";
-import logger from "../../../../util/logger.ts";
+import logger from "../../../../util/log/logger.ts";
 
 export default function (services: ServiceLocator) {
 	const router = Router();

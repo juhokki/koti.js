@@ -6,7 +6,7 @@ import type Measurement from "../../../model/Measurement.ts";
 import type Value from "../../../model/Value.ts";
 import type ServiceLocator from "../../ServiceLocator.ts";
 import type AlarmCheckerOptions from "./AlarmCheckerOptions.ts";
-import logger from "../../../util/logger.ts";
+import logger from "../../../util/log/logger.ts";
 
 export default class AlarmCheckerBase {
 	services: ServiceLocator;

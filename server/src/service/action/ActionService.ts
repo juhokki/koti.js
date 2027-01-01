@@ -8,7 +8,7 @@ import type ActionHandler from "./actionhandler/ActionHandler.ts";
 import type Value from "../../model/Value.ts";
 import ScriptContext from "./ScriptContext.ts";
 import { ActionTrigger } from "../../../../shared/constants.ts";
-import logger from "../../util/logger.ts";
+import logger from "../../util/log/logger.ts";
 import OnInitialValueActionHandler from "./actionhandler/OnInitialValueActionHandler.ts";
 import type { ActionConfig } from "../../../../shared/config.ts";
 import type { Parameter } from "../../../../shared/api.ts";

@@ -1,5 +1,5 @@
 import path from "path";
-import logger from "./util/logger.ts";
+import logger from "./util/log/logger.ts";
 import ServiceLocator from "./service/ServiceLocator.ts";
 import AssetService from "./service/asset/AssetService.ts";
 import ShoppingListService from "./service/shoppinglist/ShoppingListService.ts";

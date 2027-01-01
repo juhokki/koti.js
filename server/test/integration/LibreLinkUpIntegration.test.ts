@@ -7,7 +7,7 @@ import LibreLinkUpIntegration from "../../src/service/integration/librelinkup/Li
 import type LibreLinkUpIntegrationConfig from "../../src/service/integration/librelinkup/LibreLinkUpIntegrationConfig.ts";
 import type ServiceBase from "../../src/service/ServiceBase.ts";
 import ServiceLocator from "../../src/service/ServiceLocator.ts";
-import logger from "../../src/util/logger.ts";
+import logger from "../../src/util/log/logger.ts";
 
 const mockReadCurrent = vi.hoisted(() => vi.fn());
 const mockLibreLinkUpClient = vi.hoisted(() =>

@@ -3,7 +3,7 @@ import Value from "../../../../model/Value.ts";
 import type ServiceLocator from "../../../ServiceLocator.ts";
 import UnconfiguredMeasurementError from "../UnconfiguredMeasurementError.ts";
 import type ShellyDeviceHandler from "./ShellyDeviceHandler.ts";
-import logger from "../../../../util/logger.ts";
+import logger from "../../../../util/log/logger.ts";
 
 export const INPUT_EVENT_COUNTER_0 = "inputEventCounter0";
 export const BATTERY = "battery";

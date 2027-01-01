@@ -9,7 +9,7 @@ import {
 	HTTP_BAD_REQUEST,
 	HTTP_INTERNAL_SERVER_ERROR
 } from "../../../../constants/Http.ts";
-import logger from "../../../../util/logger.ts";
+import logger from "../../../../util/log/logger.ts";
 import type ServiceLocator from "../../../ServiceLocator.ts";
 import UserError from "../../../user/UserError.ts";
 

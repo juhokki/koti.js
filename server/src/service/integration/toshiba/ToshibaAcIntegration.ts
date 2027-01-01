@@ -3,7 +3,7 @@ import IntegrationBase from "../IntegrationBase.ts";
 import Value from "../../../model/Value.ts";
 import type ToshibaAcIntegrationSettings from "./ToshibaAcIntegrationConfig.ts";
 import type ServiceLocator from "../../ServiceLocator.ts";
-import logger from "../../../util/logger.ts";
+import logger from "../../../util/log/logger.ts";
 import {
 	DeviceType,
 	MeasurementType

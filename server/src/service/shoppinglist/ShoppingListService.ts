@@ -8,7 +8,7 @@ import type ShoppingListServiceSettings from "./ShoppingListServiceSettings.ts";
 import ShoppingListItem from "../../model/ShoppingListItem.ts";
 import type ShoppingListConfig from "./ShoppingListConfig.ts";
 import { readConfigFile, writeConfigFile } from "../../util/FileUtil.ts";
-import logger from "../../util/logger.ts";
+import logger from "../../util/log/logger.ts";
 import type { Parameter } from "../../../../shared/api.ts";
 
 export default class ShoppingListService extends ServiceBase {

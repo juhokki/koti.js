@@ -15,7 +15,7 @@ import Value from "../../../model/Value.ts";
 import type ServiceLocator from "../../ServiceLocator.ts";
 import IntegrationBase from "../IntegrationBase.ts";
 import type MatterIntegrationSettings from "./MatterIntegrationConfig.ts";
-import logger from "../../../util/logger.ts";
+import logger from "../../../util/log/logger.ts";
 import type { Parameter } from "../../../../../shared/api.ts";
 import MatterCluster, {
 	type MatterMeasurementAddress

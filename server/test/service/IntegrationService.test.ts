@@ -16,7 +16,7 @@ import type IntegrationServiceSettings from "../../src/service/integration/Integ
 import RestApiIntegration from "../../src/service/integration/rest/RestApiIntegration.js";
 import type ServiceBase from "../../src/service/ServiceBase.js";
 import ServiceLocator from "../../src/service/ServiceLocator.js";
-import logger from "../../src/util/logger.js";
+import logger from "../../src/util/log/logger.js";
 
 const mockReadFileSync = vi.hoisted(() => vi.fn());
 const mockGetMeasurement = vi.hoisted(() => vi.fn());

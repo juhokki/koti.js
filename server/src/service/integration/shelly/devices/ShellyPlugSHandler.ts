@@ -4,7 +4,7 @@ import Value from "../../../../model/Value.ts";
 import type ServiceLocator from "../../../ServiceLocator.ts";
 import UnconfiguredMeasurementError from "../UnconfiguredMeasurementError.ts";
 import type ShellyDeviceHandler from "./ShellyDeviceHandler.ts";
-import logger from "../../../../util/logger.ts";
+import logger from "../../../../util/log/logger.ts";
 
 export const RELAY_0 = "relay0";
 export const POWER_0 = "power0";

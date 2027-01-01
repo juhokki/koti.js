@@ -7,7 +7,7 @@ import type DataService from "../../src/service/data/DataService.js";
 import type AssetService from "../../src/service/asset/AssetService.js";
 import type ServiceBase from "../../src/service/ServiceBase.js";
 import { IntegrationType } from "../../../shared/constants.ts";
-import logger from "../../src/util/logger.js";
+import logger from "../../src/util/log/logger.js";
 
 const mockFetch = vi.hoisted(() => vi.fn());
 const mockWrite = vi.hoisted(() => vi.fn());

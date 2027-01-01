@@ -23,7 +23,7 @@ import type { AuthenticatedRequest } from "../../requests/AuthenticatedRequest.t
 import { isLocale } from "../../../../../../shared/constants.ts";
 import TooManyLoginsError from "../../../user/TooManyLoginsError.ts";
 import UserError from "../../../user/UserError.ts";
-import logger from "../../../../util/logger.ts";
+import logger from "../../../../util/log/logger.ts";
 
 export function getUser(
 	req: AuthenticatedRequest<

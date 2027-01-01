@@ -1,7 +1,7 @@
 import path from "path";
-import logger from "./src/util/logger.ts";
+import logger from "./src/util/log/logger.ts";
 import Koti from "./src/Koti.ts";
-import { redirectConsole } from "./src/util/LogUtil.ts";
+import { redirectConsole } from "./src/util/log/LogUtil.ts";
 
 redirectConsole();
 

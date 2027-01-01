@@ -3,7 +3,7 @@ import {
 	HTTP_BAD_REQUEST,
 	HTTP_INTERNAL_SERVER_ERROR
 } from "../../../../constants/Http.ts";
-import logger from "../../../../util/logger.ts";
+import logger from "../../../../util/log/logger.ts";
 import type { LogLevelName } from "../../../../../../shared/api.ts";
 import { LOG_LEVELS } from "../../../../../../shared/constants.ts";
 import type ServiceLocator from "../../../ServiceLocator.ts";

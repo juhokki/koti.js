@@ -8,7 +8,7 @@ import {
 	HTTP_BAD_REQUEST,
 	HTTP_NOT_FOUND
 } from "../../../../constants/Http.ts";
-import logger from "../../../../util/logger.ts";
+import logger from "../../../../util/log/logger.ts";
 
 export default function (services: ServiceLocator) {
 	const router = Router();

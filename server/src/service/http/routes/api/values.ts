@@ -9,7 +9,7 @@ import {
 import type { PostValuesRequest } from "../../requests/PostValuesRequest.ts";
 import type { GetValueRangeRequest } from "../../requests/GetValueRangeRequest.ts";
 import type { PutValueRequest } from "../../requests/PutValueRequest.ts";
-import logger from "../../../../util/logger.ts";
+import logger from "../../../../util/log/logger.ts";
 
 export default function (services: ServiceLocator) {
 	const router = Router();

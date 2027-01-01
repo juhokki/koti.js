@@ -6,7 +6,7 @@ import {
 } from "../../../constants/Http.ts";
 import TooManyLoginsError from "../../user/TooManyLoginsError.ts";
 import type { AuthenticatedRequest } from "../requests/AuthenticatedRequest.ts";
-import logger from "../../../util/logger.ts";
+import logger from "../../../util/log/logger.ts";
 
 export const AUTH_SCHEME_BASIC = "Basic";
 export const AUTH_SCHEME_BEARER = "Bearer";

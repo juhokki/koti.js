@@ -18,7 +18,7 @@ import type ServiceLocator from "../ServiceLocator.ts";
 import type { User as UserPayload } from "../../../../shared/model.ts";
 import type UserConfig from "./UserConfig.ts";
 import { readConfigFile, writeConfigFile } from "../../util/FileUtil.ts";
-import logger from "../../util/logger.ts";
+import logger from "../../util/log/logger.ts";
 import UserError from "./UserError.ts";
 import UserNotFoundError from "./UserNotFoundError.ts";
 import type {

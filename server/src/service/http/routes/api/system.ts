@@ -14,7 +14,7 @@ import {
 	HTTP_NOT_FOUND,
 	HTTP_NO_CONTENT
 } from "../../../../constants/Http.ts";
-import logger from "../../../../util/logger.ts";
+import logger from "../../../../util/log/logger.ts";
 import {
 	IntegrationType,
 	isIntegrationType

@@ -9,7 +9,7 @@ import * as Messages from "../../constants/Messages.ts";
 import type PushApiServiceSettings from "./PushApiServiceSettings.ts";
 import type ServiceLocator from "../ServiceLocator.ts";
 import type TriggeredAlarm from "../../model/TriggeredAlarm.ts";
-import logger from "../../util/logger.ts";
+import logger from "../../util/log/logger.ts";
 import type { UserSubscription } from "./UserSubscription.ts";
 import type { Parameter } from "../../../../shared/api.ts";
 
