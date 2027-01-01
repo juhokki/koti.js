@@ -1,5 +1,6 @@
 {
 	"name": "@koti/shared",
 	"private": true,
+	"license": "MIT",
 	"type": "module"
 }

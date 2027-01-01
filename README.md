@@ -88,3 +88,7 @@ Things to know before turning it on:
 - The project is intentionally modular: data producers (sensor/relay clients) can run independently and post events to the same API.
 - Configuration templates are used across modules to keep deployment repeatable.
 - Systemd service examples are documented in module READMEs for always-on device and server workloads.
+
+## License
+
+[MIT](LICENSE)

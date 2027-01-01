@@ -3,6 +3,7 @@
 	"type": "module",
 	"version": "1.2.0",
 	"description": "Koti.js server",
+	"license": "MIT",
 	"main": "index.ts",
 	"engines": {
 		"node": ">=22.18.0"

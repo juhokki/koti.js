@@ -3,6 +3,7 @@
 	"type": "module",
 	"version": "1.0.0",
 	"description": "Koti.js Ruuvi sensor",
+	"license": "MIT",
 	"main": "dist/index.js",
 	"engines": {
 		"node": ">=18.20.8"
