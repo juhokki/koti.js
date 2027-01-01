@@ -20,6 +20,7 @@ vi.mock("../src/service/pushapi/PushApiService.js");
 vi.mock("../src/service/scheduler/SchedulerService.js");
 vi.mock("../src/service/http/HttpService.js");
 vi.mock("../src/service/metric/MetricService.js");
+vi.mock("../src/service/analytics/AnalyticsService.js");
 
 test("Koti restarts when a service requests it, once", async () => {
 	const onRestart = vi.fn();
@@ -109,7 +110,12 @@ test("Koti starts actions before integrations", () => {
 		names.indexOf("IntegrationService")
 	);
 	expect(names[0]).toBe("LogService");
-	expect(names.slice(-2)).toEqual(["HttpService", "MetricService"]);
+	// Open answers of the AI must end before the HTTP server can stop.
+	expect(names.slice(-3)).toEqual([
+		"HttpService",
+		"AnalyticsService",
+		"MetricService"
+	]);
 });
 
 test("Koti calls afterStart once all services have started", async () => {

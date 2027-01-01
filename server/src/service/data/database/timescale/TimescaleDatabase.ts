@@ -1,6 +1,7 @@
 import pg from "pg";
 import format from "pg-format";
 import type Database from "../Database.ts";
+import type { ValueSummary } from "../Database.ts";
 import Value from "../../../../model/Value.ts";
 import type TimescaleDatabaseSettings from "./TimescaleDatabaseSettings.ts";
 import type TimescaleValueRow from "./TimescaleValueRow.ts";
@@ -131,6 +132,88 @@ export default class TimescaleDatabase implements Database {
 				new Date(row.time).getTime()
 			);
 		});
+	}
+
+	async readMeasurementValues(
+		deviceId: string,
+		measurementId: string,
+		startTime: number,
+		endTime: number,
+		limit: number
+	) {
+		const query = format(
+			`SELECT * FROM %I
+			WHERE device_id = %L
+			AND measurement_id = %L
+			AND time >= %L
+			AND time <= %L
+			ORDER BY time DESC
+			LIMIT %s`,
+			TABLE_VALUES,
+			deviceId,
+			measurementId,
+			new Date(startTime),
+			new Date(endTime),
+			limit
+		);
+
+		const result = await this.pool.query<TimescaleValueRow>(query);
+
+		return result.rows.map(
+			(row) =>
+				new Value(
+					row.device_id,
+					row.measurement_id,
+					this.getRowValue(row),
+					new Date(row.time).getTime()
+				)
+		);
+	}
+
+	async readSummary(
+		deviceId: string,
+		measurementId: string,
+		startTime: number,
+		endTime: number,
+		intervalMs: number
+	): Promise<ValueSummary[]> {
+		const query = format(
+			`SELECT
+				floor((extract(epoch FROM time) * 1000 - %1$s) / %2$s) AS period,
+				avg(value_number) AS average,
+				min(value_number) AS min,
+				max(value_number) AS max,
+				count(*) AS count
+			FROM %3$I
+			WHERE device_id = %4$L
+			AND measurement_id = %5$L
+			AND time >= %6$L
+			AND time < %7$L
+			GROUP BY period
+			ORDER BY period`,
+			startTime,
+			intervalMs,
+			TABLE_VALUES,
+			deviceId,
+			measurementId,
+			new Date(startTime),
+			new Date(endTime)
+		);
+		// Decimals and big integers are read as strings.
+		const result = await this.pool.query<
+			Record<"period" | "count", string> &
+				Record<"average" | "min" | "max", string | null>
+		>(query);
+		const toNumber = (value: string | null) =>
+			value === null ? null : Number(value);
+
+		return result.rows.map(({ period, average, min, max, count }) => ({
+			time: startTime + Number(period) * intervalMs,
+			average: toNumber(average),
+			min: toNumber(min),
+			max: toNumber(max),
+			count: Number(count)
+		}));
 	}
 
 	async write(values: Value[]) {

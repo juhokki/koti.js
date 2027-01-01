@@ -131,6 +131,8 @@ test.each([
 	{ role: "user", method: "get", path: "/api/system/metrics", status: 403 },
 	{ role: "api", method: "get", path: "/api/system/metrics", status: 403 },
 	{ role: "admin", method: "get", path: "/api/system/metrics", status: 200 },
+	{ role: "api", method: "get", path: "/api/analytics", status: 403 },
+	{ role: "api", method: "post", path: "/api/analytics/chat", status: 403 },
 	{ role: "user", method: "get", path: "/api/system/users", status: 403 },
 	{ role: "user", method: "post", path: "/api/system/users", status: 403 },
 	{

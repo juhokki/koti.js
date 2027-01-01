@@ -186,6 +186,16 @@ export default class DataService extends ServiceBase {
 		return this.database.readValueRange(deviceId, startTime, endTime);
 	}
 
+	readMeasurementValues(
+		...args: Parameters<Database["readMeasurementValues"]>
+	) {
+		return this.database.readMeasurementValues(...args);
+	}
+
+	readSummary(...args: Parameters<Database["readSummary"]>) {
+		return this.database.readSummary(...args);
+	}
+
 	/**
 	 * Null values are written only when allowed. By default they are rejected
 	 * like other values of a wrong type, as they come from devices and services

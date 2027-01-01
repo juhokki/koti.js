@@ -181,6 +181,33 @@ test("Home navigation exposes app sections and active alarm styling", () => {
 	expect(screen.getByText("Assets route")).toBeTruthy();
 });
 
+test("Home links to the analytics for all users", () => {
+	render(
+		<UserContext.Provider
+			value={{
+				user: { ...admin, role: UserRole.User },
+				setUser: vi.fn()
+			}}
+		>
+			<AlarmsContext.Provider value={{ alarms: [] }}>
+				<MemoryRouter initialEntries={["/"]}>
+					<Routes>
+						<Route path="/" element={<Home />} />
+						<Route
+							path="/analytics/*"
+							element={<p>Analytics route</p>}
+						/>
+					</Routes>
+				</MemoryRouter>
+			</AlarmsContext.Provider>
+		</UserContext.Provider>
+	);
+
+	expect(screen.queryByText("Järjestelmä")).toBeNull();
+	fireEvent.click(screen.getByText("Analytiikka"));
+	expect(screen.getByText("Analytics route")).toBeTruthy();
+});
+
 test("Home marks the system when an integration has failed to start", () => {
 	render(
 		<UserContext.Provider value={{ user: admin, setUser: vi.fn() }}>

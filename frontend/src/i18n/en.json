@@ -149,6 +149,47 @@
 		"notFound": "Alarm not found.",
 		"confirmDelete": "Are you sure you want to delete the alarm {{name}}?"
 	},
+	"analytics": {
+		"title": "Analytics",
+		"chat": "Ask about the home",
+		"messages": "Messages",
+		"chatEmpty": "Ask, for example, how the temperatures have changed during the week.",
+		"question": "Write a question",
+		"send": "Send",
+		"stop": "Stop",
+		"clear": "Clear",
+		"retry": "Try again",
+		"answering": "Thinking…",
+		"tools": {
+			"getDevices": "Reading devices…",
+			"getHistory": "Reading history…",
+			"getAlarms": "Reading alarms…",
+			"getFindings": "Reading findings…",
+			"getLogs": "Reading the log…",
+			"getMetrics": "Reading metrics…"
+		},
+		"errors": {
+			"busy": "The previous question is still being answered. Try again in a moment.",
+			"dailyLimit": "You have used the questions of today. You can ask more tomorrow.",
+			"declined": "The AI service did not answer this question.",
+			"incomplete": "The answer was cut short, as it became too long.",
+			"failed": "Failed to get an answer."
+		},
+		"findings": "Findings",
+		"finding": "Finding",
+		"found": "Found",
+		"noFindings": "No findings.",
+		"lastCheck": "Last check: {{time}}",
+		"notChecked": "The home has not been checked yet.",
+		"checking": "Checking…",
+		"checkNow": "Check now",
+		"checkFailed": "The check failed.",
+		"severities": {
+			"info": "For information",
+			"warning": "Warning"
+		},
+		"notConfigured": "Analytics has not been set up in the settings of the server."
+	},
 	"actions": {
 		"title": "Actions",
 		"action": "Action",

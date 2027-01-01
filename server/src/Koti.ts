@@ -12,6 +12,7 @@ import AlarmService from "./service/alarm/AlarmService.ts";
 import SystemService from "./service/system/SystemService.ts";
 import PushApiService from "./service/pushapi/PushApiService.ts";
 import SchedulerService from "./service/scheduler/SchedulerService.ts";
+import AnalyticsService from "./service/analytics/AnalyticsService.ts";
 import LogService from "./service/log/LogService.ts";
 import MetricService from "./service/metric/MetricService.ts";
 import HttpService from "./service/http/HttpService.ts";
@@ -86,6 +87,11 @@ export default class Koti {
 		services.set(
 			HttpService.name,
 			new HttpService(services, config.HttpService)
+		);
+		// Stops before the HTTP server, which waits for open answers of the AI.
+		services.set(
+			AnalyticsService.name,
+			new AnalyticsService(services, config.AnalyticsService)
 		);
 		// Reads the other services, so it starts last and stops first.
 		services.set(MetricService.name, new MetricService(services));

@@ -1,0 +1,66 @@
+.chat-messages {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing);
+	max-height: 60vh;
+	margin-top: var(--spacing);
+	overflow-y: auto;
+	overscroll-behavior: contain;
+}
+
+.chat-message {
+	box-sizing: border-box;
+	max-width: 85%;
+	padding: var(--spacing);
+	border-radius: var(--border-radius);
+	background-color: var(--sub-box-background-color);
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	user-select: text;
+}
+
+.chat-message.user {
+	align-self: flex-end;
+	background-color: var(--background-color);
+}
+
+.chat-message.assistant {
+	align-self: flex-start;
+}
+
+.chat-status {
+	font-size: 0.85em;
+	font-style: italic;
+}
+
+.chat-question textarea {
+	box-sizing: border-box;
+	width: 100%;
+	margin-top: var(--spacing);
+}
+
+/* Long titles wrap next to the icon. */
+button.finding-title {
+	display: flex;
+	align-items: center;
+	text-align: left;
+	white-space: normal;
+}
+
+button.finding-title .MuiSvgIcon-root {
+	flex-shrink: 0;
+}
+
+.finding-warning {
+	color: var(--danger-color);
+}
+
+.grid .grid-sub-item.finding-description {
+	font-weight: normal;
+	user-select: text;
+}
+
+/* Names of devices break only between words. */
+.content table td.finding-device {
+	word-break: normal;
+}

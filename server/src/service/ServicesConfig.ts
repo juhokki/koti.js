@@ -9,6 +9,7 @@ import type AlarmServiceSettings from "./alarm/AlarmServiceSettings.ts";
 import type ActionServiceSettings from "./action/ActionServiceSettings.ts";
 import type SystemServiceSettings from "./system/SystemServiceSettings.ts";
 import type SchedulerServiceSettings from "./scheduler/SchedulerServiceSettings.ts";
+import type AnalyticsServiceSettings from "./analytics/AnalyticsServiceSettings.ts";
 import type RecipeServiceSettings from "./recipe/RecipeServiceSettings.ts";
 
 export default interface ServicesConfig {
@@ -24,4 +25,5 @@ export default interface ServicesConfig {
 	PushApiService: PushApiServiceSettings;
 	SystemService: SystemServiceSettings;
 	SchedulerService: SchedulerServiceSettings;
+	AnalyticsService?: AnalyticsServiceSettings;
 }

@@ -1,5 +1,6 @@
 import type ActionService from "./action/ActionService.ts";
 import type AlarmService from "./alarm/AlarmService.ts";
+import type AnalyticsService from "./analytics/AnalyticsService.ts";
 import type AssetService from "./asset/AssetService.ts";
 import type DataService from "./data/DataService.ts";
 import type HttpService from "./http/HttpService.ts";
@@ -111,6 +112,10 @@ export default class ServiceLocator {
 
 	getHttpService(): HttpService {
 		return this.getAs<HttpService>("HttpService");
+	}
+
+	getAnalyticsService(): AnalyticsService {
+		return this.getAs<AnalyticsService>("AnalyticsService");
 	}
 
 	getLogService(): LogService {

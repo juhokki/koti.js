@@ -5,6 +5,24 @@ const THRESHOLD = 70;
 const MAX_PULL = 120;
 const DAMPING = 0.5;
 
+// A list that scrolls by itself uses the same gesture for scrolling.
+function isInScrollableElement(target: EventTarget | null): boolean {
+	let element = target instanceof Element ? target : null;
+
+	while (element && element !== document.body) {
+		if (
+			element.scrollHeight > element.clientHeight &&
+			/auto|scroll/.test(getComputedStyle(element).overflowY)
+		) {
+			return true;
+		}
+
+		element = element.parentElement;
+	}
+
+	return false;
+}
+
 export default function PullToRefresh() {
 	const [distance, setDistance] = useState(0);
 	const [refreshing, setRefreshing] = useState(false);
@@ -19,7 +37,7 @@ export default function PullToRefresh() {
 
 		const onTouchStart = (event: TouchEvent) => {
 			startY.current =
-				window.scrollY <= 0
+				window.scrollY <= 0 && !isInScrollableElement(event.target)
 					? (event.touches[0]?.clientY ?? null)
 					: null;
 		};

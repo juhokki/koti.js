@@ -239,3 +239,45 @@ test("Null values are written and read", async () => {
 		new Value("device-1", "meas-1", null, date.getTime())
 	]);
 });
+
+test("The newest values of a measurement are read", async () => {
+	const database = new TimescaleDatabase(settings);
+	mockQuery.mockReset();
+	mockQuery.mockResolvedValueOnce({
+		rows: [
+			{
+				time: date.toISOString(),
+				device_id: "device-1",
+				measurement_id: "meas-1",
+				value_number: null,
+				value_boolean: true,
+				value_string: null
+			}
+		]
+	});
+
+	expect(
+		await database.readMeasurementValues("device-1", "meas-1", 0, 1, 5)
+	).toEqual([new Value("device-1", "meas-1", true, date.getTime())]);
+	expect(mockQuery).toHaveBeenCalledWith(
+		expect.stringMatching(/measurement_id = 'meas-1'[^]*LIMIT 5$/)
+	);
+});
+
+test("Values are summarized by period", async () => {
+	const database = new TimescaleDatabase(settings);
+	mockQuery.mockReset();
+	mockQuery.mockResolvedValueOnce({
+		rows: [
+			{ period: "0", average: "1.5", min: "1", max: "2", count: "2" },
+			{ period: "3", average: null, min: null, max: null, count: "1" }
+		]
+	});
+
+	expect(
+		await database.readSummary("device-1", "meas-1", 1000, 9000, 2000)
+	).toEqual([
+		{ time: 1000, average: 1.5, min: 1, max: 2, count: 2 },
+		{ time: 7000, average: null, min: null, max: null, count: 1 }
+	]);
+});

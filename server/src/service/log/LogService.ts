@@ -33,6 +33,11 @@ export default class LogService extends ServiceBase {
 		];
 	}
 
+	// Time of the oldest entry. The entries are lost when Koti is restarted.
+	getBeginning(): number | null {
+		return this.buffer.getAll()[0]?.time ?? null;
+	}
+
 	// Newest first. The start and the end are included.
 	getLogs({ start, end, levels }: LogQuery): LogPage {
 		const entries = this.buffer

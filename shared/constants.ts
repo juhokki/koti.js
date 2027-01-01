@@ -189,3 +189,46 @@ export const LOG_LEVELS = {
 	error: 50,
 	fatal: 60
 } as const;
+
+// How important a finding of the analytics is.
+export const FindingSeverity = {
+	Info: "info",
+	Warning: "warning"
+} as const;
+
+export type FindingSeverity =
+	(typeof FindingSeverity)[keyof typeof FindingSeverity];
+
+// What the AI can read.
+export const AnalyticsTool = {
+	GetDevices: "getDevices",
+	GetHistory: "getHistory",
+	GetAlarms: "getAlarms",
+	GetFindings: "getFindings",
+	GetLogs: "getLogs",
+	GetMetrics: "getMetrics"
+} as const;
+
+export type AnalyticsTool = (typeof AnalyticsTool)[keyof typeof AnalyticsTool];
+
+export function isAnalyticsTool(value: unknown): value is AnalyticsTool {
+	return Object.values<unknown>(AnalyticsTool).includes(value);
+}
+
+// Reasons for not answering a question, or for an answer that was cut short.
+export const ChatErrorCode = {
+	// The previous question of the user is still being answered.
+	Busy: "busy",
+	DailyLimit: "dailyLimit",
+	// The AI service declined to answer.
+	Declined: "declined",
+	// The answer ended too early, as it became too long.
+	Incomplete: "incomplete",
+	Failed: "failed"
+} as const;
+
+export type ChatErrorCode = (typeof ChatErrorCode)[keyof typeof ChatErrorCode];
+
+export const MAX_CHAT_MESSAGE_LENGTH = 2000;
+// Older messages of a chat are not sent to the AI.
+export const MAX_CHAT_MESSAGES = 20;

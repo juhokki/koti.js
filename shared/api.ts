@@ -1,7 +1,10 @@
 // Request and response bodies of the HTTP API.
 import type { AssetConfig, DeviceConfig } from "./config.ts";
 import type {
+	AnalyticsTool,
+	ChatErrorCode,
 	ConfigErrorCode,
+	FindingSeverity,
 	IntegrationType,
 	Locale,
 	LOG_LEVELS,
@@ -68,6 +71,51 @@ export interface SystemState {
 	uptime: number;
 	integrations: string[];
 	services: string[];
+}
+
+// Something the AI has noticed.
+export interface Finding {
+	id: string;
+	time: number;
+	severity: FindingSeverity;
+	// The device and the measurement it is about, if any.
+	deviceId: string | null;
+	measurementId: string | null;
+	title: Record<Locale, string>;
+	description: Record<Locale, string>;
+}
+
+export interface AnalyticsState {
+	// False when the settings or the API key are missing.
+	configured: boolean;
+	checking: boolean;
+	lastCheck: { time: number; failed: boolean } | null;
+	// Newest first.
+	findings: Finding[];
+}
+
+export interface ChatMessage {
+	role: "user" | "assistant";
+	text: string;
+}
+
+export interface ChatRequest {
+	// Oldest first. The last one is the question.
+	messages: ChatMessage[];
+}
+
+// The answer is sent as lines of JSON, one event on each. Without an end or
+// an error the connection was lost.
+export type ChatEvent =
+	| { type: "text"; text: string }
+	// Replaces all text sent so far, when a part of the answer starts over.
+	| { type: "replace"; text: string }
+	| { type: "tool"; name: AnalyticsTool }
+	| { type: "end" }
+	| { type: "error"; code: ChatErrorCode };
+
+export interface ChatErrorResponse {
+	code: ChatErrorCode;
 }
 
 // State of the server at a time. Counts are from the minute before it.

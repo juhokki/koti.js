@@ -17,6 +17,7 @@ Project page: https://juhokki.github.io/koti.js/
 - [Toshiba heat pump integration](server/src/service/integration/toshiba/README.md) (not finished)
 - [Electricity price](server/src/service/integration/electricityprice/README.md)
 - [LibreLinkUp glucose readings](server/src/service/integration/librelinkup/README.md)
+- [Analytics](#analytics): ask an AI about your home, and let it look for anomalies.
 - A shared multi-user shopping list with real-time WebSocket updates.
 - A recipe feature with integration to shopping list.
 
@@ -48,6 +49,29 @@ cd server && npm run start
 - `ruuvi-sensor` (or `python-ruuvi-sensor`)
 - `rtl433-doorbell-relay`
 - `sonoff-rf-bridge-r2`
+
+## Analytics
+
+An optional view where you can ask an AI about your home, such as how the temperatures have changed during the week. The AI also checks the data regularly and lists what it finds, such as a freezer that is slowly warming or a sensor that has stopped reporting. It can only read data, not control devices.
+
+Set it up under `AnalyticsService` in `server/conf/services.json`. Without an API key the feature is off.
+
+| Setting              | Description                                                                                    |
+| -------------------- | ---------------------------------------------------------------------------------------------- |
+| `provider`           | `anthropic` (Claude), `google` (Gemini 3 or later) or `openai-compatible`, e.g. a local Ollama |
+| `model`              | ID of the model, e.g. `claude-opus-5-6`                                                        |
+| `apiKey`             | API key of the provider. Optional for `openai-compatible`                                      |
+| `baseUrl`            | Address of the service, only for `openai-compatible`                                           |
+| `checkModel`         | Another model of the same provider for the checks. Optional                                    |
+| `checkIntervalHours` | Time between the checks, 6 by default. 0 turns them off, and admins can still start one        |
+| `maxDailyQuestions`  | Questions of each user in a day, 50 by default                                                 |
+| `file`               | Where the findings are saved                                                                   |
+
+Things to know before turning it on:
+
+- Data needed for the answers and checks is sent to the provider. It can include all measurements, also glucose readings, and warnings and errors in the server log.
+- All users can ask about all of this data, also the log and the metrics that only admins see in the system view.
+- Questions and checks cost money with most providers. Set a spending limit with the provider.
 
 ## Project Structure
 

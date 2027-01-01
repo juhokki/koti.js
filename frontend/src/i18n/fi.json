@@ -149,6 +149,47 @@
 		"notFound": "Hälytystä ei löytynyt.",
 		"confirmDelete": "Haluatko varmasti poistaa hälytyksen {{name}}?"
 	},
+	"analytics": {
+		"title": "Analytiikka",
+		"chat": "Kysy kodista",
+		"messages": "Viestit",
+		"chatEmpty": "Kysy esimerkiksi, miten lämpötilat ovat muuttuneet viikon aikana.",
+		"question": "Kirjoita kysymys",
+		"send": "Lähetä",
+		"stop": "Pysäytä",
+		"clear": "Tyhjennä",
+		"retry": "Yritä uudelleen",
+		"answering": "Mietitään…",
+		"tools": {
+			"getDevices": "Haetaan laitteita…",
+			"getHistory": "Haetaan historiaa…",
+			"getAlarms": "Haetaan hälytyksiä…",
+			"getFindings": "Haetaan havaintoja…",
+			"getLogs": "Haetaan lokia…",
+			"getMetrics": "Haetaan mittareita…"
+		},
+		"errors": {
+			"busy": "Edelliseen kysymykseen vastataan vielä. Yritä hetken kuluttua uudelleen.",
+			"dailyLimit": "Päivän kysymykset on käytetty. Voit kysyä lisää huomenna.",
+			"declined": "Tekoälypalvelu ei vastannut tähän kysymykseen.",
+			"incomplete": "Vastaus jäi kesken, koska siitä tuli liian pitkä.",
+			"failed": "Vastauksen hakeminen ei onnistunut."
+		},
+		"findings": "Havainnot",
+		"finding": "Havainto",
+		"found": "Havaittu",
+		"noFindings": "Ei havaintoja.",
+		"lastCheck": "Viimeisin tarkistus: {{time}}",
+		"notChecked": "Kotia ei ole vielä tarkistettu.",
+		"checking": "Tarkistetaan…",
+		"checkNow": "Tarkista nyt",
+		"checkFailed": "Tarkistus ei onnistunut.",
+		"severities": {
+			"info": "Tiedoksi",
+			"warning": "Varoitus"
+		},
+		"notConfigured": "Analytiikkaa ei ole otettu käyttöön palvelimen asetuksissa."
+	},
 	"actions": {
 		"title": "Toiminnot",
 		"action": "Toiminto",

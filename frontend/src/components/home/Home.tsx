@@ -6,6 +6,7 @@ import NotificationsIcon from "@mui/icons-material/Notifications";
 import ShoppingCartIcon from "@mui/icons-material/ShoppingCart";
 import RestaurantMenuIcon from "@mui/icons-material/RestaurantMenu";
 import SettingsIcon from "@mui/icons-material/Settings";
+import InsightsIcon from "@mui/icons-material/Insights";
 import { AlarmsContext } from "../../context/AlarmsContext";
 import { AppContext } from "../../context/AppContext";
 import { UserContext } from "../../context/UserContext";
@@ -29,6 +30,9 @@ export default function Home() {
 	};
 	const goToAlarms = () => {
 		Promise.resolve(navigate("/alarms/")).catch(console.log);
+	};
+	const goToAnalytics = () => {
+		Promise.resolve(navigate("/analytics/")).catch(console.log);
 	};
 	const goToSystem = () => {
 		Promise.resolve(navigate("/system/")).catch(console.log);
@@ -65,6 +69,12 @@ export default function Home() {
 				<h3 onClick={goToRecipes} className="centered clickable">
 					<RestaurantMenuIcon />
 					<span>{t("recipes.title")}</span>
+				</h3>
+			</div>
+			<div className="grid-item">
+				<h3 onClick={goToAnalytics} className="centered clickable">
+					<InsightsIcon />
+					<span>{t("analytics.title")}</span>
 				</h3>
 			</div>
 			{user?.role === UserRole.Admin && (

@@ -49,3 +49,12 @@ test("Reports the number of entries and its maximum", () => {
 		{ name: "Maximum log entries", value: 10 }
 	]);
 });
+
+test("Tells when the log begins", () => {
+	expect(createService([]).getBeginning()).toBeNull();
+	expect(createService([30, 50]).getBeginning()).toBe(1);
+	// The oldest entries have been dropped.
+	expect(
+		createService(Array.from({ length: 12 }, () => 30)).getBeginning()
+	).toBe(3);
+});
