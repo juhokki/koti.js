@@ -6,7 +6,6 @@ import type TimescaleDatabaseSettings from "./TimescaleDatabaseSettings.ts";
 import type TimescaleValueRow from "./TimescaleValueRow.ts";
 import type { ValueType } from "../../../../../../shared/model.ts";
 import logger from "../../../../util/logger.ts";
-import isNetworkError from "../../../../util/isNetworkError.ts";
 
 export const TABLE_VALUES = "values";
 const INDEX_VALUES_DEVICE_MEASUREMENT_TIME =
@@ -160,16 +159,21 @@ export default class TimescaleDatabase implements Database {
 			return false;
 		}
 
+		const code = "code" in error ? String(error.code) : "";
+
 		// Only errors sent by the database have a severity.
-		if ("severity" in error && "code" in error) {
-			return UNAVAILABLE_ERROR_CLASSES.includes(
-				String(error.code).slice(0, 2)
-			);
+		if ("severity" in error) {
+			return UNAVAILABLE_ERROR_CLASSES.includes(code.slice(0, 2));
+		}
+
+		// Errors of the system or the network, e.g. ECONNREFUSED or ETIMEDOUT.
+		// Errors of Node.js itself have codes that start with ERR_.
+		if (code.startsWith("E") && !code.startsWith("ERR_")) {
+			return true;
 		}
 
 		// Lost connections and connection timeouts of pg have no code.
 		return (
-			isNetworkError(error) ||
 			error.message.startsWith("Connection terminated") ||
 			error.message.startsWith("timeout exceeded")
 		);
