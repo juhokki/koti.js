@@ -14,7 +14,6 @@ import type {
 	ActionConfig,
 	AlarmConfig,
 	CronScheduleOptions,
-	ScheduleConfig,
 	SuncalcScheduleOptions
 } from "../../../../shared/config";
 import type { Measurement, ValueType } from "../../../../shared/model";
@@ -452,7 +451,7 @@ export function ScheduleEdit() {
 	const { t } = useTranslation();
 	const item = useItem("schedules");
 	const id = useId();
-	const schedule: ScheduleConfig | undefined = item.existing;
+	const schedule = item.existing;
 	const measurementType = item.measurement.type;
 	const cron =
 		schedule?.type === ScheduleType.Cron

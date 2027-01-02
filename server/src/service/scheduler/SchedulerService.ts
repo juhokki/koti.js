@@ -46,7 +46,7 @@ export default class SchedulerService extends ServiceBase {
 		const assetService = this.services.getAssetService();
 
 		assetService.getMeasurements().forEach((measurement) => {
-			measurement.schedules.forEach((schedule: ScheduleConfig) => {
+			measurement.schedules.forEach((schedule) => {
 				const run = () => {
 					this.executeSchedule(
 						measurement.deviceId,

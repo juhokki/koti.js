@@ -27,7 +27,7 @@ import ConfigError from "./ConfigError.ts";
 import validateMeasurementItems from "./validateMeasurementItems.ts";
 
 function findAsset(assets: Asset[], assetId: string): Asset {
-	const asset = assets.find((a: Asset) => a.id === assetId);
+	const asset = assets.find((a) => a.id === assetId);
 
 	if (!asset) {
 		throw new Error(`Asset "${assetId}" not found.`);
@@ -37,7 +37,7 @@ function findAsset(assets: Asset[], assetId: string): Asset {
 }
 
 function findDevice(devices: Device[], deviceId: string): Device {
-	const device = devices.find((device: Device) => device.id === deviceId);
+	const device = devices.find((device) => device.id === deviceId);
 
 	if (!device) {
 		throw new ConfigError(
@@ -227,7 +227,7 @@ export default class AssetService extends ServiceBase {
 	}
 
 	assetIdMustBeUnique(assets: Asset[]) {
-		const ids = assets.map((asset: Asset) => asset.id);
+		const ids = assets.map((asset) => asset.id);
 
 		if (ids.length !== new Set(ids).size) {
 			throw new ConfigError(
@@ -240,7 +240,7 @@ export default class AssetService extends ServiceBase {
 	linkedAssetsMustExist(assets: Asset[]) {
 		for (const asset of assets) {
 			for (const linkedAssetId of asset.links) {
-				if (!assets.some((a: Asset) => a.id === linkedAssetId)) {
+				if (!assets.some((a) => a.id === linkedAssetId)) {
 					throw new ConfigError(
 						ConfigErrorCode.LinkedAssetNotFound,
 						`Linked asset "${linkedAssetId}" of asset "${asset.id}" not found.`,
@@ -281,7 +281,7 @@ export default class AssetService extends ServiceBase {
 	}
 
 	deviceIdMustBeUnique(devices: Device[]) {
-		const deviceIds = devices.map((device: Device) => device.id);
+		const deviceIds = devices.map((device) => device.id);
 		const uniqueDeviceIds = [...new Set(deviceIds)];
 
 		// Device id must be unique.
@@ -435,7 +435,7 @@ export default class AssetService extends ServiceBase {
 
 	getDevicesWithIntegration(integration: IntegrationType): Device[] {
 		return this.devices.filter(
-			(device: Device) => device.integration === integration
+			(device) => device.integration === integration
 		);
 	}
 

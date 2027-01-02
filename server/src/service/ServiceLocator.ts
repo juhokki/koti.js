@@ -31,7 +31,7 @@ export default class ServiceLocator {
 	}
 
 	get(name: string): ServiceBase {
-		const service: ServiceBase | undefined = this.services.get(name);
+		const service = this.services.get(name);
 
 		if (!service) {
 			throw new Error(`Service ${name} not found`);

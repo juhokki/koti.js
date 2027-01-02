@@ -10,7 +10,6 @@ import ScriptContext from "./ScriptContext.ts";
 import { ActionTrigger } from "../../../../shared/constants.ts";
 import logger from "../../util/log/logger.ts";
 import OnInitialValueActionHandler from "./actionhandler/OnInitialValueActionHandler.ts";
-import type { ActionConfig } from "../../../../shared/config.ts";
 import type { Parameter } from "../../../../shared/api.ts";
 
 export default class ActionService extends ServiceBase {
@@ -88,7 +87,7 @@ export default class ActionService extends ServiceBase {
 	parseActions(devices: Device[]) {
 		devices.forEach((device) => {
 			device.measurements.forEach((measurement) => {
-				measurement.actions.forEach((action: ActionConfig) => {
+				measurement.actions.forEach((action) => {
 					let handler: ActionHandler;
 
 					try {

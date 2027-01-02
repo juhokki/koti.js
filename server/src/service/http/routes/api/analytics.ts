@@ -2,7 +2,6 @@ import { Router, type Request, type Response } from "express";
 import type {
 	AnalyticsState,
 	ChatErrorResponse,
-	ChatEvent,
 	ChatMessage
 } from "../../../../../../shared/api.ts";
 import { MAX_CHAT_MESSAGE_LENGTH } from "../../../../../../shared/constants.ts";
@@ -91,7 +90,7 @@ export default function (services: ServiceLocator) {
 				(req as Request & { user: User }).user,
 				messages,
 				controller.signal,
-				(event: ChatEvent) => {
+				(event) => {
 					res.write(`${JSON.stringify(event)}\n`);
 				}
 			);
