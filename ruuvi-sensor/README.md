@@ -13,8 +13,8 @@ See also:
 - create user koti
 - git clone koti
 - cd ruuvi-sensor
-- npm install
-- npm build
+- npm install (or npm install --omit=dev, which leaves out the test and lint tools)
+- npm run build
 - npm run start
 - optional: create systemd service file
 

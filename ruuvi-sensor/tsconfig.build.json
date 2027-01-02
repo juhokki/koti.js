@@ -1,0 +1,5 @@
+{
+	// Without the tests, which need the dev dependencies.
+	"extends": "./tsconfig.json",
+	"include": ["index.ts", "src"]
+}

@@ -15,7 +15,7 @@
 		"noImplicitOverride": true,
 
 		/* Types */
-		"types": ["node-ruuvitag-types"],
+		"types": ["node", "node-ruuvitag-types"],
 
 		/* Output */
 		"outDir": "dist",
