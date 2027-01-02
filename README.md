@@ -77,6 +77,7 @@ Things to know before turning it on:
 
 - `server/`: API and core automation logic
 - `frontend/`: browser UI
+- `matter-server/`: server for Matter devices
 - `ruuvi-sensor/`: Bluetooth sensor ingestion client
 - `python-ruuvi-sensor/`: Python port of `ruuvi-sensor`
 - `rtl433-doorbell-relay/`: 433 MHz doorbell event relay
